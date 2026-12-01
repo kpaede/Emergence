@@ -1,3 +1,5 @@
+import {ReaderAssignmentModal} from '../src/companion/assignment-dialog';
+import {freeThoughts} from '../src/companion/workbench';
 // @vitest-environment jsdom
 import {beforeEach,afterEach,describe,it,expect,vi} from 'vitest';
 import {installDomHelpers} from './helpers/dom';
@@ -28,6 +30,14 @@ async function fixture(count=5,mode:'document'|'sections'='document'){
 }
 function documentBody():HTMLElement{return document.body.createDiv();}
 describe('Hierarchical Outline over the common companion tree',()=>{
+ it('assigns a free root and its children through the heading picker and restores them on undo',async()=>{
+  const f=await fixture(0);const pickers:ReaderAssignmentModal[]=[];const opened=vi.spyOn(ReaderAssignmentModal.prototype,'open').mockImplementation(function(this:ReaderAssignmentModal){pickers.push(this);});
+  try{
+   const pool=await f.service.enableWorkbench(f.path);await f.service.executeMany(f.path,[{kind:'add',id:'free-root',section:pool,placement:'last',text:'Free root'},{kind:'add',id:'free-child',section:pool,target:'free-root',placement:'last',text:'Free child'}]);let doc=await f.service.viewDocument(f.path);f.reader.render(f.path,doc,freeThoughts(doc)!);f.reader.list.querySelector<HTMLButtonElement>('[data-em-note=free-root] .em-reader-more')!.click();TestMenu.latest.items.find(item=>item.title==='Überschrift zuordnen …')!.action!();
+   expect(pickers).toHaveLength(1);const picker=pickers[0]!,target=picker.getItems().find(item=>item.assignment?.heading.title==='B')!;picker.onChooseItem(target);await f.reader.flush();doc=await f.service.viewDocument(f.path);expect(thoughts(freeThoughts(doc)!)).toHaveLength(0);expect(thoughts(doc.sections.find(section=>section.title==='B')!).map(node=>node.id)).toEqual(['free-root','free-child']);expect(f.reader.isShowing(f.path,pool)).toBe(true);
+   await f.reader.history();doc=await f.service.viewDocument(f.path);expect(thoughts(freeThoughts(doc)!).map(node=>node.id)).toEqual(['free-root','free-child']);
+  }finally{opened.mockRestore();f.done();}
+ });
  const selected=(reader:HierarchyReader)=>[...reader.list.querySelectorAll<HTMLElement>('.em-reader-node[aria-selected=true]')].map(row=>row.dataset.emNote);
  it('extends and contracts a keyboard range from a fixed anchor, including Home, End and Escape',async()=>{
   const f=await fixture(1);f.reader.navigate('b');const before=f.data.get(f.path);f.key('ArrowDown',{shiftKey:true});expect(selected(f.reader)).toEqual(['b','c']);expect(f.host.querySelector('.em-reader-search-count')!.textContent).toBe('2 ausgewählt');f.key('ArrowDown',{shiftKey:true});expect(selected(f.reader)).toEqual(['b','c','d']);f.key('ArrowUp',{shiftKey:true});expect(selected(f.reader)).toEqual(['b','c']);f.key('ArrowUp',{shiftKey:true});expect(selected(f.reader)).toEqual(['b']);f.key('End',{shiftKey:true});expect(selected(f.reader)).toEqual(['b','c','d']);f.key('Home',{shiftKey:true});expect(selected(f.reader)).toEqual(['b']);f.key('End',{shiftKey:true});f.key('Escape');expect(selected(f.reader)).toEqual(['d']);expect(f.data.get(f.path)).toBe(before);f.done();

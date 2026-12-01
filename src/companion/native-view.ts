@@ -1,7 +1,7 @@
 import {Component,parseYaml,stringifyYaml,type App,type WorkspaceLeaf} from 'obsidian';
 import {t} from '../i18n';
-import {nativeSelection,eomeThoughtAtLine} from './native-selection';
-import type {CompanionDrag} from './drag';
+import {nativeSelection,eomeThoughtAtLine,lineageThoughtAtId} from './native-selection';
+import {COMPANION_DRAG,type CompanionDrag} from './drag';
 import {projectionFromBody,splitProjection,nativeBodiesEqual,sectionOutline,validateNativeProjection} from './native-projection';
 import {watchEditorViewport} from './editor-viewport';
 import {applyNativeAppearance} from './native-appearance';
@@ -24,7 +24,7 @@ export class NativeCompanionView extends Component{
  constructor(private app:App,readonly host:HTMLElement,private service:CompanionService,private leaf:WorkspaceLeaf,private openMarkdown:()=>void,private refresh:()=>Promise<void>=async()=>{}){super();host.addClass('em-companion-native');this.watchDrag();this.registerEvent(app.workspace.on('css-change',()=>{if(this.view)applyNativeAppearance(this.view);}));this.register(()=>{void settleSteps([()=>this.shutdown(),()=>this.service.flush()]).then(errors=>{if(errors.length)this.showError(new AggregateError(errors,t('companion.closeFailed')));});});}
  private watchDrag():void{
   this.registerDomEvent(this.host.ownerDocument,'dragstart',()=>{this.dragging=undefined;},{capture:true});this.registerDomEvent(this.host.ownerDocument,'dragend',()=>{this.dragging=undefined;});
-  this.registerDomEvent(this.host,'dragstart',event=>{if(this.kind!=='eome'||!this.view||!this.sectionData||this.pending||this.closing)return;const line=event.dataTransfer?.getData('text/mindmap-line'),nativeId=event.dataTransfer?.getData('text/mindmap-node-id');if(!line||!nativeId)return;const node=eomeThoughtAtLine(this.view,{...this.sectionData,raw:this.base},Number(line));if(node)this.dragging={data:{path:this.path,id:node.id,section:node.section,parent:node.parent},line,nativeId,session:this.session};});
+  this.registerDomEvent(this.host,'dragstart',event=>{if(this.kind==='lineage')event.dataTransfer?.setData(COMPANION_DRAG,'null');if(!this.view||!this.sectionData||this.pending||this.closing)return;if(this.kind==='lineage'){const id=event.dataTransfer?.getData('text/plain'),node=id?lineageThoughtAtId(this.view,{...this.sectionData,raw:this.base},id):undefined;if(node)event.dataTransfer?.setData(COMPANION_DRAG,JSON.stringify({path:this.path,id:node.id,section:node.section,parent:node.parent}));return;}if(this.kind!=='eome')return;const line=event.dataTransfer?.getData('text/mindmap-line'),nativeId=event.dataTransfer?.getData('text/mindmap-node-id');if(!line||!nativeId)return;const node=eomeThoughtAtLine(this.view,{...this.sectionData,raw:this.base},Number(line));if(node)this.dragging={data:{path:this.path,id:node.id,section:node.section,parent:node.parent},line,nativeId,session:this.session};});
  }
  /** Consume only a drag observed from this embedded instance, never a foreign EOME view. */
  takeDrag(event:DragEvent):CompanionDrag|undefined{const drag=this.dragging;this.dragging=undefined;return drag&&drag.session===this.session&&drag.line===event.dataTransfer?.getData('text/mindmap-line')&&drag.nativeId===event.dataTransfer?.getData('text/mindmap-node-id')?drag.data:undefined;}

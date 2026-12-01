@@ -22,6 +22,18 @@ function fixture(files=false){
  return {doc,host,choose,move,open,history,navigation,row,key};
 }
 describe('Companion outline keyboard navigation',()=>{
+ it('displays link labels as plain text while keeping the original heading for selection',()=>{
+  const f=fixture(),section=f.doc.sections[0]!,title='[[Target|Visible]] and [Label](target.md)';section.title=title;section.base!.title=title;
+  f.navigation.render(f.doc,'a','Companion.md');expect(f.row('a').querySelector('.tree-item-inner')!.textContent).toBe('Visible and Label');expect(f.row('a').querySelector('a')).toBeNull();f.row('a').click();expect(f.choose).toHaveBeenLastCalledWith(section);expect(section.title).toBe(title);expect(section.base!.title).toBe(title);f.navigation.unload();
+ });
+ it('provides standalone navigation and section sizes without note counters or drop targets',()=>{
+  const f=fixture();f.doc.outlineOnly=true;f.navigation.render(f.doc,'a','Main.md');
+  expect(f.host.querySelector('.em-companion-outline-count')).toBeNull();
+  f.navigation.setSizes(new Map([['a',{characters:42,percentage:100}]]),'subtree');
+  expect(f.row('a').querySelector('[data-em-characters]')?.getAttribute('data-em-characters')).toBe('42');
+  f.key('a','Enter');expect(f.choose).toHaveBeenCalledWith(f.doc.sections[0]);
+  const event=new Event('dragenter',{bubbles:true,cancelable:true});Object.defineProperty(event,'dataTransfer',{value:{types:['text/plain'],dropEffect:'none'}});f.row('a').dispatchEvent(event);expect(event.defaultPrevented).toBe(false);expect(f.move).not.toHaveBeenCalled();f.navigation.unload();
+ });
  it('shows headings with unknown counts before chapter contents load, then updates the same rows',()=>{const f=fixture(true);f.navigation.render(f.doc,'a','Companion.md',true);const row=f.row('a');expect(row.querySelector('.em-companion-count-value')!.textContent).toBe('—');f.doc.sections[0]!.raw='- Loaded entry\n';f.navigation.render(f.doc,'a','Companion.md');expect(f.row('a')).toBe(row);expect(row.querySelector('.em-companion-count-value')!.textContent).toBe('1');const event=new Event('dragenter',{bubbles:true,cancelable:true});Object.defineProperty(event,'dataTransfer',{value:{types:['text/plain','text/html'],dropEffect:'none'}});row.dispatchEvent(event);expect(event.defaultPrevented).toBe(true);expect(row.classList.contains('is-being-dragged-over')).toBe(true);f.navigation.unload();});
  it('marks an external target on dragenter without waiting for the delayed native dragover',()=>{const f=fixture();f.navigation.render(f.doc,'a','Companion.md');const event=new Event('dragenter',{bubbles:true,cancelable:true});Object.defineProperty(event,'dataTransfer',{value:{types:['text/plain','text/html'],dropEffect:'none'}});f.row('a').dispatchEvent(event);expect(f.row('a').classList.contains('is-being-dragged-over')).toBe(true);expect(f.move).not.toHaveBeenCalled();expect(f.choose).not.toHaveBeenCalled();f.navigation.unload();});
  it('adds optional source sizes without replacing native rows, changing focus, or altering note counts',()=>{

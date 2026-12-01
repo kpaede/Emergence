@@ -1,0 +1,43 @@
+import {closeTestLeaves} from './obsidian-test-cleanup.mjs';
+import {basename,resolve} from 'node:path';
+import {command,evaluate,reloadPlugin} from './obsidian-cli.mjs';
+process.env.OBSIDIAN_VAULT??=basename(resolve('../../..'));
+if(command('vault',['info=path'])!==resolve('../../..'))throw Error('Wrong vault.');
+if(evaluate('window.__emFollowLayoutCheck?.done===false'))throw Error('A follow/layout check is already running.');
+// Following is the behavior explicitly requested for the user's current workspace.
+evaluate(`(()=>{const p=app.workspace.getLeavesOfType('emergence-workspace')[0]?.view.companionPanel;if(p){p.pinned=false;p.context();}return true;})()`);
+if(!process.env.EMERGENCE_SKIP_RELOAD)reloadPlugin();
+async function check(){
+ const plugin=app.plugins.plugins.emergence,v=app.workspace.getLeavesOfType('emergence-workspace')[0].view,p=v.companionPanel,s=plugin.companionService;
+ if(p.reader.pending||p.native.pending||p.dialogs.size)throw Error('An editor or dialog is active; check cancelled.');
+ const win=require('@electron/remote').getCurrentWindow(),saved={path:p.path,sourcePath:p.sourcePath,selected:p.selected,follow:p.followCursor,tab:v.tab,active:v.controller.activePath,leaf:app.workspace.activeLeaf,rootLeaf:app.workspace.getMostRecentLeaf(app.workspace.rootSplit),background:win.webContents.getBackgroundThrottling()},root='Emergence follow layout check '+crypto.randomUUID(),checks={},leaves=[];let created=false;
+ const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms)),until=async predicate=>{for(let n=0;n<240;n++){if(await predicate())return;await wait(25);}throw Error('UI timeout: '+p.message.textContent);},assert=(name,value)=>{checks[name]=!!value;if(!value)throw Error(name);};window.__emFollowLayoutFixture={saved,root,checks};
+ const rect=element=>{const r=element.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,cx:r.x+r.width/2,cy:r.y+r.height/2};},footer=()=>p.sections.querySelector('.em-companion-free-footer');
+ try{
+  win.webContents.setBackgroundThrottling(false);if(app.vault.getAbstractFileByPath(root))throw Error('Temporary folder already exists.');await app.vault.createFolder(root);created=true;
+  const text='# Parent\n\nBody A.\n\n## Child\n\nBody B.\n\n### Deep\n\nBody C.\n\n'+Array.from({length:30},(_,n)=>'# Extra '+n+'\n\nText.\n').join('\n'),a=await app.vault.create(root+'/A.md',text),b=await app.vault.create(root+'/B.md','# B\n\nBody.\n'),c=await app.vault.create(root+'/C.md','# C\n\nBody.\n');
+  const one=await s.create(a.path,{mode:'sections',location:'beside',folder:''},undefined,'free'),two=await s.create(a.path,{mode:'document',location:'beside',folder:''},undefined,'free'),other=await s.create(b.path,{mode:'document',location:'beside',folder:''},undefined,'free'),pool=(await s.viewDocument(one)).sections.find(section=>section.state==='general').id;
+  await s.executeMany(one,[{kind:'add',id:'free',section:pool,placement:'last',text:'Free notes'},{kind:'add',id:'one',section:pool,placement:'last',text:'First branch'},{kind:'add',id:'two',section:pool,placement:'last',text:'Second branch'},{kind:'add',id:'three',section:pool,placement:'last',text:'Third branch'}]);
+  for(const [id,title]of [['one','Parent'],['two','Child'],['three','Deep']]){const doc=await s.viewDocument(one),heading=doc.outline.find(heading=>heading.title===title);await s.executeOutlineMany(one,[{kind:'move',id,expectedSection:pool,section:heading.key,placement:'last'}],{source:a.path,heading});}
+  p.pinned=false;p.followCursor=false;v.switchTab('companion');
+  for(const file of [a,b,c]){const leaf=app.workspace.getLeaf('tab');leaves.push(leaf);await leaf.openFile(file);await until(()=>v.controller.activePath===file.path&&p.document?.source===file.path);}
+  assert('A document without companion displays its own outline',p.path===c.path&&p.document.outlineOnly===true);
+  app.workspace.setActiveLeaf(leaves[0],{focus:true});await until(()=>p.path===one&&p.readPath===one);assert('Switching to an already open tab follows its companion',p.document.source===a.path);
+  assert('Header has neither a repeated document name nor a document dropdown',!p.root.querySelector('.em-companion-header select')&&p.root.querySelector('.em-companion-header').innerText.trim()==='');
+  await p.selectCompanion(two);assert('Choosing a companion does not pin the panel',!p.pinned);app.workspace.setActiveLeaf(leaves[1],{focus:true});await until(()=>p.path===other&&p.readPath===other);assert('Panel follows the next open document after choosing a companion',p.document.source===b.path);
+  app.workspace.setActiveLeaf(leaves[0],{focus:true});await until(()=>p.path===two&&p.readPath===two);assert('Returning to a document restores its own companion selection',p.path===two);
+  await p.selectCompanion(one);await p.activate();await until(()=>p.readPath===one&&p.document?.source===a.path&&!footer().hidden);await wait(120);
+  const doc=await s.viewDocument(one),positions=[];for(const id of [pool,...doc.sections.filter(section=>section.state==='linked').map(section=>section.id),pool]){const row=p.sections.querySelector('[data-em-section="'+id+'"]');row.click();await until(()=>p.selected===id&&p.reader.isShowing(one,id));await wait(40);positions.push(rect(p.editorHost));}
+  assert('Note editor keeps the same position and height across heading/free-area clicks',positions.every(position=>Math.abs(position.y-positions[0].y)<1&&Math.abs(position.h-positions[0].h)<1));
+  const rows=[...p.sections.querySelectorAll('.em-companion-outline-scroll [data-em-section]')].filter(row=>row.querySelector('.em-companion-section-open')),fixed=footer().querySelector('[data-em-section]'),file=rect(rows[0].querySelector('.em-companion-section-open svg')),badge=rect(rows[0].querySelector('.em-companion-count-value'));
+  const aligned=rows.every(row=>{const size=rect(row.querySelector('.em-companion-size-count')),count=rect(row.querySelector('.em-companion-count-value')),icon=rect(row.querySelector('.em-companion-section-open svg'));return Math.abs(size.cy-count.cy)<1&&Math.abs(count.cy-icon.cy)<1&&Math.abs(icon.cx-file.cx)<1;});assert('Character counts, badges and file icons share row center lines',aligned);
+  assert('Footer controls align with the same columns above the scrollbar',Math.abs(rect(fixed.querySelector('.em-companion-section-open svg')).cx-file.cx)<1&&Math.abs(rect(fixed.querySelector('.em-companion-count-value')).cx-badge.cx)<1);
+  const uncreated=p.sections.querySelector('[data-em-section-state=unassigned]');assert('Uncreated headings reserve the same file/count columns',!!uncreated.querySelector('.em-companion-file-placeholder')&&Math.abs(rect(uncreated.querySelector('.em-companion-count-value')).cx-badge.cx)<1);assert('Free thoughts has no decorative stack icon',!fixed.querySelector('.tree-item-icon svg'));
+  assert('Source text remains unchanged',await app.vault.read(a)===text);win.webContents.invalidate();await wait(200);const r=p.root.getBoundingClientRect();require('fs').writeFileSync('/tmp/emergence-follow-layout-fixed.png',(await win.capturePage({x:Math.round(r.x),y:Math.round(r.y),width:Math.round(r.width),height:Math.round(r.height)})).toPNG());return checks;
+ }finally{
+  p.pinned=true;p.filePreparation?.close();p.reader.retire();await p.native.retire();await s.flush();await closeTestLeaves(leaves,root);if(created){const folder=app.vault.getAbstractFileByPath(root);if(folder?.path===root)await app.vault.delete(folder,true);}for(const key of p.documentChoices.keys())if(key.startsWith(root+'/'))p.documentChoices.delete(key);await plugin.saveSettings();win.webContents.setBackgroundThrottling(saved.background);if(saved.rootLeaf)app.workspace.setActiveLeaf(saved.rootLeaf,{focus:false});p.path=saved.path;p.sourcePath=saved.sourcePath;p.selected=saved.selected;p.pinned=false;p.followCursor=saved.follow;v.controller.activePath=saved.active;v.switchTab(saved.tab);p.context();if(saved.tab==='companion')await p.activate();if(saved.leaf)app.workspace.setActiveLeaf(saved.leaf,{focus:false});
+ }
+}
+evaluate(`(()=>{const closeTestLeaves=${closeTestLeaves.toString()};window.__emFollowLayoutCheck={done:false};(${check.toString()})().then(checks=>window.__emFollowLayoutCheck={done:true,checks}).catch(error=>window.__emFollowLayoutCheck={done:true,failure:error.stack,checks:window.__emFollowLayoutFixture?.checks});return true;})()`);
+let result;for(let n=0;n<600;n++){result=evaluate('window.__emFollowLayoutCheck');if(result.done)break;await new Promise(resolve=>setTimeout(resolve,100));}
+if(!result?.done||result.failure)throw Error(JSON.stringify(result));console.log(JSON.stringify(result,null,2));evaluate('delete window.__emFollowLayoutCheck;delete window.__emFollowLayoutFixture');

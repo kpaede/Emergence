@@ -11,7 +11,7 @@ async function check(){
  const until=async predicate=>{for(let i=0;i<300;i++){if(await predicate())return;await wait(25);}throw Error('Timeout | '+JSON.stringify(checks)+' | '+p.message.textContent+' | '+p.empty.textContent+' | '+JSON.stringify({path:p.path,emptyHidden:p.empty.hidden,nativeType:p.native.view?.getViewType(),nativeError:p.nativeHost.querySelector('.em-companion-native-error')?.textContent,mode:p.mode,nativeClosing:!!p.native.closing,writes:p.native.writeCount,kind:p.native.kind,nativePath:p.native.path,editing:p.native.editing,loading:!!p.loading,held:p.held,dragging:p.dragging,pinned:p.pinned}));};
  const action=name=>(p.empty.hidden?p.sectionProblem:p.empty).querySelector('[data-companion-action="'+name+'"]'),modal=()=>[...p.dialogs][0];
  const submit=async()=>{await until(()=>modal()?.contentEl.querySelector('.mod-cta'));modal().contentEl.querySelector('.mod-cta').click();await until(()=>!p.dialogs.size);};
- const select=async path=>{p.pick.value=path;p.pick.dispatchEvent(new Event('change',{bubbles:true}));await until(()=>p.path===path&&p.document?.original&&p.empty.hidden);};
+ const select=async path=>{await p.selectCompanion(path);await p.refresh(true);await until(()=>p.path===path&&p.document?.original&&p.empty.hidden);};
  const chooseFile=async file=>{const picker=modal();picker.onChooseItem(file);picker.close();await wait(30);};
  let leaf;
  try{

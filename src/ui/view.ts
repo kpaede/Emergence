@@ -132,6 +132,7 @@ export class EmergenceView extends ItemView {
  private update(force = false): void {
   // Never replace a pressed control between pointer/key down and its click.
   if (this.interactionHeld||this.companionPanel?.draggingEntries) {this.updatePending = true; this.forcePending ||= force; return;}
+  const statusBox=this.status.closest<HTMLDetailsElement>('.em-status-disclosure');if(statusBox){statusBox.hidden=this.tab==='companion';if(statusBox.hidden)statusBox.open=false;}
   const c = this.controller, g = c.graph.snapshot, a = c.review.analysis;
   const pending = (a?.source===c.activePath?a.suggestions.filter(s => s.status === 'pending').length:0) ?? 0;
   this.status.setText(c.abort ? tr("common.request_running") : pending ? tr("common.unreviewed_2", {value1: pending}) : tr("labels.local"));

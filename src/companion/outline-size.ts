@@ -23,8 +23,8 @@ export function headingContentStart(source:string|Text,from:number):number{
 }
 
 /** O(headings), independent of body length; no second Markdown parser or body copies. */
-export function outlineSizes(sections:readonly CompanionSection[],anchors:ReadonlyMap<string,number>,source:string|Text,mode:Exclude<OutlineSizeMode,'off'>,counter?:CharacterCount,outline?:readonly NavigationHeading[]):OutlineSizes|undefined{
- const linked=sections.filter(section=>section.state==='linked'),eligible=new Set(linked.map(s=>s.id)),headings=outline?.filter(h=>h.kind!=='marker').map(h=>({id:h.key,level:h.level}))??linked,nodes:{id:string;level:number;from:number;start:number}[]=[],ends:number[]=[],stack:number[]=[];
+export function outlineSizes(sections:readonly CompanionSection[],anchors:ReadonlyMap<string,number>,source:string|Text,mode:Exclude<OutlineSizeMode,'off'>,counter?:CharacterCount,outline?:readonly NavigationHeading[],includeUnassigned=false):OutlineSizes|undefined{
+ const linked=sections.filter(section=>section.state==='linked'),eligible=new Set([...linked.map(s=>s.id),...(includeUnassigned?outline?.filter(heading=>heading.kind==='section').map(heading=>heading.key)??[]:[])]),headings=outline?.filter(h=>h.kind!=='marker').map(h=>({id:h.key,level:h.level}))??linked,nodes:{id:string;level:number;from:number;start:number}[]=[],ends:number[]=[],stack:number[]=[];
  for(const section of headings){const from=anchors.get(section.id);if(from===undefined||from<0||from>source.length||nodes.length&&from<=nodes[nodes.length-1]!.from)return;
   nodes.push({id:section.id,level:section.level,from,start:headingContentStart(source,from)});
  }

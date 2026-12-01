@@ -1,5 +1,5 @@
 import {describe,it,expect,vi} from 'vitest';
-import {nativeSelection} from '../src/companion/native-selection';
+import {nativeSelection,lineageThoughtAtId} from '../src/companion/native-selection';
 import {lineageDocument} from '../src/companion/lineage-adapter';
 import {markMultiline} from '../src/companion/multiline';
 import {thoughts} from '../src/companion/thoughts';
@@ -14,6 +14,10 @@ describe('selection translation at original-view boundaries',()=>{
  it('maps Lineage generated IDs through actual preorder and uses its original selection action',()=>{
   const document=lineageDocument('- Duplicate\n\t- Duplicate\n- Other\n'),id=document.columns[1]!.groups[0]!.nodes[0],dispatch=vi.fn(),view={documentStore:{getValue:()=>({document})},viewStore:{getValue:()=>({document:{activeNode:id}}),dispatch}} as unknown as NativeView;
   expect(nativeSelection(view,'lineage',section)).toBe(thoughts(section)[1]!.id);nativeSelection(view,'lineage',section,thoughts(section)[1]!.id);expect(dispatch).toHaveBeenCalledWith({type:'view/set-active-node/document',payload:{id}});
+ });
+ it('maps a Lineage drag by its node ID even when a different node is selected',()=>{
+  const document=lineageDocument('- Duplicate\n\t- Duplicate\n- Other\n'),child=document.columns[1]!.groups[0]!.nodes[0]!,root=document.columns[0]!.groups[0]!.nodes[0]!,view={documentStore:{getValue:()=>({document})},viewStore:{getValue:()=>({document:{activeNode:root}})}} as unknown as NativeView;
+  expect(lineageThoughtAtId(view,section,child)?.id).toBe(thoughts(section)[1]!.id);expect(lineageThoughtAtId(view,section,'foreign')).toBeUndefined();expect(lineageThoughtAtId(view,{...section,raw:'- Different tree\n'},child)).toBeUndefined();
  });
  it('declines synchronization when an incompatible or still-loading view has a different node count',()=>{
   const selectNode=vi.fn(),view={getFlatNodes:()=>[{line:0}],selectedNodeLines:new Set([0]),selectNode} as unknown as NativeView;expect(nativeSelection(view,'eome',section)).toBeUndefined();nativeSelection(view,'eome',section,thoughts(section)[0]!.id);expect(selectNode).not.toHaveBeenCalled();

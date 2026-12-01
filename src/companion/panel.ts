@@ -1,3 +1,7 @@
+import {companionPathForDocument} from './document-context';
+import {addFreeThoughtsVisibilityItem} from './workbench-menu';
+import {CompanionNoteActions} from './note-actions';
+import {freeThoughts} from './workbench';
 import {Component,Modal,Menu,type WorkspaceLeaf,type App} from 'obsidian';
 import {t} from '../i18n';
 import {settleSteps} from '../cleanup';
@@ -31,41 +35,43 @@ import type {CompanionService} from './service';
 export class CompanionPanel extends Component {
  readonly root:HTMLElement;path='';selected='';pinned=false;
  private document?:CompanionDocument;private native:NativeCompanionView;private reader:HierarchyReader;private readerHost:HTMLElement;private viewPick:HTMLSelectElement;private nativeHost:HTMLElement;private mode:CompanionViewMode='reader';private navigation:CompanionNavigation;private split:CompanionSplit;private followCursor=true;private cursorTimer?:number;private sections:HTMLElement;private review:HTMLElement;private message:HTMLElement;private status:HTMLElement;
- private sourceLabel:HTMLElement;private sourcePath='';private pick:HTMLSelectElement;private splitHost:HTMLElement;private thoughtTools:HTMLElement;private layoutLabel:HTMLElement;private sectionProblem:HTMLElement;private creationMode?:StorageOptions['mode'];
+ private sourcePath='';private splitHost:HTMLElement;private thoughtTools:HTMLElement;private layoutLabel:HTMLElement;private sectionProblem:HTMLElement;private creationMode?:StorageOptions['mode'];
  private empty:HTMLElement;private editorHost:HTMLElement;private generation=0;private fingerprint='';private active=false;private readPath='';private readRevision=-1;private enabled=true;private held=false;private dragging=false;private pending=false;private loading?:Promise<void>;private refreshTimer?:number;private relabel:()=>void;private updateControls:()=>void=()=>{};
  private fullscreen?:Modal;private dialogs=new Set<Modal>();
  private viewChange=0;private pendingViewFocus?:{request:number;path:string;mode:CompanionViewMode};
- private contextPending?:Promise<void>;
+ private contextPending?:Promise<void>;private documentChoices=new Map<string,string>();
  private thoughtRenderRequest=0;private navigationRequest=0;private navigating=false;
  private openingSources=new Map<string,{leaf:WorkspaceLeaf;ready:Promise<void>}>();
- private outlineSizes:OutlineSizeDisplay;
+ private outlineSizes:OutlineSizeDisplay;private noteActions:CompanionNoteActions;
  private outlineDocument?:CompanionDocument;private filePreparation?:CompanionFilePreparation;
  constructor(readonly app:App,host:HTMLElement,readonly service:CompanionService,private currentFile:()=>string,private ownerLeaf:WorkspaceLeaf){
   super();this.filePreparation=companionFilePreparation(app);this.root=host.createDiv({cls:'em-companion'});const header=this.root.createDiv({cls:'em-companion-header'}),tools=header.createDiv({cls:'em-companion-tools'});
-  this.pick=tools.createEl('select',{attr:{'aria-label':t('companion.chooseCompanion')}});this.pick.onchange=()=>{void this.run(()=>this.selectCompanion(this.pick.value));};
-  const pin=iconButton(tools,'pin',t('companion.pin'),()=>{this.pinned=!this.pinned;pin.setAttribute('aria-pressed',String(this.pinned));this.context();});pin.setAttribute('aria-pressed','false');
-  const sync=iconButton(tools,'refresh-cw',t('companion.refresh'),()=>{void this.run(()=>this.service.sync(this.path));});
+  const pin=iconButton(tools,'pin',t('companion.pin'),()=>{this.pinned=!this.pinned;this.context();});pin.setAttribute('aria-pressed','false');
+  const sync=iconButton(tools,'refresh-cw',t('companion.refresh'),()=>{void this.run(()=>this.service.isStandalone(this.path)?this.refresh(true):this.service.sync(this.path));});
   const full=iconButton(tools,'maximize',t('companion.fullscreen'),()=>this.toggleFullscreen());
-  this.sourceLabel=header.createDiv({cls:'em-companion-source'});this.status=header.createDiv({cls:'em-mm-status',attr:{role:'status'}});
+  this.status=header.createDiv({cls:'em-mm-status',attr:{role:'status'}});
   const actions=header.createDiv({cls:'em-companion-tools'});
   const more=iconButton(tools,'ellipsis',t('companion.documentActions'),()=>{
-   const menu=new Menu();if(this.app.vault.getFileByPath(this.path))menu.addItem(item=>item.setTitle(t('companion.openSource')).setIcon('file-text').onClick(()=>this.openMarkdown()));
-   menu.addItem(item=>item.setTitle(t('companion.outlineRules')).setIcon('list-filter').onClick(()=>this.editOutlineRules()));menu.addItem(item=>item.setTitle(t('companion.characterTarget')).setIcon('goal').onClick(()=>this.editCharacterTarget()));menu.addSeparator();menu.addItem(item=>item.setTitle(t('companion.createAnother')).setIcon('file-plus').onClick(()=>this.newCompanion()));menu.addItem(item=>item.setTitle(t('companion.selectAnother')).setIcon('folder-open').onClick(()=>this.chooseExisting()));
-   menu.addSeparator();menu.addItem(item=>item.setTitle(t('companion.rebind')).setIcon('link').onClick(()=>this.rebind()));menu.showAtPosition({x:more.getBoundingClientRect().right,y:more.getBoundingClientRect().bottom});
+   const menu=new Menu();if(this.app.vault.getFileByPath(this.path))menu.addItem(item=>item.setTitle(t(this.document?.outlineOnly?'companion.openMainSource':'companion.openSource')).setIcon('file-text').onClick(()=>this.openMarkdown()));
+   menu.addItem(item=>item.setTitle(t('companion.outlineRules')).setIcon('list-filter').onClick(()=>this.editOutlineRules()));menu.addItem(item=>item.setTitle(t('companion.characterTarget')).setIcon('goal').onClick(()=>this.editCharacterTarget()));menu.addSeparator();menu.addItem(item=>item.setTitle(t(this.document?.outlineOnly?'companion.create':'companion.createAnother')).setIcon('file-plus').onClick(()=>this.newCompanion()));menu.addItem(item=>item.setTitle(t('companion.selectAnother')).setIcon('folder-open').onClick(()=>this.chooseExisting()));
+   if(this.document&&!this.document.outlineOnly&&this.document.organization!=='free')menu.addItem(item=>item.setTitle(t('companion.enableFreeThoughts')).setIcon('layers').onClick(()=>this.addFreeThoughts()));
+   if(this.document){const path=this.path;addFreeThoughtsVisibilityItem(menu,this.document,visible=>{void this.run(async()=>{await this.flushThoughts();await this.service.setFreeThoughtsVisible(path,visible);});});}
+   if(!this.document?.outlineOnly){menu.addSeparator();menu.addItem(item=>item.setTitle(t('companion.rebind')).setIcon('link').onClick(()=>this.rebind()));}menu.showAtPosition({x:more.getBoundingClientRect().right,y:more.getBoundingClientRect().bottom});
   });
   const recover=actions.createEl('button',{text:t('companion.recoverWrites')});recover.onclick=()=>{const path=this.path;void this.run(async()=>{try{await this.service.recover(path);}catch{this.dialog(new RecoveryModal(this.app,this.service,path));}});};
 
-  this.message=this.root.createDiv({cls:'em-companion-message em-error',attr:{role:'status'}});this.review=this.root.createDiv({cls:'em-companion-review'});
+  this.message=this.root.createDiv({cls:'em-companion-message em-error',attr:{role:'status'}});
   this.empty=this.root.createDiv({cls:'em-companion-start'});
+
   const split=this.splitHost=this.root.createDiv({cls:'em-companion-split'}),nav=split.createDiv({cls:'em-companion-nav-pane'}),navHeader=nav.createDiv({cls:'em-companion-nav-heading'});const title=navHeader.createSpan({cls:'em-companion-nav-title'}),titleText=title.createSpan({text:t('companion.outline')});
   const insertMarker=iconButton(title,'bookmark-plus',t('companion.insertPositionMarker'),()=>this.insertMarker(insertMarker));insertMarker.hidden=true;
   const total=this.addChild(new OutlineTotal(navHeader,()=>this.editCharacterTarget()));
   const follow=iconButton(navHeader,'crosshair',t('companion.followCursor'),()=>{this.followCursor=!this.followCursor;follow.setAttribute('aria-pressed',String(this.followCursor));if(this.followCursor)this.followPosition();});follow.setAttribute('aria-pressed','true');
   const toggle=iconButton(navHeader,'panel-top-close',t('companion.showOutline'),()=>{nav.toggleClass('is-collapsed',!nav.hasClass('is-collapsed'));this.split.setCollapsed(nav.hasClass('is-collapsed'));toggle.setAttribute('aria-expanded',String(!nav.hasClass('is-collapsed')));});toggle.setAttribute('aria-expanded','true');
-  this.sections=nav.createDiv({cls:'em-companion-sections'});this.editorHost=split.createDiv({cls:'em-companion-content'});const thoughtTools=this.thoughtTools=this.editorHost.createDiv({cls:'em-companion-thought-tools'});const viewLabel=thoughtTools.createEl('label',{cls:'em-companion-view-label'});viewLabel.createSpan({text:t('companion.viewMode')});this.viewPick=viewLabel.createEl('select');for(const mode of companionViews)this.viewPick.createEl('option',{value:mode,text:t(`companion.${mode}`)});this.viewPick.onchange=()=>{void this.chooseView(this.viewPick.value as CompanionViewMode);};this.nativeHost=this.editorHost.createDiv({cls:'em-companion-native-host'});this.readerHost=this.editorHost.createDiv({cls:'em-companion-native-host'});this.readerHost.hidden=true;this.reader=this.addChild(new HierarchyReader(app,this.readerHost,service,()=>this.message.empty()));
+  this.noteActions=this.addChild(new CompanionNoteActions(nav,{create:()=>this.newCompanion()}));this.sections=nav.createDiv({cls:'em-companion-sections'});this.editorHost=split.createDiv({cls:'em-companion-content'});const thoughtTools=this.thoughtTools=this.editorHost.createDiv({cls:'em-companion-thought-tools'});const viewLabel=thoughtTools.createEl('label',{cls:'em-companion-view-label'});viewLabel.createSpan({text:t('companion.viewMode')});this.viewPick=viewLabel.createEl('select');for(const mode of companionViews)this.viewPick.createEl('option',{value:mode,text:t(`companion.${mode}`)});this.viewPick.onchange=()=>{void this.chooseView(this.viewPick.value as CompanionViewMode);};this.review=this.editorHost.createDiv({cls:'em-companion-review'});this.nativeHost=this.editorHost.createDiv({cls:'em-companion-native-host'});this.readerHost=this.editorHost.createDiv({cls:'em-companion-native-host'});this.readerHost.hidden=true;this.reader=this.addChild(new HierarchyReader(app,this.readerHost,service,()=>this.message.empty()));
   this.sectionProblem=this.editorHost.createDiv({cls:'em-companion-section-problem'});this.editorHost.insertBefore(this.sectionProblem,this.nativeHost);this.sectionProblem.hidden=true;this.layoutLabel=thoughtTools.createSpan({cls:'em-companion-layout-label'});
   this.split=this.addChild(new CompanionSplit(split,this.editorHost,service.layoutPreferences(),value=>service.setLayoutPreferences(value)));
-  this.navigation=this.addChild(new CompanionNavigation(this.sections,{navigate:heading=>{void this.run(()=>this.chooseHeading(heading));},prepare:id=>this.prepareHoveredFile(id),choose:section=>{void this.run(()=>this.chooseSection(section));},apply:(operations,path)=>this.run(()=>this.service.executeMany(path,operations)),openFile:section=>this.openChapter(section),externalText:(event,destination)=>companionDropText(event,app,destination),nativeDrag:event=>this.native?.takeDrag(event),history:(redo,path)=>{void this.run(()=>this.service.history(path,redo));},error:reason=>this.showError(reason)}));
+  this.navigation=this.addChild(new CompanionNavigation(this.sections,{navigate:heading=>{void this.run(()=>this.chooseHeading(heading));},prepare:id=>this.prepareHoveredFile(id),choose:section=>{void this.run(()=>this.chooseSection(section));},apply:(operations,path,assignment)=>this.run(()=>this.service.executeOutlineMany(path,operations,assignment)),openFile:section=>this.openChapter(section),externalText:(event,destination)=>companionDropText(event,app,destination),nativeDrag:event=>this.native?.takeDrag(event),history:(redo,path)=>{void this.run(()=>this.service.history(path,redo));},error:reason=>this.showError(reason)}));
   this.outlineSizes=this.addChild(new OutlineSizeDisplay(service,this.navigation,(characters,target)=>total.render(characters,target,service.outlineCountOptions())));
   this.native=this.addChild(new NativeCompanionView(app,this.nativeHost,service,this.ownerLeaf,()=>{const file=this.app.vault.getFileByPath(this.document?.files?.[this.selected]??this.path);if(file)void this.app.workspace.getLeaf('tab').openFile(file);},()=>this.refresh(true)));
   this.register(service.subscribePosition((source)=>{if(source!==this.document?.source||!this.followCursor||!this.active||this.navigating)return;if(this.cursorTimer)window.clearTimeout(this.cursorTimer);this.cursorTimer=window.setTimeout(()=>{this.cursorTimer=undefined;const line=this.service.currentPosition(source),next=line===undefined?undefined:this.service.sectionAt(this.path,line);if(!next||next===this.selected)return;void this.flushThoughts().then(()=>this.followPosition()).catch((error:unknown)=>this.showError(error));},70);}));
@@ -75,9 +81,9 @@ export class CompanionPanel extends Component {
   this.registerDomEvent(this.root.ownerDocument,'pointerup',release);this.registerDomEvent(this.root.ownerDocument,'pointercancel',release);this.addChild(new CompanionDragActivity(this.root,()=>this.active&&this.enabled,active=>{this.dragging=active;if(active)this.filePreparation?.beginDrag();if(!active)release();}));
   for(const host of [this.readerHost,this.nativeHost])this.registerDomEvent(host,'dragenter',()=>this.prepareHoveredFile(this.selected));
   this.register(()=>{this.filePreparation?.close();this.active=false;this.enabled=false;this.pending=false;this.generation++;if(this.cursorTimer)window.clearTimeout(this.cursorTimer);if(this.refreshTimer!==undefined)window.clearTimeout(this.refreshTimer);this.fullscreen?.close();for(const modal of this.dialogs)modal.close();this.root.remove();});
-  this.updateControls=()=>{const document=this.outlineDocument??this.document;insertMarker.hidden=!document?.outlineRules?.markers.length||this.readPath!==this.path;insertMarker.disabled=!document||!markerEditor(this.app,document.source);relabelIcon(insertMarker,t(insertMarker.disabled?'companion.markerEditorRequired':'companion.insertPositionMarker'));more.hidden=!this.document||this.readPath!==this.path;recover.hidden=!this.service.needsRecovery(this.path);sync.disabled=!this.service.pair(this.path)||!this.app.vault.getFileByPath(this.path);};
+  this.updateControls=()=>{pin.setAttribute('aria-pressed',String(this.pinned));relabelIcon(pin,t(this.pinned?'companion.unpin':'companion.pin'));this.noteActions.render(this.readPath===this.path?this.document:undefined);const document=this.outlineDocument??this.document;insertMarker.hidden=!document?.outlineRules?.markers.length||this.readPath!==this.path;insertMarker.disabled=!document||!markerEditor(this.app,document.source);relabelIcon(insertMarker,t(insertMarker.disabled?'companion.markerEditorRequired':'companion.insertPositionMarker'));more.hidden=!this.document||this.readPath!==this.path;recover.hidden=!this.service.needsRecovery(this.path);sync.disabled=(!this.document&&!this.service.pair(this.path))||!this.app.vault.getFileByPath(this.path);};
   this.registerEvent(this.app.workspace.on('active-leaf-change',()=>this.updateControls()));this.registerEvent(this.app.workspace.on('file-open',()=>this.updateControls()));
-  this.relabel=()=>{titleText.setText(t('companion.outline'));nameWithoutTooltip(this.pick,t('companion.chooseCompanion'),this.root);relabelIcon(pin,t('companion.pin'));relabelIcon(sync,t('companion.refresh'));relabelIcon(full,t('companion.fullscreen'));relabelIcon(follow,t('companion.followCursor'));relabelIcon(toggle,t('companion.showOutline'));relabelIcon(more,t('companion.documentActions'));recover.setText(t('companion.recoverWrites'));viewLabel.querySelector('span')?.setText(t('companion.viewMode'));for(const option of this.viewPick.options)option.text=t(`companion.${option.value as CompanionViewMode}`);nameWithoutTooltip(this.sections,t('companion.sections'),this.root);};nameWithoutTooltip(this.pick,t('companion.chooseCompanion'),this.root);this.context();
+  this.relabel=()=>{titleText.setText(t('companion.outline'));relabelIcon(pin,t('companion.pin'));relabelIcon(sync,t('companion.refresh'));relabelIcon(full,t('companion.fullscreen'));relabelIcon(follow,t('companion.followCursor'));relabelIcon(toggle,t('companion.showOutline'));relabelIcon(more,t('companion.documentActions'));recover.setText(t('companion.recoverWrites'));viewLabel.querySelector('span')?.setText(t('companion.viewMode'));for(const option of this.viewPick.options)option.text=t(`companion.${option.value as CompanionViewMode}`);nameWithoutTooltip(this.sections,t('companion.sections'),this.root);};this.context();
  }
  setVisible(visible:boolean):void{this.active=visible;this.refreshOutlineSizes();if(!visible){this.filePreparation?.close();this.viewChange++;this.pendingViewFocus=undefined;this.navigationRequest++;this.navigating=false;void this.closeThoughts().catch((error:unknown)=>this.showError(error));}}
  setEnabled(enabled:boolean):void{this.enabled=enabled;this.refreshOutlineSizes();if(!enabled){this.filePreparation?.close();this.viewChange++;this.pendingViewFocus=undefined;void this.closeThoughts().catch((error:unknown)=>this.showError(error));this.fullscreen?.close();for(const modal of this.dialogs)modal.close();}}
@@ -87,12 +93,11 @@ export class CompanionPanel extends Component {
  async activate():Promise<void>{if(!this.enabled)return;this.active=true;this.service.start();await this.refresh(true);}
  context():void{
   this.path=this.service.canonicalPath(this.path);
-  const file=this.currentFile(),pairs=this.service.list(),direct=this.service.pair(file),source=this.service.mainFor(file),matching=source?this.service.forSource(source):[];
-  if(!this.pinned&&!this.dragging&&!this.dialogs.size){const next=direct?.path??(matching.some(pair=>pair.path===this.path)?this.path:matching.length===1?matching[0]!.path:source&&source!==this.sourcePath?'':undefined);let deferred=false;if(next!==undefined&&next!==this.path){if(this.reader.pending||this.native.pending){this.deferContext();deferred=true;}else{this.viewChange++;this.pendingViewFocus=undefined;this.path=next;this.selected='';this.fingerprint='';}}if(source&&!deferred)this.sourcePath=source;}
-  const key=JSON.stringify(pairs.map(p=>[p.path,p.source]));if(this.pick.dataset.key!==key){this.pick.dataset.key=key;this.pick.empty();this.pick.createEl('option',{value:'',text:t('companion.chooseCompanion')});for(const pair of pairs)this.pick.createEl('option',{value:pair.path,text:pair.path.replace(/\.md$/u,'').split('/').at(-1)??pair.path});}this.pick.value=pairs.some(pair=>pair.path===this.path)?this.path:'';
-  this.updateControls();const pair=this.service.pair(this.path);if(pair)this.sourcePath=pair.source;
-  this.sourceLabel.setText((pair?.source??file??'').split('/').at(-1)?.replace(/\.md$/u,'')??'');this.sourceLabel.title=pair?.source??file??'';
-  this.status.setText(pair?.missing?t('companion.sourceMissing'):pair?t('companion.following'):t('companion.empty'));this.message.setText(pair?.error??'');
+  const file=this.currentFile(),pairs=this.service.list(),source=this.service.mainFor(file);
+  if(!this.pinned&&!this.dragging&&!this.dialogs.size){const next=companionPathForDocument({file,source,pairs,current:this.path,previousSource:this.sourcePath,remembered:source?this.documentChoices.get(source):undefined});let deferred=false;if(next!==undefined&&next!==this.path){if(this.reader.pending||this.native.pending){this.deferContext();deferred=true;}else{this.viewChange++;this.pendingViewFocus=undefined;this.path=next;this.selected='';this.fingerprint='';}}if(source&&!deferred)this.sourcePath=source;}
+  const outlineSource=this.service.pair(this.path)?.source??this.service.mainFor(this.path)??source??this.sourcePath;
+  this.updateControls();const pair=this.service.pair(this.path);if(pair)this.sourcePath=pair.source;else if(this.service.mainFor(this.path)===this.path)this.sourcePath=this.path;
+  this.status.setText(pair?.missing?t('companion.sourceMissing'):pair?t('companion.following'):this.path&&this.path===outlineSource?t('companion.outlineFollowing'):t('companion.empty'));this.message.setText(pair?.error??'');
   this.refreshOutlineSizes();if(this.active&&!this.held&&!this.dragging)void this.refresh();
  }
  async refresh(force=false):Promise<void>{
@@ -103,8 +108,17 @@ export class CompanionPanel extends Component {
   const path=this.path,generation=++this.generation;
   if(!path){const source=this.actionSource(),choices=this.service.forSource(source);this.showLanding(choices.length>1?'multiple':source?'empty':'noSource');return;}
   if(!this.app.vault.getFileByPath(path)){this.showLanding('missing');return;}
-  if(!force&&this.readPath===path&&this.readRevision===this.service.pair(path)?.revision)return;
+  if(!force&&this.service.pair(path)&&this.readPath===path&&this.readRevision===this.service.pair(path)?.revision)return;
   try{
+   if(!this.service.pair(path)&&this.service.mainFor(path)===path){
+    const document=await this.service.readStandaloneOutline(path);
+    if(generation!==this.generation||path!==this.path||!this.active||!this.enabled)return;
+    if(this.held||this.dragging){this.pending=true;return;}
+    await this.closeThoughts();
+    if(generation!==this.generation||path!==this.path||!this.active||!this.enabled)return;
+    if(this.held||this.dragging){this.pending=true;return;}
+    this.outlineDocument=undefined;this.document=document;this.sourcePath=document.source;this.readPath=path;this.readRevision=-1;this.empty.hidden=true;this.splitHost.hidden=false;this.message.empty();this.selectPosition(document);this.paint(document);this.updateControls();return;
+   }
    if(this.readPath!==path){
     const outline=await this.service.readOutline(path);
     if(generation!==this.generation||path!==this.path||!this.active||!this.enabled)return;
@@ -118,11 +132,12 @@ export class CompanionPanel extends Component {
  private prepareFiles(document:CompanionDocument,path:string):void{if(this.active&&this.enabled)this.filePreparation?.set([path,...Object.entries(document.files??{}).filter(([id])=>!document.unavailableFiles?.[id]).map(([,file])=>file)],document.files?.[this.selected]??path);}
  private prepareHoveredFile(id:string):void{const document=this.outlineDocument??this.document;if(document&&!document.unavailableFiles?.[id])this.filePreparation?.hover(document.files?.[id]??this.path);}
  private showOutline(document:CompanionDocument,path:string):void{
+  this.splitHost.removeClass('is-outline-only');this.editorHost.hidden=false;
   this.prepareFiles(document,path);
   this.outlineDocument=document;
   this.empty.hidden=true;this.splitHost.hidden=false;this.thoughtTools.hidden=true;
   this.nativeHost.hidden=true;this.readerHost.hidden=true;this.sectionProblem.hidden=true;
-  if(!document.sections.some(s=>s.id===this.selected)&&!document.outline?.some(h=>h.key===this.selected))this.selected=document.sections.find(s=>s.state==='linked')?.id??document.sections[0]?.id??'';
+  if(!document.sections.some(s=>s.id===this.selected)&&!document.outline?.some(h=>h.key===this.selected))this.selected=freeThoughts(document)?.id??document.sections.find(s=>s.state==='linked')?.id??document.sections[0]?.id??'';
   this.navigation.render(document,this.selected,path,document.storage?.mode==='sections');
  }
  private insertMarker(button:HTMLButtonElement):void{
@@ -147,14 +162,15 @@ export class CompanionPanel extends Component {
   if(!this.sectionProblem.hidden){this.sectionProblem.querySelector<HTMLElement>('button')?.focus({preventScroll:true});return;}
   if(this.mode==='reader')this.reader.focus();else this.native.focus();
  }
- private async selectCompanion(path:string):Promise<void>{this.viewChange++;this.pendingViewFocus=undefined;this.navigationRequest++;this.navigating=false;await this.closeThoughts();this.path=path;this.selected='';this.pinned=true;if(path)this.sourcePath=this.service.pair(path)?.source??this.service.mainFor(path)??this.sourcePath;this.context();}
+ private async selectCompanion(path:string):Promise<void>{this.viewChange++;this.pendingViewFocus=undefined;this.navigationRequest++;this.navigating=false;await this.closeThoughts();this.path=path;this.selected='';if(path){this.sourcePath=this.service.pair(path)?.source??this.service.mainFor(path)??this.sourcePath;this.documentChoices.set(this.sourcePath,path);}this.context();}
  private editCharacterTarget():void{if(!this.document||this.readPath!==this.path)return;const path=this.path;this.dialog(new CharacterTargetModal(this.app,this.service.characterTarget(path),async target=>{await this.service.setCharacterTarget(path,target);if(path===this.path)await this.refresh(true);}));}
- private editOutlineRules():void{if(!this.document||this.readPath!==this.path)return;const path=this.path;this.dialog(new OutlineRulesModal(this.app,this.document.outlineRules??{ignore:[],markers:[]},async rules=>{await this.flushThoughts();await this.service.setOutlineRules(path,rules);if(path===this.path)await this.refresh(true);}));}
+ private editOutlineRules():void{if(!this.document||this.readPath!==this.path)return;const path=this.path;this.dialog(new OutlineRulesModal(this.app,this.document.outlineRules??{ignore:[],markers:[]},async rules=>{await this.flushThoughts();await this.service.setOutlineRules(path,rules);if(path===this.path)await this.refresh(true);},!!this.document.outlineOnly));}
+ private addFreeThoughts():void{const path=this.path;void this.run(async()=>{await this.closeThoughts();const id=await this.service.enableWorkbench(path);if(this.path===path)this.selected=id;});}
  private newCompanion():void{
-  const open=(source:string)=>this.dialog(new StorageModal(this.app,async(options,rules)=>{await this.closeThoughts();const path=await this.service.create(source,options,rules);this.creationMode=options.mode;this.sourcePath=source;await this.selectCompanion(path);await this.refresh(true);},()=>{const defaults=this.service.storageDefaults();return {...defaults,mode:this.creationMode??defaults.mode};},source,()=>this.service.outlineDefaults())),source=this.actionSource();
+  const open=(source:string)=>this.dialog(new StorageModal(this.app,async(options,rules,organization)=>{await this.closeThoughts();const path=await this.service.create(source,options,rules,organization);this.creationMode=options.mode;this.sourcePath=source;await this.selectCompanion(path);await this.refresh(true);},()=>{const defaults=this.service.storageDefaults();return {...defaults,mode:this.creationMode??defaults.mode};},source,()=>this.service.outlineDefaults())),source=this.actionSource();
   if(source&&this.app.vault.getFileByPath(source))open(source);else this.dialog(new FilePicker(this.app,()=>this.app.vault.getMarkdownFiles().filter(file=>this.service.mainFor(file.path)===file.path),file=>open(file.path)));
  }
- private chooseExisting():void{this.dialog(new FilePicker(this.app,()=>this.service.existingFiles(),file=>{void this.run(()=>this.selectCompanion(file.path));},t('companion.selectExisting')));}
+ private chooseExisting():void{this.dialog(new FilePicker(this.app,()=>this.service.existingFiles().filter(file=>this.service.mainFor(file.path)===this.actionSource()),file=>{void this.run(()=>this.selectCompanion(file.path));},t('companion.selectExisting')));}
  private chooseChapterFile(id:string):void{
   const path=this.path;this.dialog(new FilePicker(this.app,()=>this.app.vault.getMarkdownFiles().filter(file=>file.path!==path&&!this.service.list().some(pair=>pair.source===file.path)),file=>{void this.run(async()=>{
    const plan=await this.service.prepareChapterFile(path,id,file.path);if(plan.kind==='existing')await this.useChapterFile(plan);else this.dialog(new ChapterFileDialog(this.app,plan,()=>this.useChapterFile(plan)));
@@ -179,10 +195,13 @@ export class CompanionPanel extends Component {
   void (state==='missing'||state==='unreadable'||state==='missingSection'?this.retireThoughts():this.closeThoughts()).catch((error:unknown)=>{this.showError(error);});
  }
  private paint(document:CompanionDocument):void{
+  this.noteActions.render(document);
+  this.splitHost.toggleClass('is-outline-only',!!document.outlineOnly);this.editorHost.hidden=!!document.outlineOnly;
+  if(document.outlineOnly){this.filePreparation?.close();this.review.empty();this.thoughtTools.hidden=true;this.nativeHost.hidden=true;this.readerHost.hidden=true;this.sectionProblem.hidden=true;if(!document.outline?.some(heading=>heading.key===this.selected))this.selected=document.outline?.find(heading=>heading.kind!=='marker')?.key??'';this.navigation.render(document,this.selected,this.path);this.refreshOutlineSizes();return;}
   this.prepareFiles(document,this.path);
   this.review.empty();
   const mode=document.storage?.mode??'document';this.layoutLabel.dataset.companionLayout=mode;this.layoutLabel.setText(t(mode==='sections'?'companion.layoutBadgeSections':'companion.layoutBadgeSingle'));this.layoutLabel.removeAttribute('title');
-  if(!document.sections.some(s=>s.id===this.selected)&&!document.outline?.some(h=>h.key===this.selected))this.selected=document.sections.find(s=>s.state==='linked'||s.state==='general')?.id??document.sections[0]?.id??'';
+  if(!document.sections.some(s=>s.id===this.selected)&&!document.outline?.some(h=>h.key===this.selected))this.selected=freeThoughts(document)?.id??document.sections.find(s=>s.state==='linked'||s.state==='general')?.id??document.sections[0]?.id??'';
   this.navigation.render(document,this.selected,this.path);this.refreshOutlineSizes();
   const selected=document.sections.find(s=>s.id===this.selected);this.mode=this.service.viewMode(this.path);this.viewPick.value=this.mode;
   const issue=selected?document.unavailableFiles?.[selected.id]:undefined;this.sectionProblem.hidden=!issue;this.nativeHost.hidden=!!issue||this.mode==='reader';this.readerHost.hidden=!!issue||this.mode!=='reader';this.sectionProblem.empty();
@@ -204,7 +223,7 @@ export class CompanionPanel extends Component {
   else{await this.reader.close();if(current()&&fresh()){await this.native.render(path,document,section,mode);if(current())this.focusChosenView();}}
  }
  private selectPosition(document:CompanionDocument):void{
-  if(!this.followCursor||this.editing||this.held||this.dragging||this.navigating)return;const line=this.service.currentPosition(document.source);if(line===undefined)return;const selected=this.service.sectionAt(this.path,line)??document.sections.filter(section=>section.state==='linked'&&section.base&&section.base.line<=line).at(-1)?.id;if(selected)this.selected=selected;
+  if(!this.followCursor||this.editing||this.held||this.dragging||this.navigating)return;if(document.organization==='free'&&(!this.selected||this.selected===freeThoughts(document)?.id))return;const line=this.service.currentPosition(document.source);if(line===undefined)return;const selected=this.service.sectionAt(this.path,line)??document.sections.filter(section=>section.state==='linked'&&section.base&&section.base.line<=line).at(-1)?.id;if(selected)this.selected=document.organization==='free'&&!document.sections.some(section=>section.id===selected)?freeThoughts(document)?.id??selected:selected;
  }
  private followPosition():void{if(!this.document||!this.active||!this.followCursor||this.editing||this.held||this.dragging||this.navigating)return;const before=this.selected;this.selectPosition(this.document);if(before!==this.selected){this.paint(this.document);this.navigation.reveal(this.selected);}}
  private async chooseSection(section:CompanionSection):Promise<void>{
@@ -213,7 +232,7 @@ export class CompanionPanel extends Component {
   finally{if(request===this.navigationRequest)this.navigating=false;}
  }
  private async chooseHeading(heading:NavigationHeading):Promise<void>{
-  const request=++this.navigationRequest,path=this.path;this.navigating=true;try{await this.flushThoughts();if(request!==this.navigationRequest||path!==this.path||!this.active)return;const selected=heading.kind==='marker'?this.service.sectionAt(path,this.service.sourceLine(path,heading.key)??heading.line):heading.key;if(selected){this.selected=selected;if(this.document)this.paint(this.document);}await this.goToHeading(heading.key,heading.line,request);}finally{if(request===this.navigationRequest)this.navigating=false;}
+  const request=++this.navigationRequest,path=this.path;this.navigating=true;try{await this.flushThoughts();if(request!==this.navigationRequest||path!==this.path||!this.active)return;const selected=heading.kind==='marker'?this.service.sectionAt(path,this.service.sourceLine(path,heading.key)??heading.line):heading.key;if(selected){this.selected=this.document?.organization==='free'&&!this.document.sections.some(section=>section.id===selected)?freeThoughts(this.document)?.id??selected:selected;if(this.document)this.paint(this.document);}await this.goToHeading(heading.key,heading.line,request);}finally{if(request===this.navigationRequest)this.navigating=false;}
  }
  private async goToSource(section:CompanionSection,request=this.navigationRequest):Promise<void>{
   if(section.state!=='linked'||!section.base)return;await this.goToHeading(section.id,section.base.line,request);

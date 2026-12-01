@@ -31,6 +31,7 @@ export function reconcile(document:CompanionDocument,source:string,tracked?:Read
  for(const section of old){const index=matches.get(section.id);if(index!==undefined)byIndex.set(index,section);}
  for(let index=0;index<headings.length;index++){
   const heading=headings[index]!,previous=byIndex.get(index),excluded=classify(heading)!=='section';
+  if(document.organization==='free'&&!previous)continue;
   if(excluded&&(!previous||!previous.raw.trim()&&!document.files?.[previous.id]&&!document.unavailableFiles?.[previous.id]))continue;
   const section:CompanionSection=previous?{...previous}:{id:newId(),title:heading.title,level:heading.level,state:'linked',raw:document.newline};
   next.push({...section,title:heading.title,level:heading.level,state:excluded?'excluded':'linked',base:{...heading,index}});

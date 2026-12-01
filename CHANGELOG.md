@@ -1,3 +1,20 @@
+# 0.0.9
+
+Gliederung ohne Begleitdatei, freie Gedanken mit späterer Zuordnung und zuverlässige Aktualisierung bei wechselnden Dokumenten und Überschriften. Benötigt **Obsidian Desktop ab 1.15.0**.
+
+- **Gliederung ohne Begleitdokument:** Überschriftennavigation, Zeichenzahlen, Zielwerte und Positionsmarken lassen sich direkt im Hauptdokument nutzen. Dabei entsteht keine Begleitdatei; dokumentbezogene Vorgaben werden in den Plugin-Daten gespeichert.
+- **Freie Gedanken:** Neue Begleitdokumente enthalten in beiden Speicherformen einen freien Gedankenbereich. Ganze Oberpunkte mit ihren Untereinträgen lassen sich später auf eine Überschrift ziehen, im Eintragsmenü zuordnen oder zurück in den freien Bereich verschieben. Begleitabschnitte und Kapiteldateien entstehen bei der ersten Zuordnung. Undo und Redo erhalten die vollständigen Zweige.
+- **Fester Gedankenbereich:** „Freie Gedanken“ steht unter der scrollenden Gliederung. Ein- und Ausblenden erfolgt im Dreipunktmenü und wird im Begleitdokument gespeichert, bei einzelnen Kapiteldateien in der zentralen Übersichtsdatei.
+- **Dokumentwechsel:** Die Ansicht folgt dem offenen Markdown-Dokument, auch beim Wechsel zwischen bereits geöffneten Tabs. Eine Auswahl heftet das Dokument nicht mehr automatisch an. Bewusstes Anheften bleibt verfügbar; gewählte Begleitdokumente werden während der Sitzung pro Hauptdokument erinnert.
+- **Dynamische Überschriften und Marken:** Neu eingefügte, umbenannte oder entfernte Überschriften und Positionsmarken aktualisieren auch freie Begleitdokumente, wenn sich keine gespeicherten Notizabschnitte ändern. Einfügen und Rückgängigmachen einer Marke werden ohne Neuladen sichtbar. Reine Navigationsänderungen schreiben keine Notizdateien.
+- **Drag-and-drop:** Vollständige Zweige bleiben bei der späteren Überschriftenzuordnung erhalten. Die Lineage-Anbindung überträgt interne Knotenkennungen nicht als wörtlichen Notiztext; EOME nutzt weiterhin seine native Drag-Sitzung.
+- **Ruhigere Oberfläche:** Die Notizfläche behält beim Anklicken von Überschriften und freien Gedanken ihre Höhe. Zeichenzahlen, Eintragszähler und Dateisymbole sind ausgerichtet, einschließlich des festen Fußbereichs. Eine schwache, gestrichelte Null kennzeichnet noch nicht angelegte Begleitabschnitte; eine normale Null einen vorhandenen leeren Abschnitt.
+- **Klare Beschriftungen:** Markdown- und Wikilinks in Gliederungsüberschriften zeigen nur ihren sichtbaren Text. Dokumentname, Dokument-Dropdown und die zusätzliche Arbeitsweisen-Auswahl entfallen. Ohne Begleitdokument heißt die Aktion „Begleitdokument anlegen“; freie Gedanken benötigen keinen eigenen Anlegeschritt.
+
+Build, Lint und **1.286 automatisierte Tests** erfolgreich; sechs optionale Modelltests werden im Standardlauf übersprungen. Der Produktions-Audit meldet keine bekannten Schwachstellen. Zusätzlich direkt in Obsidian geprüft: beide Speicherformen, Dokumentwechsel, Zuordnungen, Einfügen und Undo von Positionsmarken sowie die Darstellung der Gliederung. Temporäre Prüfeditoren werden vor dem Löschen ihrer Dateien vollständig gespeichert und geschlossen.
+
+Zum Installieren `main.js`, `manifest.json` und `styles.css` aus diesem Release in den Emergence-Pluginordner legen und das Plugin neu laden. `SHA256SUMS.txt` enthält die Prüfsummen.
+
 # 0.0.8
 
 Dokumentbezogene Gliederungsregeln, proportionale Positionsmarken und eine aufgeräumte Graph-Konfiguration. Benötigt **Obsidian Desktop ab 1.15.0**.

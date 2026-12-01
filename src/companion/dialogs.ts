@@ -1,3 +1,4 @@
+import type {CompanionOrganization} from './workbench';
 import {FuzzySuggestModal,Modal,Setting,type App,type TFile} from 'obsidian';
 import {defaultCompanionStorage} from './preferences';
 import {t} from '../i18n';
@@ -10,7 +11,7 @@ export class FilePicker extends FuzzySuggestModal<TFile>{
  getItems():TFile[]{return this.files();}getItemText(file:TFile):string{return file.path;}onChooseItem(file:TFile):void{this.choose(file);}
 }
 export class StorageModal extends Modal{
- constructor(app:App,private submit:(options:import('./model').StorageOptions,rules?:OutlineRules)=>Promise<void>,private defaults:()=>import('./model').StorageOptions=defaultCompanionStorage,private source='',private outlineDefaults:()=>OutlineRules=()=>({ignore:[],markers:[]})){super(app);this.modalEl.addClass('em-companion-dialog');this.setTitle(t('companion.create'));}
+ constructor(app:App,private submit:(options:import('./model').StorageOptions,rules?:OutlineRules,organization?:CompanionOrganization)=>Promise<void>,private defaults:()=>import('./model').StorageOptions=defaultCompanionStorage,private source='',private outlineDefaults:()=>OutlineRules=()=>({ignore:[],markers:[]})){super(app);this.modalEl.addClass('em-companion-dialog');this.setTitle(t('companion.create'));}
  onOpen():void{
   const options={...this.defaults()},choices=this.contentEl.createDiv({cls:'em-companion-storage-choices'});let custom=false;
   new Setting(this.contentEl).setName(t('companion.storageMode')).setDesc(t('companion.layoutLocked')).addDropdown(select=>{select.selectEl.dataset.companionControl='mode';select.addOptions({document:t('companion.oneDocument'),sections:t('companion.perHeading')}).setValue(options.mode).onChange(value=>{options.mode=value==='sections'?'sections':'document';});});
@@ -22,7 +23,7 @@ export class StorageModal extends Modal{
   subfolderRow.setName(t('companion.subfolderName')).setDesc(t('companion.subfolderHelp')).addText(input=>input.setValue(options.subfolder??'Companions').onChange(value=>{options.subfolder=value.trim();}));choices.append(folderRow.settingEl,subfolderRow.settingEl);update();choices.addClass('is-default');for(const field of choices.querySelectorAll<HTMLInputElement|HTMLSelectElement>('input,select'))field.disabled=true;
   const details=this.contentEl.createEl('details');details.createEl('summary',{text:t('companion.outlineRules')});const rules=outlineRuleFields(details,this.outlineDefaults());
   this.contentEl.createDiv({text:t('companion.storageHelp'),cls:'em-muted'});const error=this.contentEl.createDiv({cls:'em-error',attr:{role:'status'}}),button=this.contentEl.createEl('button',{text:t('companion.create'),cls:'mod-cta'});
-  button.onclick=()=>{button.disabled=true;void this.submit({...(custom?options:this.defaults()),mode:options.mode,origin:custom?'custom':'defaults'},rules.read()).then(()=>this.close()).catch((reason:unknown)=>{error.setText(String(reason));button.disabled=false;});};
+  button.onclick=()=>{button.disabled=true;void this.submit({...(custom?options:this.defaults()),mode:options.mode,origin:custom?'custom':'defaults'},rules.read(),'free').then(()=>this.close()).catch((reason:unknown)=>{error.setText(String(reason));button.disabled=false;});};
  }
  onClose():void{this.contentEl.empty();}
 }
