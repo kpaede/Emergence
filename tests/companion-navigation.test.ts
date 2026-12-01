@@ -22,6 +22,9 @@ function fixture(files=false){
  return {doc,host,choose,move,open,history,navigation,row,key};
 }
 describe('Companion outline keyboard navigation',()=>{
+ it('retains the outline rows and focus when only source positions change',()=>{
+  const f=fixture();f.navigation.render(f.doc,'a','Companion.md');const row=f.row('b'),revision=f.navigation.revision;row.focus();for(const section of f.doc.sections){section.base!.from+=50;section.base!.line+=3;section.base!.body='updated';}f.navigation.render(f.doc,'a','Companion.md');expect(f.row('b')).toBe(row);expect(document.activeElement).toBe(row);expect(f.navigation.revision).toBe(revision);f.navigation.unload();
+ });
  it('displays link labels as plain text while keeping the original heading for selection',()=>{
   const f=fixture(),section=f.doc.sections[0]!,title='[[Target|Visible]] and [Label](target.md)';section.title=title;section.base!.title=title;
   f.navigation.render(f.doc,'a','Companion.md');expect(f.row('a').querySelector('.tree-item-inner')!.textContent).toBe('Visible and Label');expect(f.row('a').querySelector('a')).toBeNull();f.row('a').click();expect(f.choose).toHaveBeenLastCalledWith(section);expect(section.title).toBe(title);expect(section.base!.title).toBe(title);f.navigation.unload();

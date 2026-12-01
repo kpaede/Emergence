@@ -134,7 +134,7 @@ The standalone Tetrader plugin is not required. Rendering is based on Tetrader 0
 
 ### Companion Document
 
-Open a main document to use its outline in the companion tab without creating a companion file. The outline provides heading navigation, cursor following, section sizes, character targets and position markers. Per-document rules and targets are stored in the plugin data. Select **Create companion document** in the outline to start collecting entries. A companion already associated with this main document opens automatically.
+Open a main document to use its outline in the companion tab without creating a companion file. The outline provides heading navigation, cursor following, section sizes, character targets and position markers. Per-document rules and targets are stored in the plugin data. Select **Document actions → Create companion document** to start collecting entries; the outline itself shows no creation prompt while you write. A companion already associated with this main document opens automatically.
 
 The **Companion Document** tab collects entries alongside a main document’s headings. The feature never adds IDs, frontmatter or automatically changed headings to the main document. Open the main note and select **Create companion document** in the tab or command palette.
 
@@ -229,7 +229,7 @@ See the [changelog](CHANGELOG.md) for release history. Integrations with other p
 Use Node.js 22.12+ in the supported 22.x or 24.x LTS lines and npm. To build the released version:
 
 ```sh
-git clone --branch 0.0.8 https://github.com/kpaede/Emergence.git
+git clone --branch 0.0.10 https://github.com/kpaede/Emergence.git
 cd Emergence
 npm ci
 npm run build

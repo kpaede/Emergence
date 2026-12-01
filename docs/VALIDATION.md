@@ -1,3 +1,14 @@
+# Prüfstand: Release 0.0.10
+
+Stand: 1. Dezember 2026. Manifest, npm-Paket und Lockdatei verwenden 0.0.10; Obsidian Desktop ab 1.15.0. Produktionsbuild, Lint und 1.294 automatisierte Tests erfolgreich, sechs optionale Modelltests übersprungen. Produktions-Audit ohne bekannte Schwachstellen. Release-Prüfung für Version, Tag, individuelle Assets, Bundle-Syntax und SHA-256-Prüfsummen erfolgreich.
+
+- Fokuswechsel verwenden den Editor aus dem Ereignis statt eines möglicherweise noch veralteten Workspace-Zustands. Ein während eines Lesevorgangs gewechseltes Dokument wird anschließend nachgeladen.
+- Die Gliederungsnavigation übernimmt Metadaten direkt und nutzt bei ungespeicherten Überschriften den vorhandenen Editor-Syntaxbaum. Das Laden und Speichern von Begleitnotizen läuft davon getrennt. Unveränderte Gliederungen werden nicht erneut gelesen; reine Positionsänderungen erhalten die vorhandenen Zeilen und Drag-Ziele.
+- Die Anlageaufforderung über der Gliederung entfällt. Neue Begleitdokumente bleiben über die Dokumentaktionen und vorhandenen Befehle erreichbar.
+- Der Betriebsstatus steht ausschließlich auf Abruf unter **Betriebsstatus anzeigen** im nativen Optionsmenü der Emergence-Ansicht. Der Dialog aktualisiert seine lokalen Diagnosedaten während er geöffnet ist, beendet seine Registrierung beim Schließen und wird beim Schließen der Ansicht ebenfalls beendet. Die Tab-Leiste enthält in keiner Ansicht einen Statusblock.
+- Native Prüfung mit zwei sichtbaren Editorbereichen und je 101 Überschriften: wiederholte Wechsel zwischen einer Quelle mit freiem Begleitdokument und einer Quelle ohne Begleitdokument, Änderungen an Überschriften, normale Texteingabe mit unveränderten Gliederungszeilen sowie Entfernen der letzten Überschrift erfolgreich. Letzte native Prüfung des Release-Builds: Fokuswechsel 33–50 ms, Überschriftenänderungen 43–312 ms. Die Werte beziehen sich auf diese Testumgebung.
+- Beide Begleitdokument-Speicherformen, unveränderte Quelltexte, Einfügen/Undo von Positionsmarken sowie das Ausbleiben verzögerter Speicherfehler nach der Testbereinigung direkt in Obsidian geprüft. Menü-Handler und sichtbarer Diagnosedialog einschließlich Listener-Abmeldung geprüft; vorhandene Diagrammentwürfe bleiben beim Entwicklungs-Reload erhalten.
+
 # Prüfstand: Release 0.0.8
 
 Stand: 27. November 2026. Manifest, npm-Paket und Lockdatei verwenden 0.0.8; Obsidian Desktop ab 1.15.0. Produktionsbuild, Lint und 1.209 automatisierte Tests erfolgreich; sechs optionale Modelltests übersprungen. `npm audit --omit=dev --audit-level=high` meldet keine bekannten Schwachstellen. Die Release-Artefakte werden mit Manifest, Versionszuordnung, Bundle-Syntax und SHA-256-Prüfsummen geprüft.

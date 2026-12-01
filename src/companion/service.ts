@@ -1,5 +1,6 @@
 import {withWorkbench,freeThoughts,assignableSection,type CompanionOrganization,type HeadingAssignment} from './workbench';
 import {StandaloneOutlines} from './standalone-outline';
+import {updateNavigation} from './navigation-snapshot';
 import {companionLayout,type CompanionLayout} from './layout';
 import {CompanionTransactions} from './transactions';
 import {storageOptions,readStored,readStoredForView,readStoredOutline,ensureFolder,targetFolder,freePath,planStorage,storageHeader,readStorage,resolveSource,type FileWrite} from './storage';
@@ -45,6 +46,7 @@ export class CompanionService extends Component {
  private outlineCache=new Map<string,{source:string;headings:SourceHeading[]}>();private positions=new Map<string,number>();private positionListeners=new Set<(source:string,line:number)=>void>();
  private nativeOptions=new Map<string,NativeOption>();private viewModes=new Map<string,CompanionViewMode>();
  private sizeListeners=new Set<(source:string)=>void>();
+ private outlineTimers=new Map<string,number>();
  readonly metrics={sourceAnalyses:0,writes:0,liveEvents:0,sizeCalculations:0,characterScans:0,readCalls:0,readMs:0,mutationMs:0,planMs:0,transactionMs:0,commitReadMs:0,verificationMs:0,beforeCallbackMs:0,afterCallbackMs:0,queueWaitMs:0};
  constructor(readonly app:App,data:unknown,private settings:()=>Settings,private persist:()=>Promise<void>){
   super();const saved=data&&typeof data==='object'?data as {outlines?:unknown;pairs?:PairState[];pending?:unknown;layout?:unknown;nativeOptions?:NativeOption[];viewModes?:[string,CompanionViewMode][]}:{};
@@ -66,7 +68,7 @@ export class CompanionService extends Component {
   this.registerEvent(this.app.workspace.on('editor-change',(editor,view)=>{const path=view.file?.path;if(!path||sourceEditor(this.app,path)?.editor!==editor)return;const p=([...this.pairs.values()].find(pair=>pair.path===path||Object.values(pair.document?.files??{}).includes(path)));if(!p||this.writing.has(path)||!this.enabled())return;if(editorTimer)window.clearTimeout(editorTimer);editorTimer=window.setTimeout(()=>{p.revision++;this.notify();this.schedule(p.path,100);},250);}));
   this.registerEvent(this.app.vault.on('rename',(file,oldPath)=>{void this.rename(oldPath,file.path);}));
   this.registerEvent(this.app.vault.on('delete',file=>{this.outlines.delete(file.path);for(const p of [...this.pairs.values()])if(p.path===file.path||p.path.startsWith(file.path+'/'))this.forget(p.path);for(const pair of this.pairs.values()){if(pair.source===file.path||pair.source.startsWith(file.path+'/')){pair.missing=true;pair.error=t('companion.sourceMissing');pair.revision++;}if([...pair.members??[],...Object.values(pair.document?.files??{})].some(path=>path===file.path||path.startsWith(file.path+'/')))pair.revision++;}this.notify();}));
-  this.register(()=>{this.disposed=true;this.outlines.close();this.writeObservers.clear();clearStoredParse(this.app);clearThoughtCache();this.sizeListeners.clear();for(const p of this.pairs.values())if(p.timer)window.clearTimeout(p.timer);if(this.saveTimer)window.clearTimeout(this.saveTimer);});
+  this.register(()=>{this.disposed=true;this.outlines.close();for(const timer of this.outlineTimers.values())window.clearTimeout(timer);this.outlineTimers.clear();this.writeObservers.clear();clearStoredParse(this.app);clearThoughtCache();this.sizeListeners.clear();for(const p of this.pairs.values())if(p.timer)window.clearTimeout(p.timer);if(this.saveTimer)window.clearTimeout(this.saveTimer);});
  }
  start():void{if(this.started)return;this.started=true;for(const [key,item]of this.nativeOptions)if(!this.app.vault.getFileByPath(item.path))this.nativeOptions.delete(key);for(const pair of this.pairs.values())if(!this.app.vault.getFileByPath(pair.path))this.forget(pair.path);for(const file of this.app.vault.getMarkdownFiles()){const cache=this.app.metadataCache.getFileCache(file);if(cache?.frontmatter?.['emergence-companion-id'])this.discover(file,cache);}if(this.enabled())for(const p of this.pairs.values())this.schedule(p.path,20);}
  resume():void{if(!this.enabled())return;if(!this.started){this.start();return;}for(const p of this.pairs.values())this.schedule(p.path,20);}
@@ -75,7 +77,14 @@ export class CompanionService extends Component {
  setLayoutPreferences(value:CompanionLayout):void{this.layout=companionLayout(value);this.saveSoon();}
  characterTarget(path:string):number|undefined{return this.isStandalone(path)?this.outlines.target(this.canonicalPath(path)):this.pairs.get(this.canonicalPath(path))?.document?.targetCharacters;}
  isStandalone(path:string):boolean{return !!this.outlines.get(this.canonicalPath(path))&&!this.pairs.has(this.canonicalPath(path));}
- readStandaloneOutline(path:string):Promise<CompanionDocument>{path=this.canonicalPath(path);if(this.mainFor(path)!==path||this.pairs.has(path))return Promise.reject(new Error(t('companion.invalidSource')));return this.outlines.read(path).then(document=>{this.sourceSizeChanged(document.source);return document;});}
+ outlineRevision(path:string):number|undefined{path=this.canonicalPath(path);return this.pairs.get(path)?.revision??this.outlines.get(path)?.revision;}
+ standaloneSnapshot(path:string):CompanionDocument|undefined{const runtime=this.outlines.get(this.canonicalPath(path));return runtime?.document&&!runtime.outlineDirty?structuredClone(runtime.document):undefined;}
+ navigationSnapshot(path:string){
+  path=this.canonicalPath(path);const pair=this.pairs.get(path),runtime=pair??this.outlines.get(path);
+  if(!runtime?.document||runtime.outlineDirty||pair&&pair.documentRevision!==pair.revision)return;
+  return documentOutline(runtime.document).map(heading=>({...heading}));
+ }
+ readStandaloneOutline(path:string,cached=false):Promise<CompanionDocument>{path=this.canonicalPath(path);if(this.mainFor(path)!==path||this.pairs.has(path))return Promise.reject(new Error(t('companion.invalidSource')));return this.outlines.read(path,cached).then(document=>{this.sourceSizeChanged(document.source);return document;});}
  setCharacterTarget(path:string,target:number|undefined):Promise<void>{if(this.isStandalone(path)){this.outlines.setTarget(this.canonicalPath(path),target);return this.persist();}return this.enqueue(path,async p=>{const doc=await this.readForView(path),next=withCharacterTarget(doc,target);await this.commit(p,doc.original,next);});}
  outlineDefaults():OutlineRules{return defaultOutlineRules(this.settings());}
  markerHeadingLevel():number{return markerHeadingLevel(this.settings());}
@@ -140,8 +149,12 @@ export class CompanionService extends Component {
   if(!this.app.vault.getFileByPath(file.path)||cache.frontmatter?.['emergence-companion-role']==='section'||cache.frontmatter?.['emergence-parent-companion-id'])return;const link=cache.frontmatter?.['emergence-main-document'] as unknown;if(typeof link!=='string')return;const linked=link.replace(/^\[\[/u,'').replace(/\]\]$/u,'').replace(/\.md$/u,'')+'.md';const source=resolveSource(this.app,linked,file.path);if(validPath(source)&&source!==file.path)this.registerPair(file.path,source);
  }
  private metadata(file:TFile,data:string,cache:CachedMetadata):void{
-  this.outlines.invalidate(file.path);
-  if(this.tracks(file.path)&&cache.headings)this.outlineCache.set(file.path,{source:data,headings:cachedOutline(data,cache.headings)});
+  if(this.tracks(file.path)){
+   const headings=cachedOutline(data,cache.headings??[]);this.outlineCache.set(file.path,{source:data,headings});
+   let changed=this.outlines.update(file.path,data,headings);const editor=!!sourceEditor(this.app,file.path);
+   for(const pair of this.pairs.values())if(pair.source===file.path)changed=updateNavigation(pair,data,headings,editor)||changed;
+   if(changed){this.sourceSizeChanged(file.path);this.notify();}
+  }
   if(cache.frontmatter?.['emergence-companion-id'])this.discover(file,cache);
   if(!this.started||!this.enabled()||this.writing.has(file.path))return;
   for(const p of this.pairs.values())if(p.document?.files&&Object.values(p.document.files).includes(file.path)&&p.document.fileOriginals?.[file.path]!==data){p.revision++;this.schedule(p.path,350);this.notify();}
@@ -157,9 +170,18 @@ export class CompanionService extends Component {
    if(p.anchorDoc&&p.anchorDoc!==before&&!p.anchorDoc.eq(before))p.anchors.clear();
    if(!p.anchorDoc&&p.anchorSource!==undefined){const old=before.toString();if(p.anchorSource!==old){if(p.anchorSource.replace(/\r\n/gu,'\n')===old){const headings=sourceHeadings(old);p.anchors=new Map((p.document?.sections??[]).filter(s=>s.base&&headings[s.base.index]?.title===s.base.title).map(s=>[s.id,headings[s.base!.index]!.from]));}else p.anchors.clear();}}
    p.anchorDoc=after;mapAnchors(p.anchors,changes);p.liveDoc=after;if(structural)this.schedule(p.path,280);}
-  this.sourceSizeChanged(path);
+  this.sourceSizeChanged(path);if(structural)this.scheduleNavigation(path);
  }
- private schedule(path:string,delay:number):void{const p=this.pairs.get(path);if(!p||this.disposed||!this.enabled())return;if(p.timer)window.clearTimeout(p.timer);p.timer=window.setTimeout(()=>{p.timer=undefined;void this.sync(path).catch(()=>{});},delay);}
+ private scheduleNavigation(source:string):void{
+  if(this.outlineTimers.has(source)||![...this.pairs.values()].some(pair=>pair.source===source))return;
+  this.outlineTimers.set(source,window.setTimeout(()=>{
+   this.outlineTimers.delete(source);if(this.disposed||!this.enabled())return;
+   const editor=sourceEditor(this.app,source);if(!editor)return;const text=editor.editor.getValue(),headings=liveOutline(this.app,source,text);if(!headings)return;
+   let changed=false;for(const pair of this.pairs.values())if(pair.source===source)changed=updateNavigation(pair,text,headings,true)||changed;
+   if(changed){this.sourceSizeChanged(source);this.notify();}
+  },0));
+ }
+ private schedule(path:string,delay:number):void{const p=this.pairs.get(path);if(!p||this.disposed||!this.enabled())return;if(p.timer)window.clearTimeout(p.timer);p.timer=window.setTimeout(()=>{p.timer=undefined;void this.sync(path,true).catch(()=>{});},delay);}
  private enqueue<T>(path:string,action:(p:Runtime)=>Promise<T>):Promise<T>{
   const p=this.pairs.get(path);if(!p)return Promise.reject(new Error(t('companion.fileMissing')));
   const queuedAt=performance.now(),run=p.queue.then(async()=>{this.metrics.queueWaitMs+=performance.now()-queuedAt;if(this.disposed)throw new Error(t('companion.closed'));if(this.pairs.get(path)!==p||!this.app.vault.getFileByPath(path))throw new Error(t('companion.fileMissing'));p.working=true;const revision=p.revision,previousError=p.error;try{const result=await action(p);p.error=undefined;return result;}catch(error){p.documentRevision=undefined;p.error=error instanceof Error?error.message:String(error);throw error;}finally{p.working=false;if(p.revision!==revision||p.error!==previousError)this.notify();}});p.queue=run.then(()=>{},()=>{});return run;
@@ -224,8 +246,8 @@ export class CompanionService extends Component {
  acceptRecovery(path:string):Promise<void>{return this.enqueue(path,async p=>{await this.transactions.accept(path,async()=>{await this.read(path);});p.revision++;});}
  recover(path:string):Promise<void>{return this.enqueue(path,async p=>{await this.transactions.recover(path);p.revision++;});}
 
- sync(path:string):Promise<void>{const runtime=this.pairs.get(path);if(runtime?.relocation)return runtime.relocation;return this.enqueue(path,async p=>{
-  await this.synchronize(p,await this.readForView(path));
+ sync(path:string,cached=false):Promise<void>{const runtime=this.pairs.get(path);if(runtime?.relocation)return runtime.relocation;return this.enqueue(path,async p=>{
+  await this.synchronize(p,cached&&p.document&&p.documentRevision===p.revision?structuredClone(p.document):await this.readForView(path));
  }).then(async()=>{
   const p=runtime;if(!p||!p.document?.storage||p.document.storage.location==='folder'||p.path.split('/').slice(0,-1).join('/')===targetFolder(p.source,p.document.storage))return;
   if(p.relocation)return p.relocation;

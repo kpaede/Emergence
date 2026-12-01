@@ -20,6 +20,6 @@ export function liveOutline(app:App,path:string,source:string):SourceHeading[]|u
  const editor:(Editor&{cm?:EditorView})|undefined=sourceEditor(app,path)?.editor,cm=editor?.cm;if(!cm||cm.state.doc.toString()!==source)return;
  const tree=ensureSyntaxTree(cm.state,cm.state.doc.length,25);if(!tree)return;
  const lines=new Map<number,number>();tree.iterate({enter(node){const match=/(?:ATXHeading|SetextHeading|header[-_]?)([1-6])/iu.exec(node.type.name);if(match){let line=cm.state.doc.lineAt(node.from);if(/^ {0,3}(?:=+|-+)[ \t]*$/u.test(line.text)&&line.number>1)line=cm.state.doc.line(line.number-1);lines.set(line.number-1,Number(match[1]));}}});
- if(!lines.size)return;
+ if(!lines.size)return [];
  return describeOutline(source,[...lines].sort(([a],[b])=>a-b).map(([number,level])=>{const line=cm.state.doc.line(number+1);return {title:line.text.replace(/^ {0,3}#{1,6}[ \t]*/u,'').replace(/[ \t]+#+[ \t]*$/u,'').trim(),level,from:line.from,line:number,parent:-1,body:''};}));
 }

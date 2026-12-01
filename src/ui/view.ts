@@ -4,7 +4,8 @@ import {TetradPanel} from '../tetrad/panel';
 import {defaultTetradFormat} from '../tetrad/preferences';
 import type {TetradStore} from '../tetrad/patterns';
 import {t as tr} from '../i18n';
-import {ItemView, Notice, setIcon, type WorkspaceLeaf} from 'obsidian';
+import {ItemView, Notice, setIcon, type WorkspaceLeaf, type Menu} from 'obsidian';
+import {OperationalStatusModal} from './operational-status';
 import {settleSteps} from '../cleanup';
 import type {EmergenceController} from '../controller';
 import {GraphPanel} from './graph-panel';
@@ -40,8 +41,7 @@ export class EmergenceView extends ItemView {
  companionPanel?:CompanionPanel;
  private panels = new Map<Tab, HTMLElement>();
  private nav = new Map<Tab, HTMLButtonElement>();
- private status!: HTMLElement;
- private statusDetails!: HTMLElement;
+ private operationalStatus?:OperationalStatusModal;
  private unsubscribe?: () => void;
  private state = initialPanelState();
  private errors = new Map<Tab, string>();
@@ -56,13 +56,16 @@ export class EmergenceView extends ItemView {
  getViewType(): string {return VIEW_TYPE;}
  getDisplayText(): string {return tr("common.emergence");}
  getIcon(): string {return 'network';}
+ onPaneMenu(menu:Menu,source:string):void{
+  super.onPaneMenu(menu,source);
+  menu.addItem(item=>item.setTitle(tr('common.show_operational_status')).setIcon('bug').onClick(()=>{
+   this.operationalStatus??=new OperationalStatusModal(this.app,this.controller);this.operationalStatus.open();
+  }));
+ }
  async onOpen(): Promise<void> {
   this.contentEl.empty(); this.contentEl.addClass('em-workspace');
   const header = this.contentEl.createDiv({cls: 'em-header'});
   const nav = header.createDiv({cls: 'em-tabs', attr: {role: 'tablist'}});nameWithoutTooltip(nav,tr('common.emergence_views'),header);
-  const statusBox = header.createEl('details', {cls: 'em-status-disclosure'});
-  this.status = statusBox.createEl('summary', {text: tr("common.ready"), attr: {'aria-label': tr("common.show_operational_status")}});
-  this.statusDetails = statusBox.createDiv({cls: 'em-status-details'});
   const body = this.contentEl.createDiv({cls: 'em-body'});
   for (const {id, label, icon} of tabs) {
    const button = nav.createEl('button', {text: label, attr: {role: 'tab', id: `${this.tabId}-${id}`, 'aria-controls': `${this.tabId}-panel-${id}`, type: 'button'}});
@@ -132,15 +135,7 @@ export class EmergenceView extends ItemView {
  private update(force = false): void {
   // Never replace a pressed control between pointer/key down and its click.
   if (this.interactionHeld||this.companionPanel?.draggingEntries) {this.updatePending = true; this.forcePending ||= force; return;}
-  const statusBox=this.status.closest<HTMLDetailsElement>('.em-status-disclosure');if(statusBox){statusBox.hidden=this.tab==='companion';if(statusBox.hidden)statusBox.open=false;}
-  const c = this.controller, g = c.graph.snapshot, a = c.review.analysis;
-  const pending = (a?.source===c.activePath?a.suggestions.filter(s => s.status === 'pending').length:0) ?? 0;
-  this.status.setText(c.abort ? tr("common.request_running") : pending ? tr("common.unreviewed_2", {value1: pending}) : tr("labels.local"));
-  this.statusDetails.empty();
-  const list = this.statusDetails.createEl('dl');
-  for (const [name, value] of [['Breadcrumbs', g.breadcrumbsVersion], [tr("labels.graph_index"), g.partial ? tr("common.still_incomplete") : tr("labels.current")], ['Ollama', c.ollamaStatus], [tr("common.model"), c.settings().model], [tr("labels.context_window"), String(c.settings().numCtx)], [tr("common.activity"), c.status]]) {
-   list.createEl('dt', {text: name}); list.createEl('dd', {text: value});
-  }
+  const c = this.controller, g = c.graph.snapshot;
   if(this.tab==='graph')this.graphPanel?.update();if(this.tab==='search')this.searchPanel?.update();if(this.tab==='companion'){this.companionPanel?.context();return;} if(this.tab==='tetrad'){this.tetradPanel?.context();return;} if (this.tab === 'argdown') {this.argdownPanel?.context(); return;} if (this.tab === 'mermaid') {void this.mermaidPanel?.context(); return;} if (this.tab === 'graph' || this.tab === 'search') return;
   if(!featureEnabled(c.settings(),featureForTab(this.tab)))return;
   const fingerprint = JSON.stringify([this.tab, g.version, c.review.revision, c.activePath, c.status, !!c.abort, c.applyingIdea, !!c.profilePromptSave, c.settings().activeProfile]);
@@ -176,13 +171,14 @@ export class EmergenceView extends ItemView {
  refreshBacklinks():void{this.graphPanel?.refreshBacklinks();}
  refreshLanguage():void{
   this.empty?.setText(tr('settings.noFeatures'));
-  this.status.setAttribute('aria-label',tr('common.show_operational_status'));const navigation=this.contentEl.querySelector<HTMLElement>('[role=tablist]');if(navigation)nameWithoutTooltip(navigation,tr('common.emergence_views'));
+  const navigation=this.contentEl.querySelector<HTMLElement>('[role=tablist]');if(navigation)nameWithoutTooltip(navigation,tr('common.emergence_views'));
   for(const {id,label}of tabs){const button=this.nav.get(id);if(button){button.firstChild!.textContent=label;button.removeAttribute('aria-label');button.removeAttribute('title');}}
   this.graphPanel?.refreshLanguage();this.searchPanel?.refreshLanguage();this.mermaidPanel?.refreshLanguage();this.argdownPanel?.refreshLanguage();this.tetradPanel?.refreshLanguage();this.companionPanel?.refreshLanguage();this.fingerprint='';this.update(true);
  }
  async onClose():Promise<void>{
   const errors=await settleSteps([
    ()=>this.unsubscribe?.(),
+   ()=>this.operationalStatus?.close(),
    ()=>{if(this.updateFrame!==undefined)this.contentEl.ownerDocument.defaultView?.cancelAnimationFrame(this.updateFrame);this.updateFrame=undefined;this.updatePending=false;this.forcePending=false;},
    ()=>this.mermaidPanel?.run(()=>this.mermaidPanel?.flush()),()=>this.argdownPanel?.run(()=>this.argdownPanel?.flush()),()=>this.tetradPanel?.flush(),
    ()=>this.companionPanel?.shutdown(),()=>this.searchPanel?.destroy(),()=>this.graphPanel?.destroy(),()=>this.controller.writer.invalidate(),()=>this.contentEl.empty(),

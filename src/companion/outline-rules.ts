@@ -22,9 +22,9 @@ export function headingKinds(rules?:OutlineRules):(heading:SourceHeading)=>Navig
  return heading=>markers.has(headingName(heading.title))?'marker':ignored.has(headingName(heading.title))?'excluded':'section';
 }
 /** Navigation-only headings have transient keys. They never become stored sections. */
-export function navigationOutline(document:CompanionDocument,headings:readonly SourceHeading[]):NavigationHeading[]{
- const kind=headingKinds(document.outlineRules),sections=new Map(document.sections.filter(s=>s.base&&(s.state==='linked'||s.state==='excluded')).map(s=>[s.base!.from,s])),stack:number[]=[];
- return headings.map((heading,index)=>{const role=kind(heading),section=sections.get(heading.from),matched=section?.title===heading.title&&section.level===heading.level?section:undefined;
+export function navigationOutline(document:CompanionDocument,headings:readonly SourceHeading[],tracked?:ReadonlyMap<string,number>):NavigationHeading[]{
+ const kind=headingKinds(document.outlineRules),sections=new Map(document.sections.filter(s=>s.base&&(s.state==='linked'||s.state==='excluded')).map(s=>[tracked?.get(s.id)??s.base!.from,s])),stack:number[]=[];
+ return headings.map((heading,index)=>{const role=kind(heading),section=sections.get(heading.from),matched=section&&(tracked?.has(section.id)||section.title===heading.title&&section.level===heading.level)?section:undefined;
   if(role!=='marker')while(stack.length&&headings[stack[stack.length-1]!]!.level>=heading.level)stack.pop();
   const entry:NavigationHeading={...heading,parent:stack.at(-1)??-1,key:role==='section'&&matched?.state==='linked'?matched.id:'heading-'+index,kind:role,...matched?{section:matched.id}:{}};
   if(role!=='marker')stack.push(index);return entry;

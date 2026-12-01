@@ -175,8 +175,8 @@ export class EmergenceController {
  }
  subscribe(listener: () => void): () => void {this.listeners.add(listener); return () => this.listeners.delete(listener);}
  notify(): void {for (const listener of this.listeners) listener();}
- captureActive(): void {
-  const view = this.app.workspace.getActiveViewOfType(MarkdownView);
+ captureActive(preferred?:MarkdownView): void {
+  const view = preferred??this.app.workspace.getActiveViewOfType(MarkdownView);
   const recent = this.app.workspace.getMostRecentLeaf(this.app.workspace.rootSplit)?.view;
   const rootNote = recent instanceof MarkdownView ? recent : undefined;
   const active = view ?? this.app.workspace.activeEditor ?? rootNote;

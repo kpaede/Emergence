@@ -16,6 +16,17 @@ beforeEach(()=>{
 afterEach(()=>{vi.unstubAllGlobals();});
 function event(type:string,payload:string){const result=new Event(type,{bubbles:true,cancelable:true});Object.defineProperty(result,'dataTransfer',{value:{types:[COMPANION_DRAG],getData:(type:string)=>type===COMPANION_DRAG?payload:'',dropEffect:'none'}});return result;}
 describe('free thought outline drag targets and empty chapter indicators',()=>{
+ it('uses the latest heading position and content for a drop while keeping the existing row',async()=>{
+  const browser=window,f=companionFixture();vi.stubGlobal('window',browser);const host=document.body.createDiv(),path=await f.service.create('Paper.md',{mode:'document',location:'beside',folder:''},undefined,'free'),doc=await f.service.viewDocument(path),pool=freeThoughts(doc)!.id;
+  await f.service.executeMany(path,[{kind:'add',id:'root',section:pool,placement:'last',text:'Root'}]);
+  const apply=vi.fn((operations:ThoughtOperation[],path:string,assignment?:HeadingAssignment)=>f.service.executeOutlineMany(path,operations,assignment)),errors=vi.fn(),navigation=new CompanionNavigation(host,{apply,choose:vi.fn(),openFile:vi.fn(),error:errors});
+  try{
+   navigation.render(doc,pool,path);const heading=doc.outline![1]!,row=host.querySelector<HTMLElement>('[data-em-section="'+heading.key+'"]')!;
+   f.data.set('Paper.md','Prefix\n\n'+f.data.get('Paper.md')!.replace('Body B','New body B'));await f.service.sync(path);const next=await f.service.viewDocument(path);navigation.render(next,pool,path);
+   expect(host.querySelector('[data-em-section="'+heading.key+'"]')).toBe(row);row.dispatchEvent(event('drop',JSON.stringify({path,id:'root',section:pool})));await navigation.flush();
+   expect(errors).not.toHaveBeenCalled();expect(apply).toHaveBeenCalledWith(expect.any(Array),path,{source:'Paper.md',heading:next.outline![1]});expect(thoughts((await f.service.viewDocument(path)).sections.find(section=>section.state==='linked')!).map(node=>node.id)).toEqual(['root']);
+  }finally{navigation.unload();f.service.unload();}
+ });
  it.each(['document','sections'] as const)('creates a target only on drop and distinguishes an uncreated section from a stored empty section (%s)',async mode=>{
   const browser=window,f=companionFixture();vi.stubGlobal('window',browser);const host=document.body.createDiv(),path=await f.service.create('Paper.md',{mode,location:'beside',folder:''},undefined,'free'),initial=await f.service.viewDocument(path),pool=freeThoughts(initial)!.id;
   await f.service.executeMany(path,[{kind:'add',id:'root',section:pool,placement:'last',text:'Root'},{kind:'add',id:'child',section:pool,target:'root',placement:'last',text:'Child'}]);

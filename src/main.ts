@@ -7,7 +7,8 @@ import {registerTetrad} from './tetrad/register';
 import {defaultTetradFormat} from './tetrad/preferences';
 import type {TetradProcessor} from './tetrad/processor';
 import {t as tr} from './i18n';
-import {getLanguage, MarkdownView, Notice, Plugin, setTooltip, type Command} from 'obsidian';
+import {getLanguage, Notice, Plugin, setTooltip, type Command} from 'obsidian';
+import {registerActiveDocument} from './active-document';
 import type {JournalEntry, Settings} from './types';
 import {migrateSettings} from './config';
 import {renamedPath} from './graph/rename';
@@ -83,8 +84,7 @@ export default class EmergencePlugin extends Plugin {
   }));
   this.registerEvent(this.app.vault.on('delete',schedule));
   this.registerEvent(this.app.vault.on('create',schedule));
-  this.registerEvent(this.app.workspace.on('file-open', file => {if (file?.extension === 'md') c.activePath = file.path; c.captureActive(); c.notify();}));
-  this.registerEvent(this.app.workspace.on('active-leaf-change',leaf=>{if(leaf?.view instanceof MarkdownView){c.captureActive();c.notify();}}));
+  registerActiveDocument(this,view=>{c.captureActive(view);c.notify();});
   this.registerEvent(this.app.workspace.on('css-change', () => {
    for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE)) if (leaf.view instanceof EmergenceView) leaf.view.refreshTheme();
   }));

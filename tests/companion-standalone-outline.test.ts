@@ -24,6 +24,7 @@ describe('outline without a companion document',()=>{
   const f=companionFixture();let restored:CompanionService|undefined;try{
    await f.service.readStandaloneOutline('Paper.md');await f.service.setOutlineRules('Paper.md',{ignore:['B'],markers:['A']});await f.service.setCharacterTarget('Paper.md',4000);
    restored=new CompanionService(f.app,f.service.snapshot(),()=>f.settings,f.persist);
+   const revision=f.service.outlineRevision('Paper.md');await f.service.setCharacterTarget('Paper.md',4500);expect(f.service.outlineRevision('Paper.md')).toBeGreaterThan(revision!);expect((await f.service.readStandaloneOutline('Paper.md',true)).targetCharacters).toBe(4500);
    const doc=await restored.readStandaloneOutline('Paper.md');expect(doc.outline?.map(h=>h.kind)).toEqual(['marker','excluded']);expect(doc.targetCharacters).toBe(4000);
    const other=await restored.readStandaloneOutline('Unrelated.md');expect(other.outlineRules).toEqual({ignore:[],markers:[]});expect(other.targetCharacters).toBeUndefined();
    expect(f.writes).toEqual([]);expect(restored.list()).toEqual([]);
@@ -45,7 +46,7 @@ describe('outline without a companion document',()=>{
   vi.useFakeTimers();const f=companionFixture();try{
    await f.service.readStandaloneOutline('Paper.md');const notify=vi.fn();f.service.subscribe(notify);
    f.data.set('Paper.md','# Replaced\n\n## Added\n');f.vaultEvents.get('modify')!(f.file('Paper.md'));
-   await vi.advanceTimersByTimeAsync(180);expect(notify).toHaveBeenCalled();expect((await f.service.readStandaloneOutline('Paper.md')).outline?.map(h=>h.title)).toEqual(['Replaced','Added']);
+   await vi.advanceTimersByTimeAsync(0);expect(notify).toHaveBeenCalled();expect((await f.service.readStandaloneOutline('Paper.md')).outline?.map(h=>h.title)).toEqual(['Replaced','Added']);
    notify.mockClear();f.vaultEvents.get('modify')!(f.file('Paper.md'));f.service.unload();await vi.advanceTimersByTimeAsync(500);expect(notify).not.toHaveBeenCalled();
   }finally{f.service.unload();}
  });

@@ -1,3 +1,19 @@
+# 0.0.10
+
+Schnellere Gliederung, zuverlässiger Wechsel zwischen nebeneinander geöffneten Dokumenten und Diagnose im nativen Optionsmenü. Benötigt **Obsidian Desktop ab 1.15.0**.
+
+- **Zwei Dokumente nebeneinander:** Die Gliederung folgt dem fokussierten Editor. Auch ein Dokumentwechsel während eines laufenden Lesevorgangs wird vollständig übernommen.
+- **Direkte Gliederungsaktualisierung:** Änderungen an Überschriften und Positionsmarken verwenden den vorhandenen Editor-Syntaxbaum beziehungsweise Obsidians Metadaten. Die Navigation aktualisiert sich unabhängig vom Laden und Speichern der Begleitnotizen. Unveränderte Gliederungen werden nicht erneut eingelesen; normale Texteingaben erhalten Zeilen, Fokus und Scrollposition.
+- **Keine Anlageaufforderung beim Tippen:** Ohne Begleitdokument bleibt die Gliederung sichtbar. Das Anlegen ist weiterhin über die Dokumentaktionen im Dreipunktmenü möglich.
+- **Betriebsstatus auf Abruf:** Die Anzeige „Lokal“ entfällt in der Tab-Leiste aller Ansichten. **Betriebsstatus anzeigen** steht stattdessen im nativen Obsidian-Optionsmenü der Emergence-Ansicht und öffnet die lokalen Diagnosedaten.
+- **Zuordnung und externe Änderungen:** Drag-Ziele verwenden die aktuellen Überschriftenpositionen. Die manuelle Synchronisierung liest extern geänderte Begleitdateien weiterhin frisch ein.
+
+Zusätzlich direkt in Obsidian geprüft: wiederholte Fokuswechsel zwischen zwei sichtbaren Editorbereichen, Bearbeitung der Überschriften, Entfernen der letzten Überschrift, beide Begleitdokument-Speicherformen sowie Positionsmarken mit Undo. Im lokalen Test mit jeweils 101 Überschriften lagen Fokuswechsel bei 33–50 ms und Überschriftenaktualisierungen bei 43–312 ms; dies sind Messwerte dieser Testumgebung.
+
+Build, Lint und **1.294 automatisierte Tests** erfolgreich; sechs optionale Modelltests übersprungen. Der Produktions-Audit meldet keine bekannten Schwachstellen.
+
+Zum Installieren `main.js`, `manifest.json` und `styles.css` aus diesem Release in den Emergence-Pluginordner legen und das Plugin neu laden. `SHA256SUMS.txt` enthält die Prüfsummen.
+
 # 0.0.9
 
 Gliederung ohne Begleitdatei, freie Gedanken mit späterer Zuordnung und zuverlässige Aktualisierung bei wechselnden Dokumenten und Überschriften. Benötigt **Obsidian Desktop ab 1.15.0**.

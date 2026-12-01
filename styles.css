@@ -1,13 +1,9 @@
 /* Layout only: Obsidian and the selected theme own colors, fonts and controls. */
 .em-workspace { container-type: inline-size; display: flex; flex-direction: column; min-width: 0; padding: 0; overflow: hidden; }
-.em-header { flex: 0 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--size-4-2); padding-inline: var(--size-4-3); border-bottom: 1px solid var(--background-modifier-border); }
+.em-header { flex: 0 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; padding-inline: var(--size-4-3); border-bottom: 1px solid var(--background-modifier-border); }
 .em-header > .em-tabs { grid-column: 1; grid-row: 1; min-width: 0; }
-.em-status-disclosure { grid-column: 2; grid-row: 1; min-width: 0; font-size: var(--font-ui-smaller); color: var(--text-muted); }
-.em-status-disclosure:not([open]) > summary { max-width: 14ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; list-style-position: inside; }
-.em-status-disclosure > summary { cursor: pointer; min-height: 24px; }
-.em-status-disclosure[open] { grid-column: 1 / -1; grid-row: 2; width: 100%; }
-.em-status-details dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--size-4-1) var(--size-4-3); }
-.em-status-details dd { margin: 0; overflow-wrap: anywhere; color: var(--text-normal); }
+.em-operational-status dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--size-4-1) var(--size-4-3); }
+.em-operational-status dd { margin: 0; overflow-wrap: anywhere; }
 .em-tabs, .em-settings-nav { display: grid; gap: var(--size-2-1); }
 .em-tabs > button, .em-settings-nav > button { background: transparent; border: none; border-bottom: 2px solid transparent; border-radius: 0; box-shadow: none; color: var(--text-muted); font-size: var(--font-ui-small); padding: var(--size-4-2) var(--size-2-1); min-width: 0; height: auto; min-height: var(--input-height); white-space: nowrap; }
 .em-tabs > button[aria-selected="true"], .em-settings-nav > button[aria-selected="true"] { color: var(--text-accent); border-bottom-color: var(--interactive-accent); }
@@ -1355,9 +1351,6 @@
 
 .em-companion-outline-count.is-unassigned { color: var(--text-faint); background: transparent; border-style: dashed; opacity: .65; }
 
-.em-companion-note-actions { flex: none; display: flex; justify-content: flex-start; gap: var(--size-4-2); padding: var(--size-4-2); border-bottom: 1px solid var(--background-modifier-border); }
-.em-companion-note-actions[hidden] { display: none; }
 
-.em-status-disclosure[hidden], .em-companion-note-actions [hidden] { display: none; }
 
 .em-companion-file-placeholder { flex: none; width: 24px; height: 24px; }
