@@ -17,7 +17,6 @@ import {OutlineSizeDisplay} from './outline-size-display';
 import {OutlineTotal} from './outline-total';
 import {CharacterTargetModal} from './target-dialog';
 import {OutlineRulesModal} from './outline-rules-dialog';
-import {insertPositionMarker,markerEditor} from './outline-marker-insert';
 import type {NavigationHeading} from './model';
 import {NativeCompanionView} from './native-view';
 import {HierarchyReader} from './hierarchy-reader';
@@ -63,7 +62,6 @@ export class CompanionPanel extends Component {
   this.empty=this.root.createDiv({cls:'em-companion-start'});
 
   const split=this.splitHost=this.root.createDiv({cls:'em-companion-split'}),nav=split.createDiv({cls:'em-companion-nav-pane'}),navHeader=nav.createDiv({cls:'em-companion-nav-heading'});const title=navHeader.createSpan({cls:'em-companion-nav-title'}),titleText=title.createSpan({text:t('companion.outline')});
-  const insertMarker=iconButton(title,'bookmark-plus',t('companion.insertPositionMarker'),()=>this.insertMarker(insertMarker));insertMarker.hidden=true;
   const total=this.addChild(new OutlineTotal(navHeader,()=>this.editCharacterTarget()));
   const follow=iconButton(navHeader,'crosshair',t('companion.followCursor'),()=>{this.followCursor=!this.followCursor;follow.setAttribute('aria-pressed',String(this.followCursor));if(this.followCursor)this.followPosition();});follow.setAttribute('aria-pressed','true');
   const toggle=iconButton(navHeader,'panel-top-close',t('companion.showOutline'),()=>{nav.toggleClass('is-collapsed',!nav.hasClass('is-collapsed'));this.split.setCollapsed(nav.hasClass('is-collapsed'));toggle.setAttribute('aria-expanded',String(!nav.hasClass('is-collapsed')));});toggle.setAttribute('aria-expanded','true');
@@ -71,6 +69,7 @@ export class CompanionPanel extends Component {
   this.sectionProblem=this.editorHost.createDiv({cls:'em-companion-section-problem'});this.editorHost.insertBefore(this.sectionProblem,this.nativeHost);this.sectionProblem.hidden=true;this.layoutLabel=thoughtTools.createSpan({cls:'em-companion-layout-label'});
   this.split=this.addChild(new CompanionSplit(split,this.editorHost,service.layoutPreferences(),value=>service.setLayoutPreferences(value)));
   this.navigation=this.addChild(new CompanionNavigation(this.sections,{navigate:heading=>{void this.run(()=>this.chooseHeading(heading));},prepare:id=>this.prepareHoveredFile(id),choose:section=>{void this.run(()=>this.chooseSection(section));},apply:(operations,path,assignment)=>this.run(()=>this.service.executeOutlineMany(path,operations,assignment)),openFile:section=>this.openChapter(section),externalText:(event,destination)=>companionDropText(event,app,destination),nativeDrag:event=>this.native?.takeDrag(event),history:(redo,path)=>{void this.run(()=>this.service.history(path,redo));},error:reason=>this.showError(reason)}));
+  this.navigation.setCheckboxMarkers(service.checkboxMarkers());
   this.outlineSizes=this.addChild(new OutlineSizeDisplay(service,this.navigation,(characters,target)=>total.render(characters,target,service.outlineCountOptions())));
   this.native=this.addChild(new NativeCompanionView(app,this.nativeHost,service,this.ownerLeaf,()=>{const file=this.app.vault.getFileByPath(this.document?.files?.[this.selected]??this.path);if(file)void this.app.workspace.getLeaf('tab').openFile(file);},()=>this.refresh(true)));
   this.register(service.subscribePosition((source)=>{if(source!==this.document?.source||!this.followCursor||!this.active||this.navigating)return;if(this.cursorTimer)window.clearTimeout(this.cursorTimer);this.cursorTimer=window.setTimeout(()=>{this.cursorTimer=undefined;const line=this.service.currentPosition(source),next=line===undefined?undefined:this.service.sectionAt(this.path,line);if(!next||next===this.selected)return;void this.flushThoughts().then(()=>this.followPosition()).catch((error:unknown)=>this.showError(error));},70);}));
@@ -80,12 +79,13 @@ export class CompanionPanel extends Component {
   this.registerDomEvent(this.root.ownerDocument,'pointerup',release);this.registerDomEvent(this.root.ownerDocument,'pointercancel',release);this.addChild(new CompanionDragActivity(this.root,()=>this.active&&this.enabled,active=>{this.dragging=active;if(active)this.filePreparation?.beginDrag();if(!active)release();}));
   for(const host of [this.readerHost,this.nativeHost])this.registerDomEvent(host,'dragenter',()=>this.prepareHoveredFile(this.selected));
   this.register(()=>{this.filePreparation?.close();this.active=false;this.enabled=false;this.pending=false;this.generation++;if(this.cursorTimer)window.clearTimeout(this.cursorTimer);if(this.refreshTimer!==undefined)window.clearTimeout(this.refreshTimer);this.fullscreen?.close();for(const modal of this.dialogs)modal.close();this.root.remove();});
-  this.updateControls=()=>{pin.setAttribute('aria-pressed',String(this.pinned));relabelIcon(pin,t(this.pinned?'companion.unpin':'companion.pin'));const document=this.outlineDocument??this.document;insertMarker.hidden=!document?.outlineRules?.markers.length||this.readPath!==this.path;insertMarker.disabled=!document||!markerEditor(this.app,document.source);relabelIcon(insertMarker,t(insertMarker.disabled?'companion.markerEditorRequired':'companion.insertPositionMarker'));more.hidden=!this.document||this.readPath!==this.path;recover.hidden=!this.service.needsRecovery(this.path);sync.disabled=(!this.document&&!this.service.pair(this.path))||!this.app.vault.getFileByPath(this.path);};
+  this.updateControls=()=>{pin.setAttribute('aria-pressed',String(this.pinned));relabelIcon(pin,t(this.pinned?'companion.unpin':'companion.pin'));more.hidden=!this.document||this.readPath!==this.path;recover.hidden=!this.service.needsRecovery(this.path);sync.disabled=(!this.document&&!this.service.pair(this.path))||!this.app.vault.getFileByPath(this.path);};
   this.registerEvent(this.app.workspace.on('active-leaf-change',()=>this.updateControls()));this.registerEvent(this.app.workspace.on('file-open',()=>this.updateControls()));
   this.relabel=()=>{titleText.setText(t('companion.outline'));relabelIcon(pin,t('companion.pin'));relabelIcon(sync,t('companion.refresh'));relabelIcon(full,t('companion.fullscreen'));relabelIcon(follow,t('companion.followCursor'));relabelIcon(toggle,t('companion.showOutline'));relabelIcon(more,t('companion.documentActions'));recover.setText(t('companion.recoverWrites'));viewLabel.querySelector('span')?.setText(t('companion.viewMode'));for(const option of this.viewPick.options)option.text=t(`companion.${option.value as CompanionViewMode}`);nameWithoutTooltip(this.sections,t('companion.sections'),this.root);};this.context();
  }
  setVisible(visible:boolean):void{this.active=visible;this.refreshOutlineSizes();if(!visible){this.filePreparation?.close();this.viewChange++;this.pendingViewFocus=undefined;this.navigationRequest++;this.navigating=false;void this.closeThoughts().catch((error:unknown)=>this.showError(error));}}
  setEnabled(enabled:boolean):void{this.enabled=enabled;this.refreshOutlineSizes();if(!enabled){this.filePreparation?.close();this.viewChange++;this.pendingViewFocus=undefined;void this.closeThoughts().catch((error:unknown)=>this.showError(error));this.fullscreen?.close();for(const modal of this.dialogs)modal.close();}}
+ refreshCheckboxMarkers():void{this.navigation.setCheckboxMarkers(this.service.checkboxMarkers());if(this.document&&this.readPath===this.path)this.navigation.render(this.document,this.selected,this.path);this.refreshOutlineSizes();}
  refreshOutlineSizes():void{this.outlineSizes.render(this.document&&this.readPath===this.path?this.path:'',this.active&&this.enabled);}
  private refreshNavigation():void{
   if(!this.active||!this.enabled||!this.document||this.readPath!==this.path)return;
@@ -146,12 +146,6 @@ export class CompanionPanel extends Component {
   this.nativeHost.hidden=true;this.readerHost.hidden=true;this.sectionProblem.hidden=true;
   if(!document.sections.some(s=>s.id===this.selected)&&!document.outline?.some(h=>h.key===this.selected))this.selected=freeThoughts(document)?.id??document.sections.find(s=>s.state==='linked')?.id??document.sections[0]?.id??'';
   this.navigation.render(document,this.selected,path,document.storage?.mode==='sections');
- }
- private insertMarker(button:HTMLButtonElement):void{
-  const document=this.document;if(!document||this.readPath!==this.path)return;const names=document.outlineRules?.markers??[];
-  const insert=(title:string)=>{void this.run(async()=>{insertPositionMarker(this.app,document.source,title,this.service.markerHeadingLevel());});};
-  if(names.length===1){insert(names[0]!);return;}if(!names.length)return;
-  const menu=new Menu();for(const title of names)menu.addItem(item=>item.setTitle(title).setIcon('bookmark-plus').onClick(()=>insert(title)));const rect=button.getBoundingClientRect();menu.showAtPosition({x:rect.left,y:rect.bottom});
  }
  private actionSource():string{return (this.pinned?this.service.pair(this.path)?.source??this.sourcePath:undefined)??this.service.mainFor(this.currentFile())??this.sourcePath;}
  private deferContext():void{

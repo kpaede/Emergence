@@ -1163,7 +1163,9 @@
 .em-companion-outline-count { flex: none; display: inline-flex; align-items: center; gap: 3px; inline-size: calc(var(--em-outline-note-digits, 1) * 1ch + .9em); min-inline-size: calc(2ch + .9em); padding: 1px 4px; border: 1px solid var(--background-modifier-border); border-radius: var(--radius-s); color: var(--text-muted); background: var(--background-secondary); font-size: var(--font-ui-smaller); font-variant-numeric: tabular-nums; line-height: 1.2; }
 .em-companion-outline .em-companion-marker-item { position: relative; block-size: 0; min-block-size: 0; margin: 0; padding: 0; border: 0; overflow: visible; }
 .em-companion-outline button.em-companion-marker { position: absolute; inset-block-start: var(--em-marker-offset, 0px); z-index: 1; display: flex; align-items: center; inline-size: calc(100% + var(--em-marker-inset, 0px)); block-size: 0; min-block-size: 0; min-height: 0; margin: 0; margin-inline-start: calc(-1 * var(--em-marker-inset, 0px)); padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; overflow: visible; pointer-events: none; }
-.em-companion-marker-line { flex: 1; block-size: 1px; background: var(--text-error); }
+.em-companion-outline.has-only-markers .em-companion-outline-scroll { min-block-size: 32px; }
+.em-companion-marker-line { flex: 1; block-size: 1px; background: var(--em-marker-open-color, var(--text-error)); }
+.em-companion-marker[data-em-checked="true"] .em-companion-marker-line { background: var(--em-marker-completed-color, var(--text-success)); }
 .em-companion-marker:focus-visible { outline: 2px solid var(--background-modifier-border-focus); outline-offset: 3px; }
 .em-companion-outline-rule { display: flex; flex-direction: column; gap: var(--size-4-1); margin-block: var(--size-4-3); }
 .em-companion-outline-rule textarea { inline-size: 100%; min-block-size: 4.5em; resize: vertical; }

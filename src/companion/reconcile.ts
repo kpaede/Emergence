@@ -43,6 +43,6 @@ export function reconcile(document:CompanionDocument,source:string,tracked?:Read
  // Positions alone changing must not write the companion on every ordinary paragraph edit.
  const semantic=(sections:CompanionSection[])=>JSON.stringify(sections.map(s=>[s.id,s.title,s.level,s.state,s.raw,s.base?.index,s.base?.parent]));
  const changed=semantic(document.sections)!==semantic(next);
- const result={...document,sections:next};result.outline=navigationOutline(result,headings);
+ const result={...document,sections:next};result.outline=navigationOutline(result,headings,undefined,source);
  return {document:result,changed,review:next.filter(s=>s.state==='review').length};
 }

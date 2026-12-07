@@ -3,7 +3,7 @@ import {MapMode,type ChangeDesc, type Text} from '@codemirror/state';
 import {ViewPlugin,type ViewUpdate} from '@codemirror/view';
 export interface LiveSink {tracks(path:string):boolean;live(path:string,before:Text,after:Text,changes:ChangeDesc,structural:boolean):void;position?(path:string,line:number):void}
 export function headingChange(before:Text,after:Text,changes:ViewUpdate['changes']):boolean{
- let relevant=false;const syntax=/^ {0,3}(?:#{1,6}(?:\s|$)|[-=]{2,}\s*$|`{3,}|~{3,})/mu;
+ let relevant=false;const syntax=/^ {0,3}(?:#{1,6}(?:\s|$)|[-=]{2,}\s*$|`{3,}|~{3,})|^\s*(?:>\s*)*(?:[-+*]|\d+[.)])[ \t]+\[[ xX]\]/mu;
  changes.iterChangedRanges((fromA,toA,fromB,toB)=>{
   if(relevant)return;
   const context=(doc:Text,from:number,to:number)=>{const first=doc.lineAt(Math.max(0,Math.min(from,doc.length))),last=doc.lineAt(Math.min(to,doc.length));let end=last.to;if(last.number<doc.lines&&/^ {0,3}(?:=+|-+)[ \t]*$/u.test(doc.line(last.number+1).text))end=doc.line(last.number+1).to;return doc.sliceString(first.from,end);};

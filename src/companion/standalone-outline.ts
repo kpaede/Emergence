@@ -45,7 +45,7 @@ export class StandaloneOutlines {
  update(path:string,source:string,headings:SourceHeading[]):boolean{
   const runtime=this.get(path);if(!runtime||this.disposed)return false;
   if(runtime.liveDoc&&sourceEditor(this.app,path)&&runtime.liveDoc.toString()!==source)return false;
-  if(!runtime.outlineDirty&&runtime.anchorSource===source&&runtime.document?.outline?.length===headings.length&&runtime.document.outline.every((heading,index)=>heading.title===headings[index]!.title&&heading.level===headings[index]!.level&&heading.from===headings[index]!.from))return false;
+  if(!runtime.outlineDirty&&runtime.anchorSource===source&&runtime.document?.outline?.filter(heading=>heading.kind!=='marker').length===headings.length&&runtime.document.outline.filter(heading=>heading.kind!=='marker').every((heading,index)=>heading.title===headings[index]!.title&&heading.level===headings[index]!.level&&heading.from===headings[index]!.from))return false;
   if(runtime.timer!==undefined){window.clearTimeout(runtime.timer);runtime.timer=undefined;}
   runtime.revision++;this.build(path,runtime,source,headings);return true;
  }
@@ -62,7 +62,7 @@ export class StandaloneOutlines {
  private build(path:string,runtime:OutlineRuntime,source:string,headings:SourceHeading[]):CompanionDocument{
   const preference=this.preference(path);
   const document:CompanionDocument={id:'outline:'+path,source:path,preamble:'',newline:'\n',original:'',header:'',outlineOnly:true,outlineRules:structuredClone(preference.rules),targetCharacters:preference.target,sections:headings.map((heading,index)=>({id:'heading-'+index,title:heading.title,level:heading.level,state:'linked',raw:'',base:{...heading,index}}))};
-  document.outline=navigationOutline(document,headings);runtime.document=document;runtime.anchorSource=source;
+  document.outline=navigationOutline(document,headings,undefined,source);runtime.document=document;runtime.anchorSource=source;
   if(runtime.liveDoc?.toString()!==source)runtime.liveDoc=undefined;runtime.anchorDoc=runtime.liveDoc;
   runtime.anchors=new Map(document.outline.map(heading=>[heading.key,heading.from]));runtime.outlineDirty=false;
   return document;

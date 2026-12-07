@@ -23,4 +23,4 @@ export function sourceHeadings(source:string):SourceHeading[]{
  }
  return result;
 }
-export const outlineKey=(headings:readonly SourceHeading[]):string=>JSON.stringify(headings.map(h=>[h.title,h.level]));
+export const outlineKey=(headings:readonly SourceHeading[]):string=>JSON.stringify(headings.map(h=>[h.title,h.level,'checked'in h?h.checked:undefined]));

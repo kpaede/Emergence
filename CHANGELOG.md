@@ -1,3 +1,18 @@
+# 0.0.11
+
+Checkboxen als anklickbare Positionsmarken in der Gliederung, auch ohne Begleitdokument. Benötigt **Obsidian Desktop ab 1.15.0**.
+
+- **Aufgaben im Hauptdokument:** Markdown-Checkboxen wie `- [ ]` und `- [x]` erscheinen als Linien an ihrer relativen Textposition in der Emergence-Gliederung. Anklicken springt zur Aufgabe; Tastaturnavigation bleibt möglich. Verschachtelte, nummerierte, zitierte und noch unbeschriftete Aufgaben werden erkannt. Codeblöcke, Eigenschaften, Kommentare, HTML-Blöcke und abgesetzte Formeln erzeugen keine Aufgabenmarken.
+- **Allgemeine Anzeigeoption:** Unter **Einstellungen → Emergence → Begleitdokument** sind standardmäßig nur offene Aufgaben sichtbar. **Erledigte Checkboxen anzeigen** blendet zusätzlich abgehakte Aufgaben ein. Für beide Zustände stehen getrennte native Farbwähler zur Verfügung; Änderungen werden gespeichert und wirken auf bereits geöffnete Gliederungen.
+- **Positionsmarken ersetzen:** Besondere Überschriftentitel wie „Bin hier“ werden wieder als normale Überschriften behandelt. Die bisherigen Markennamen-Felder und der Überschriften-Einfügebutton entfallen. Ausgeschlossene Überschriften behalten ihre bisherige Funktion; gespeicherte alte Markennamen bleiben lesbar.
+- **Navigation und Aktualisierung:** Einfügen, Abhaken und Entfernen von Aufgaben aktualisieren die Gliederung. Aufeinanderfolgende Aufgaben erhalten unterschiedliche relative Positionen; bei dicht beieinanderliegenden Linien führt ein Klick zur nächstgelegenen Marke. Auch Dokumente ohne Überschriften unterstützen die Aufgabenmarken. Unveränderte Quelltexte verwenden einen zwischengespeicherten Aufgabenindex.
+
+Die Aufgabenmarkierungen lesen das Hauptdokument ausschließlich. Dokumenttext, Checkbox-Darstellung und Layout im Hauptdokument werden nicht verändert.
+
+Build, Lint und **1.308 automatisierte Tests** erfolgreich; sechs optionale Modelltests übersprungen. Der Produktions-Audit meldet keine bekannten Schwachstellen. Version, Tag, individuelle Release-Dateien, Bundle-Syntax und SHA-256-Prüfsummen wurden geprüft.
+
+Zum Installieren `main.js`, `manifest.json` und `styles.css` aus diesem Release in den Emergence-Pluginordner legen und das Plugin neu laden. `SHA256SUMS.txt` enthält die Prüfsummen.
+
 # 0.0.10
 
 Schnellere Gliederung, zuverlässiger Wechsel zwischen nebeneinander geöffneten Dokumenten und Diagnose im nativen Optionsmenü. Benötigt **Obsidian Desktop ab 1.15.0**.

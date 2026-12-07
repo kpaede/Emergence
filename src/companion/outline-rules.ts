@@ -1,5 +1,7 @@
 import {parseDocument} from 'yaml';
 import {t} from '../i18n';
+import {checkboxOutline,type CheckboxMarkerCache} from './outline-checkboxes';
+import type {Text} from '@codemirror/state';
 import type {CompanionDocument,NavigationHeading,OutlineRules,SourceHeading} from './model';
 
 export const OUTLINE_RULES='emergence-outline';
@@ -17,18 +19,19 @@ export function withOutlineRules(document:CompanionDocument,value:OutlineRules):
  const remaining=yaml.get(OUTLINE_RULES,true);if(remaining&&typeof remaining==='object'&&'items'in remaining&&Array.isArray(remaining.items)&&!remaining.items.length)yaml.delete(OUTLINE_RULES);
  return {...document,header:yaml.toString({lineWidth:0}),outlineRules:rules};
 }
-export function headingKinds(rules?:OutlineRules):(heading:SourceHeading)=>NavigationHeading['kind']{
- const ignored=new Set(rules?.ignore),markers=new Set(rules?.markers);
- return heading=>markers.has(headingName(heading.title))?'marker':ignored.has(headingName(heading.title))?'excluded':'section';
+export function headingKinds(rules?:OutlineRules):(heading:SourceHeading)=>Exclude<NavigationHeading['kind'],'marker'>{
+ const ignored=new Set(rules?.ignore);
+ return heading=>ignored.has(headingName(heading.title))?'excluded':'section';
 }
 /** Navigation-only headings have transient keys. They never become stored sections. */
-export function navigationOutline(document:CompanionDocument,headings:readonly SourceHeading[],tracked?:ReadonlyMap<string,number>):NavigationHeading[]{
+export function navigationOutline(document:CompanionDocument,headings:readonly SourceHeading[],tracked?:ReadonlyMap<string,number>,source?:string|Text,cache?:CheckboxMarkerCache):NavigationHeading[]{
  const kind=headingKinds(document.outlineRules),sections=new Map(document.sections.filter(s=>s.base&&(s.state==='linked'||s.state==='excluded')).map(s=>[tracked?.get(s.id)??s.base!.from,s])),stack:number[]=[];
- return headings.map((heading,index)=>{const role=kind(heading),section=sections.get(heading.from),matched=section&&(tracked?.has(section.id)||section.title===heading.title&&section.level===heading.level)?section:undefined;
-  if(role!=='marker')while(stack.length&&headings[stack[stack.length-1]!]!.level>=heading.level)stack.pop();
+ const outline=headings.map((heading,index)=>{const role=kind(heading),section=sections.get(heading.from),matched=section&&(tracked?.has(section.id)||section.title===heading.title&&section.level===heading.level)?section:undefined;
+  while(stack.length&&headings[stack[stack.length-1]!]!.level>=heading.level)stack.pop();
   const entry:NavigationHeading={...heading,parent:stack.at(-1)??-1,key:role==='section'&&matched?.state==='linked'?matched.id:'heading-'+index,kind:role,...matched?{section:matched.id}:{}};
-  if(role!=='marker')stack.push(index);return entry;
+  stack.push(index);return entry;
  });
+ return source===undefined?outline:checkboxOutline(outline,source,cache);
 }
 export function documentOutline(document:CompanionDocument):NavigationHeading[]{
  if(document.outline)return document.outline;

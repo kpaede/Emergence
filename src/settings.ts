@@ -73,16 +73,17 @@ export class EmergenceSettingsTab extends PluginSettingTab {
   await this.plugin.templateFolders.refresh(kind);
  }
  async flushPreferences():Promise<void>{await this.outlineSaves;}
- private saveOutlinePreference(key:OutlineControlKey,value:string):Promise<void>{
+ private saveOutlinePreference(key:OutlineControlKey,value:unknown):Promise<void>{
   const save=this.outlineSaves.then(async()=>{
    const previous=this.plugin.settings.companion,change=outlineControlChange(this.plugin.settings,key,value);this.plugin.settings.companion=change.companion;
    try{await this.plugin.saveSettings();if(this.draft)this.draft.companion=clone(this.plugin.settings.companion);}
    catch(error){if(this.plugin.settings.companion===change.companion)this.plugin.settings.companion=previous;else if(this.plugin.settings.companion?.[change.field]===change.value)this.plugin.settings.companion={...this.plugin.settings.companion,[change.field]:change.previous};throw error;}
+   if(key==='companion_showCompletedCheckboxes'||key==='companion_openCheckboxColor'||key==='companion_completedCheckboxColor')for(const leaf of this.app.workspace.getLeavesOfType('emergence-workspace'))(leaf.view as import('./ui/view').EmergenceView).companionPanel?.refreshCheckboxMarkers();
    if(key==='companion_markerRefreshSeconds')for(const leaf of this.app.workspace.getLeavesOfType('emergence-workspace'))(leaf.view as import('./ui/view').EmergenceView).companionPanel?.refreshOutlineSizes();
   });this.outlineSaves=save.catch(()=>{});return save;
  }
  override async setControlValue(key:string,value:unknown):Promise<void> {
-  if(isOutlineControl(key)){if(typeof value!=='string')throw new Error(tr('companion.invalidOutlineRules'));return this.saveOutlinePreference(key,value);}
+  if(isOutlineControl(key))return this.saveOutlinePreference(key,value);
   await this.flushPreferences();
   if(key==='hideCompanionBacklinks'&&!this.saving){
    if(typeof value!=='boolean')throw new Error(tr('settings.invalidBacklinkFilter'));const previous=this.plugin.settings.hideCompanionBacklinks;this.saving=true;this.updateSave();this.refreshDomState();

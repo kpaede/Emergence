@@ -23,6 +23,8 @@ import {withCharacterTarget} from './character-target';
 import {defaultOutlineRules,defaultCharacterTarget,markerHeadingLevel,markerRefreshSeconds} from './outline-preferences';
 import {withOutlineRules,navigationOutline,documentOutline} from './outline-rules';
 import {outlineMarkerPositions,type OutlineMarkerPositions} from './outline-marker-position';
+import {checkboxPreferences} from './checkbox-preferences';
+import {CheckboxMarkerCache} from './outline-checkboxes';
 import type {OutlineRules} from './model';
 import {CharacterCountCache,type CharacterCount,type CharacterCountOptions} from './character-count';
 import {outlineSizes,type OutlineSizes,type OutlineSizeMode} from './outline-size';
@@ -33,7 +35,7 @@ import type {CompanionViewMode,NativeOption,NativeKind} from './native-types';
 import {sessionThoughts,needsCompanionCleanup} from './thought-session';
 import {prepareChapterFile as prepareChapter,type ChapterFilePlan} from './chapter-recovery';
 
-interface Runtime extends PairState {headings?:SourceHeading[];queue:Promise<void>;timer?:number;anchors:Map<string,number>;liveDoc?:Text;anchorDoc?:Text;anchorSource?:string;countCache?:CharacterCountCache;undo:HistoryAction[];redo:HistoryAction[];document?:CompanionDocument;documentRevision?:number;members?:Set<string>;viewRead?:{revision:number;promise:Promise<CompanionDocument>};working:boolean;outlineDirty?:boolean;outlineSource?:'editor'|'cache'|'fallback';relocation?:Promise<void>}
+interface Runtime extends PairState {checkboxCache?:CheckboxMarkerCache;headings?:SourceHeading[];queue:Promise<void>;timer?:number;anchors:Map<string,number>;liveDoc?:Text;anchorDoc?:Text;anchorSource?:string;countCache?:CharacterCountCache;undo:HistoryAction[];redo:HistoryAction[];document?:CompanionDocument;documentRevision?:number;members?:Set<string>;viewRead?:{revision:number;promise:Promise<CompanionDocument>};working:boolean;outlineDirty?:boolean;outlineSource?:'editor'|'cache'|'fallback';relocation?:Promise<void>}
 type HistoryAction={operation:ThoughtOperation}|{restore:NonNullable<OperationResult['restore']>}|{batch:HistoryAction[]};
 export class CompanionService extends Component {
  private outlines:StandaloneOutlines;
@@ -87,6 +89,7 @@ export class CompanionService extends Component {
  readStandaloneOutline(path:string,cached=false):Promise<CompanionDocument>{path=this.canonicalPath(path);if(this.mainFor(path)!==path||this.pairs.has(path))return Promise.reject(new Error(t('companion.invalidSource')));return this.outlines.read(path,cached).then(document=>{this.sourceSizeChanged(document.source);return document;});}
  setCharacterTarget(path:string,target:number|undefined):Promise<void>{if(this.isStandalone(path)){this.outlines.setTarget(this.canonicalPath(path),target);return this.persist();}return this.enqueue(path,async p=>{const doc=await this.readForView(path),next=withCharacterTarget(doc,target);await this.commit(p,doc.original,next);});}
  outlineDefaults():OutlineRules{return defaultOutlineRules(this.settings());}
+ checkboxMarkers(){return checkboxPreferences(this.settings());}
  markerHeadingLevel():number{return markerHeadingLevel(this.settings());}
  markerRefreshMs():number{return markerRefreshSeconds(this.settings())*1000;}
  setOutlineRules(path:string,rules:OutlineRules):Promise<void>{if(this.isStandalone(path)){this.outlines.setRules(this.canonicalPath(path),rules);return this.persist();}return this.enqueue(path,async p=>{const doc=withOutlineRules(await this.readForView(path),rules);await this.synchronize(p,doc,true);});}
@@ -198,7 +201,7 @@ export class CompanionService extends Component {
  private decorateOutline(doc:CompanionDocument,p?:Runtime):CompanionDocument{
   const file=this.app.vault.getFileByPath(doc.source),cache=file?this.app.metadataCache.getFileCache(file)?.headings:undefined;
   const headings=p?.headings??cache?.map(h=>({title:h.heading,level:h.level,from:h.position.start.offset,line:h.position.start.line,parent:-1,body:''}))??doc.sections.filter(s=>s.base&&(s.state==='linked'||s.state==='excluded')).sort((a,b)=>a.base!.index-b.base!.index).map(s=>s.base!);
-  doc.outline=navigationOutline(doc,headings);return doc;
+  doc.outline=navigationOutline(doc,headings,undefined,p?.anchorDoc??p?.anchorSource,p?(p.checkboxCache??=new CheckboxMarkerCache()):undefined);return doc;
  }
  async missingFiles(path:string):Promise<{title:string;path:string}[]>{
   const doc=parseCompanion(await readNote(this.app,path));readStorage(doc);if(doc.storage?.mode!=='sections')return [];

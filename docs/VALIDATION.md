@@ -1,3 +1,13 @@
+# Prüfstand: Release 0.0.11
+
+Stand: 7. Dezember 2026. Manifest, npm-Paket und Lockdatei verwenden 0.0.11; Obsidian Desktop ab 1.15.0. Produktionsbuild und Lint erfolgreich. Die vollständige Testsuite besteht mit **1.308 erfolgreichen Tests in 134 Dateien**; sechs optionale Modelltests beziehungsweise eine Testdatei werden übersprungen. Der Produktions-Audit meldet keine bekannten Schwachstellen. Die Release-Prüfung mit `RELEASE_TAG=0.0.11` prüft Version, Tag, Bundle-Syntax, fehlende lokale Quellpfade, einzelne Assets und SHA-256-Prüfsummen.
+
+- Aufgabenmarken werden aus dem Hauptdokument gelesen und unabhängig von vorhandenen Begleitdokumenten in die Gliederung eingefügt. Tests decken offene und erledigte Aufgaben, leere Beschriftungen, verschachtelte und nummerierte Listen sowie Zitate ab. Eigenschaften, Code, Kommentare, HTML-Blöcke und abgesetzte Formeln erzeugen keine Aufgabenmarken.
+- Navigationstests prüfen Klicks, Pfeiltasten, die nächstgelegene Marke bei dicht beieinanderliegenden Linien, Dokumente ohne Überschriften, unveränderte Überschriftenhierarchien und das Entfernen alter Event-Handler.
+- Die globale Anzeige erledigter Checkboxen und beide nativen Farbwähler sind auf Deutsch und Englisch definiert. Tests prüfen sofortige Anzeigeänderungen, getrennte Farbwerte, Validierung, schnelle aufeinanderfolgende Speicherungen und Rücknahme fehlgeschlagener Schreibvorgänge.
+- Ohne Begleitdokument entstehen durch Aufgabenmarkierungen weder Begleitdateien noch Änderungen an Markdown-Quellen. Quelldateiereignisse und ungespeicherte Editoränderungen aktualisieren Aufgabenstatus und Navigationspositionen. Ein Aufgabenindex hält nur den letzten Quellstand vor; Begleitnotizänderungen kopieren unveränderte Editorquellen nicht erneut.
+- Alte Positionsmarken-Titel werden als normale Überschriften behandelt; gespeicherte Markennamen bleiben lesbar. Ausschlüsse und die zugehörigen Notizen bleiben erhalten. Es gibt keine neuen Dokument-Checkbox-Regeln oder Layoutänderungen am Hauptdokument.
+
 # Prüfstand: Release 0.0.10
 
 Stand: 1. Dezember 2026. Manifest, npm-Paket und Lockdatei verwenden 0.0.10; Obsidian Desktop ab 1.15.0. Produktionsbuild, Lint und 1.294 automatisierte Tests erfolgreich, sechs optionale Modelltests übersprungen. Produktions-Audit ohne bekannte Schwachstellen. Release-Prüfung für Version, Tag, individuelle Assets, Bundle-Syntax und SHA-256-Prüfsummen erfolgreich.

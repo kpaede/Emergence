@@ -150,7 +150,9 @@ The chapter navigation uses Obsidian’s heading metadata and live editor syntax
 
 In **Hierarchical Outline**, hover between entries or at either end of the list to reveal a full-width insertion line. Clicking it adds an entry at the same level. Drag and drop uses the same boundary from either neighboring entry. Completed entries also have a strikethrough; necessary ancestors remain available when completed entries are hidden.
 
-**Configure outline** is available when creating a companion and in its document actions menu. Enter one exact heading title per line under **Excluded headings** or **Position markers**. Matching is case-sensitive and independent of heading level. Excluded headings remain visible for source navigation with their normal subheadings; they create no new companion sections or chapter files. Position markers appear only as clickable red lines, without visible text, extra counters, chapter files or a reserved row. The line’s vertical position within the preceding outline row follows its relative character position in that section’s Markdown text, so it can cross the heading. The marker label itself is excluded from this calculation. Ordinary heading positions and spacing remain unchanged. Text edits update the relative position at most every five seconds by default (configurable); opening the document or changing marker rules initializes it directly. There is no idle polling, extra source copy or full-text recount. They also support keyboard navigation. When a marker title is configured, the bookmark-plus button beside **Outline** inserts it at the cursor in the open main-document editor. Multiple configured titles open a choice. The default heading level is six; existing markers work at any level. Insertion is an ordinary, undoable Markdown edit. Code blocks and document properties are protected. Ordinary Obsidian Outline continues to show the original headings. Existing notes in subsequently excluded sections remain accessible under **Unassigned entries** and reconnect when the exclusion is removed. Existing files are retained.
+**Configure outline** is available when creating a companion and in its document actions menu. Enter one exact heading title per line under **Excluded headings**. Matching is case-sensitive and independent of heading level. Excluded headings remain visible for source navigation with their normal subheadings; they create no new companion sections or chapter files. Existing notes in subsequently excluded sections remain accessible under **Unassigned entries** and reconnect when the exclusion is removed. Existing files are retained.
+
+Markdown task checkboxes in the main document (`- [ ]` and `- [x]`, including nested, ordered and quoted tasks) appear as clickable lines in the outline, with or without a companion document. Select a line to jump to the task. Tasks in code, comments and document properties are excluded. The line’s position within the preceding outline row follows its relative text position in that section; task text contributes to the section length. Lines add no heading rows or companion sections and support keyboard navigation. Open tasks are shown by default. Under **Settings → Emergence → Companion Document**, enable **Show completed checkboxes** to include checked tasks and choose separate colors with the color pickers for open and completed tasks. Position updates after text edits follow the configured refresh interval. Special heading titles such as “Bin hier” are now ordinary headings; saved legacy marker names no longer hide headings.
 
 Markdown and wiki links in outline headings display only their visible label as plain text. Source heading text and navigation targets remain unchanged.
 
@@ -160,8 +162,6 @@ The rules belong to this companion, including all its chapter files. They are st
 emergence-outline:
   ignore:
     - References
-  markers:
-    - Work here
 ```
 
 Optional **Section sizes in the outline**, under **Settings → Emergence → Companion Document**, adds character counts and comparison bars to the main document’s headings. It defaults to **Off**. Choose **Section text only** or **Include subsections**. A fixed-width meter fills from right to left beneath each character count. Entry counts use a separate numeric badge; the page icon opens the chapter file. The header shows the whole document’s count.
@@ -229,7 +229,7 @@ See the [changelog](CHANGELOG.md) for release history. Integrations with other p
 Use Node.js 22.12+ in the supported 22.x or 24.x LTS lines and npm. To build the released version:
 
 ```sh
-git clone --branch 0.0.10 https://github.com/kpaede/Emergence.git
+git clone --branch 0.0.11 https://github.com/kpaede/Emergence.git
 cd Emergence
 npm ci
 npm run build

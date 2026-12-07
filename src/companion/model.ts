@@ -1,7 +1,8 @@
 export interface SourceHeading {title:string;level:number;from:number;line:number;parent:number;body:string}
 export type SectionState='linked'|'review'|'detached'|'general'|'excluded';
+/** markers is retained only to round-trip legacy configuration; tasks supply position markers. */
 export interface OutlineRules {ignore:string[];markers:string[]}
-export interface NavigationHeading extends SourceHeading {key:string;kind:'section'|'excluded'|'marker';section?:string}
+export interface NavigationHeading extends SourceHeading {key:string;kind:'section'|'excluded'|'marker';section?:string;checked?:boolean}
 export interface SectionBase extends SourceHeading {index:number}
 export interface CompanionSection {id:string;title:string;level:number;state:SectionState;base?:SectionBase;raw:string;format?:2;plain?:boolean}
 export interface ChapterFileIssue {path:string;reason:'missing'|'invalid';reference:string;message?:string}

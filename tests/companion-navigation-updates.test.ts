@@ -13,7 +13,7 @@ async function fixture(mode:'document'|'sections'){
 describe('navigation changes in free companions',()=>{
  it.each(['document','sections'] as const)('publishes inserted and removed position markers without writing notes (%s)',async mode=>{
   const f=await fixture(mode),source=f.data.get('Paper.md')!,stored=new Map(f.data),writes=f.writes.length,revision=f.service.pair(f.path)!.revision,changed=vi.fn();f.service.subscribe(changed);
-  f.data.set('Paper.md',source.replace('# B','###### binhier\n\n# B'));await f.service.sync(f.path);
+  f.data.set('Paper.md',source.replace('# B','- [ ] binhier\n\n# B'));await f.service.sync(f.path);
   const inserted=await f.service.viewDocument(f.path),marker=inserted.outline!.find(heading=>heading.kind==='marker')!;
   expect(marker.title).toBe('binhier');expect(f.service.markerPositions(f.path)?.has(marker.key)).toBe(true);expect(f.service.pair(f.path)!.revision).toBeGreaterThan(revision);expect(changed).toHaveBeenCalledOnce();expect(f.writes).toHaveLength(writes);
   const current=f.service.pair(f.path)!.revision;changed.mockClear();await f.service.sync(f.path);expect(f.service.pair(f.path)!.revision).toBe(current);expect(changed).not.toHaveBeenCalled();
