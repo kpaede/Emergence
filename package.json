@@ -1,6 +1,6 @@
 {
   "name": "emergence",
-  "version": "0.0.11",
+  "version": "0.0.12",
   "description": "Lokaler Multiplex-Wissensgraph und kontrollierte KI-Vorschläge für Obsidian",
   "main": "main.js",
   "type": "module",
@@ -61,7 +61,14 @@
     "test:companion-scale-ui": "node scripts/companion-scale-native-check.mjs",
     "test:plugin-audit-ui": "node scripts/plugin-audit-native-check.mjs",
     "test:companion-shutdown-ui": "node scripts/companion-shutdown-native-check.mjs",
-    "test:companion-chapter-repair-ui": "node scripts/companion-chapter-repair-native-check.mjs"
+    "test:companion-chapter-repair-ui": "node scripts/companion-chapter-repair-native-check.mjs",
+    "test:agency-ui": "node scripts/agency-native-check.mjs",
+    "test:agency-callback": "node scripts/agency-callback-native-check.mjs",
+    "mobile:check": "node scripts/check-mobile.mjs",
+    "test:agency-markdown-ui": "node scripts/agency-markdown-native-check.mjs",
+    "test:codex-ui": "node scripts/codex-native-check.mjs",
+    "test:codex-ideas-ui": "node scripts/codex-ideas-native-check.mjs",
+    "test:agency-controls-ui": "node scripts/agency-controls-native-check.mjs"
   },
   "overrides": {
     "lodash-es": "4.18.1"

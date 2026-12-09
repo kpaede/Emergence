@@ -2,6 +2,7 @@
  * Copyright (c) 2025 Kornelius Paede. MIT; third-party/companion-outline-LICENSE.txt. */
 import {t} from '../i18n';
 import {newId} from './model';
+import {linesWithEndings} from '../source-lines';
 
 export interface OutlineItem {
  id?:string;text:string;indent:string;from:number;lineTo:number;ownTo:number;to:number;parent?:OutlineItem;
@@ -11,7 +12,7 @@ const ID=/ <!-- em-note:([a-zA-Z0-9-]+) -->$/u;
 export function multilineOutline(raw:string,identities=true):OutlineItem[]{
  if(/\r(?!\n)/u.test(raw))throw new Error(t('companion.nativeOutlineOnly'));
  const nodes:OutlineItem[]=[],stack:OutlineItem[]=[];let current:OutlineItem|undefined,offset=0;
- for(const line of raw.split(/(?<=\n)/u)){
+ for(const line of linesWithEndings(raw)){
   const row=line.replace(/\r?\n$/u,'');
   if(current&&row.startsWith(current.indent+'  ')){
    current.text+='\n'+row.slice(current.indent.length+2);current.ownTo=offset+line.length;

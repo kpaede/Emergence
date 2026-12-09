@@ -1,3 +1,5 @@
+import {shortcutSettings} from './shortcuts/settings';
+import {validateShortcuts,type ShortcutAction} from './shortcuts/model';
 import {Notice, PluginSettingTab, type App, type Setting, type SettingDefinitionItem} from 'obsidian';
 import type EmergencePlugin from './main';
 import type {Settings} from './types';
@@ -27,6 +29,7 @@ export class EmergenceSettingsTab extends PluginSettingTab {
  private profileEditor = defaultProfileEditor();
  private outlineSaves:Promise<void>=Promise.resolve();
  private dirty = false; private saving = false; private revision = 0; private mounts = new Set<EditorMount>();
+ private shortcutEditors=new Set<()=>void>();
  constructor(app: App, private plugin: EmergencePlugin) {super(app, plugin);}
  getSettingDefinitions(): SettingDefinitionItem[] {
   const tetradFormats:Record<string,string>={bold:tr('tetrad.formatBold')};for(let level=1;level<=6;level++)tetradFormats['headings-'+level]=tr('tetrad.formatHeading',{level:'#'.repeat(level)});
@@ -35,7 +38,7 @@ export class EmergenceSettingsTab extends PluginSettingTab {
    this.plugin.controller.graph.snapshot.fields, this.plugin.settings.profiles.map(profile => profile.name), {
     language: {name:tr('settings.language'),desc:tr('settings.languageDescription'),aliases:['Sprache','Language','Deutsch','English'],control:{type:'dropdown',key:'uiLanguage',defaultValue:'auto',options:{auto:tr('settings.languageAutomatic'),de:'Deutsch',en:'English'},disabled:()=>this.saving}},
     graph:[this.enableDefinition('graph'),{name:tr('settings.hideCompanionBacklinks'),desc:tr('settings.hideCompanionBacklinksHelp'),aliases:['Rückverweise','Backlinks','Begleitdokument','Companion'],control:{type:'toggle',key:'hideCompanionBacklinks',defaultValue:true,disabled:()=>this.saving}},{name:tr('settings.graphEditor'),aliases:[...this.plugin.controller.graph.snapshot.fields,tr('settings.graphLabel'),tr('settings.graphPosition'),tr('settings.graphDepth')],render:setting=>this.renderEditor(setting,'graph')}],
-    fieldIdeas:[this.enableDefinition('fieldIdeas')],
+    fieldIdeas:[this.enableDefinition('fieldIdeas'),{name:tr('shortcuts.title'),aliases:['Shortcuts','Kurzbefehle','iOS','iPad'],render:setting=>this.renderShortcutEditor(setting)}],
     mermaid:this.diagramDefinitions('mermaid'),
     argdown:this.diagramDefinitions('argdown'),
     tetrad:[this.enableDefinition('tetrad'),{name:tr('tetrad.title'),desc:tr('tetrad.editorHelp')},
@@ -136,7 +139,24 @@ export class EmergenceSettingsTab extends PluginSettingTab {
   this.plugin.applyLanguage();this.update();new Notice(tr('settings.languageSaved'));
  }
  // Obsidian also hides the tab during native sub-page navigation. Only explicit Save/Discard ends the draft.
- hide(): void {for(const mount of this.mounts)this.cleanup(mount);this.mounts.clear();}
+ hide(): void {for(const mount of this.mounts)this.cleanup(mount);this.mounts.clear();for(const dispose of this.shortcutEditors)dispose();this.shortcutEditors.clear();}
+ private renderShortcutEditor(setting:Setting):()=>void{
+  const host=setting.settingEl;host.empty();host.removeClass('setting-item');host.addClass('em-settings','em-settings-editor');
+  const cleanup=shortcutSettings({host,actions:()=>this.plugin.settings.shortcuts??[],save:actions=>this.saveShortcuts(actions)});
+  const dispose=()=>{cleanup();this.shortcutEditors.delete(dispose);};this.shortcutEditors.add(dispose);return dispose;
+ }
+ private async saveShortcuts(actions:ShortcutAction[]):Promise<void>{
+  if(this.saving)throw new Error(tr('common.a_write_operation_is_already_running'));
+  validateShortcuts(actions);this.saving=true;this.updateSave();this.refreshDomState();
+  const previous=this.plugin.settings.shortcuts;
+  try{
+   this.plugin.settings.shortcuts=clone(actions);await this.plugin.saveSettings();
+   // Keep unrelated profile/model drafts; saving them later must not restore old shortcuts.
+   if(this.draft){this.draft.shortcuts=clone(actions);this.dirty=JSON.stringify(this.draft)!==JSON.stringify(this.plugin.settings);this.revision++;}
+   this.plugin.controller.notify();
+  }catch(error){this.plugin.settings.shortcuts=previous;throw error;}
+  finally{this.saving=false;this.updateSave();this.refreshDomState();}
+ }
  private cleanup(mount:EditorMount):void{for(const dispose of mount.cleanups)dispose();mount.cleanups=[];}
  private renderEditor(setting: Setting, section: SettingsSection): () => void {
   this.draft ??= clone(this.plugin.settings);

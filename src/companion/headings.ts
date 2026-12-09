@@ -1,7 +1,8 @@
 import {fingerprint,type SourceHeading} from './model';
+import {linesWithEndings} from '../source-lines';
 /** Parse top-level publication headings only. Quotes, lists, fences, YAML and HTML comments are not publication sections. */
 export function sourceHeadings(source:string):SourceHeading[]{
- const lines=source.split(/(?<=\n)/u),result:SourceHeading[]=[],starts:number[]=[];let offset=0,fence='',comment=false,yaml=lines[0]?.trim()==='---',previous=-1;
+ const lines=linesWithEndings(source),result:SourceHeading[]=[],starts:number[]=[];let offset=0,fence='',comment=false,yaml=lines[0]?.trim()==='---',previous=-1;
  for(let i=0;i<lines.length;i++){
   const raw=lines[i]!.replace(/\r?\n$/u,'');starts[i]=offset;offset+=lines[i]!.length;
   if(yaml){if(i>0&&/^(?:---|\.\.\.)\s*$/u.test(raw))yaml=false;previous=-1;continue;}

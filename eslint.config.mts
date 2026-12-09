@@ -40,6 +40,12 @@ export default defineConfig(
 	},
 
  {
+  // These files execute in Node, including jsdom fixtures with browser globals.
+  files: ['tests/**/*.ts','vitest.config.ts'],
+  languageOptions: {globals: {...globals.node}},
+  rules: {'obsidianmd/no-nodejs-modules': 'off'},
+ },
+ {
   // Native DOM regression fixtures run in jsdom, where Obsidian's createEl helpers do not exist.
   files: ['tests/disclosure-state.test.ts','tests/helpers/dom.ts','tests/helpers/tetrad-dom.ts','tests/literature-reference.test.ts','tests/term-assignment-ui.test.ts'],
   rules: {'obsidianmd/prefer-create-el': 'off'},

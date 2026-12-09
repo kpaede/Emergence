@@ -1,3 +1,5 @@
+import {validateShortcuts} from './shortcuts/model';
+import {validateCodex} from './codex/model';
 import {t as tr} from './i18n';
 import {synopsisRelations} from './graph/synopsis-types';
 import {synopsisPositions} from './graph/synopsis-layout';
@@ -48,6 +50,8 @@ export function validateSettings(s: Settings): void {
  assert(s.hideCompanionBacklinks===undefined||typeof s.hideCompanionBacklinks==='boolean',tr('settings.invalidBacklinkFilter'));
  if(s.companion!==undefined)assert(validStorage(s.companion?.storage),tr('companion.invalidStorage'));
  validateOutlinePreferences(s);
+ validateShortcuts(s.shortcuts);
+ validateCodex(s.codex);
  if(s.companion?.defaultView!==undefined)assert(validCompanionView(s.companion.defaultView),tr('companion.invalidView'));
  if(s.companion?.outlineSizes!==undefined)assert(validOutlineSizeMode(s.companion.outlineSizes),tr('companion.invalidOutlineSizes'));
  for(const option of [s.companion?.countWhitespace,s.companion?.countFootnotes])if(option!==undefined)assert(typeof option==='boolean',tr('companion.invalidCountOption'));
@@ -120,6 +124,8 @@ export function migrateSettings(input: unknown): Settings {
  if (input === null || typeof input !== 'object') return d;
  const raw = {...input} as Partial<Settings> & {inquiryTemplates?:unknown};
  delete raw.inquiryTemplates;
+ // Input and prompt are chosen at launch in Agency, never stored per shortcut.
+ if(raw.shortcuts!==undefined){validateShortcuts(raw.shortcuts);raw.shortcuts=raw.shortcuts.map(({id,name,label})=>({id,name,label}));}
  assert(raw.schemaVersion === undefined || raw.schemaVersion === 1, tr("common.newer_settings_cannot_be_loaded_without_losing_data"));
  const s = {...d, ...raw, uiLanguage: raw.uiLanguage ?? 'de', rules: raw.rules ?? {}, profiles: raw.profiles ?? d.profiles,
   assignment: {...d.assignment, allFolders: !(raw.conceptFolders?.length), ...raw.assignment}, fieldDescriptions: raw.fieldDescriptions ?? {}};

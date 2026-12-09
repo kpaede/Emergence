@@ -1,7 +1,6 @@
 import esbuild from 'esbuild';
 import {readFileSync} from 'node:fs';
 import process from 'process';
-import { builtinModules } from 'node:module';
 
 const dependencyLicenses = ['lezer-markdown-LICENSE.txt', 'companion-outline-LICENSE.txt', 'Tetrader-LICENSE.txt', 'i18next-LICENSE.txt', 'argdown-NOTICE.md', 'argdown-LICENSE.txt', 'wasm-graphviz-LICENSE.txt', 'graphviz-LICENSE.txt'].map(file => readFileSync(new URL('./third-party/' + file, import.meta.url), 'utf8')).join('\n\n');
 const banner = `/*
@@ -35,10 +34,12 @@ const context = await esbuild.context({
 		'@lezer/common',
 		'@lezer/highlight',
 		'@lezer/lr',
-		...builtinModules.filter(name => name !== 'punycode'),
+		'fs/promises',
+		'child_process',
 	],
+	platform: 'browser',
 	format: 'cjs',
-	target: 'es2021',
+	target: ['es2021', 'safari16.4'],
 	logLevel: 'info',
 	sourcemap: prod ? false : 'inline',
 	treeShaking: true,

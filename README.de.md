@@ -12,26 +12,26 @@ Das Plugin ist aus philosophischer Begriffsarbeit in einem persönlichen Forschu
 | --- | --- |
 | Gedanken und Textauszüge zu Kapiteln sammeln | [**Begleitdokument**](#begleitdokument) folgt der Gliederung deiner Hauptdatei und bietet Hierarchical Outline, EOME oder Lineage zum Bearbeiten. |
 | Beziehungen zwischen Notizen verstehen und ordnen | [**Graph**](#notizen-erkunden-und-ordnen) zeigt die aktuelle Notiz im Zusammenhang mit deinen Breadcrumbs-Feldern und vorhandenen Links. |
-| Neue Zusammenhänge finden | [**Feldideen**](#neue-zusammenhänge-entwickeln) schlägt mit einem lokalen Sprachmodell Begriffe vor. Du entscheidest, welche Beziehungen du übernimmst. |
+| Neue Zusammenhänge finden | [**Agentur**](#neue-zusammenhänge-entwickeln) schlägt mit einem lokalen Sprachmodell Begriffe vor. Du entscheidest, welche Beziehungen du übernimmst. |
 | Abläufe, Mindmaps oder Argumentationen darstellen | [**Mermaid** und **Argdown**](#diagramme-neben-ihrem-quelltext-bearbeiten) verbinden grafische Bearbeitung mit einem ständig sichtbaren Quelltexteditor. |
 | Vier Perspektiven gegenüberstellen | [**Tetrader**](#tetrader) bearbeitet Tetraden grafisch mit Fettüberschriften oder gleichrangigen Markdown-Überschriften. |
 | Notizen und Literatur finden | [**Suche**](#notizen-und-literatur-finden) durchsucht Notiztitel, Aliase und Tags sowie über ZotLit deine Zotero-Bibliothek. |
 
-Die sieben Tabs stehen in der Reihenfolge **Begleitdokument → Graph → Feldideen → Mermaid → Argdown → Tetrader → Suche**. Jeden davon kannst du in den Einstellungen deaktivieren.
+Die sieben Tabs stehen in der Reihenfolge **Begleitdokument → Graph → Agentur → Mermaid → Argdown → Tetrader → Suche**. Jeden davon kannst du in den Einstellungen deaktivieren.
 
 ## Einstieg
 
 ### Voraussetzungen
 
-Emergence benötigt **Obsidian Desktop ab 1.15.0**. Mobile wird nicht unterstützt.
+Emergence benötigt **Obsidian ab 1.15.0**. Desktop ist geprüft; iPhone/iPad werden experimentell unterstützt. Die Codex-CLI steht nur am Desktop zur Verfügung.
 
 Welche weiteren Werkzeuge du brauchst, hängt von deiner Nutzung ab:
 
 | Für diese Funktion | Benötigst du |
 | --- | --- |
-| Typisierte Beziehungen in Graph und Feldideen | **Breadcrumbs v4** mit eingerichteten Beziehungsfeldern |
+| Typisierte Beziehungen in Graph und Agentur | **Breadcrumbs v4** mit eingerichteten Beziehungsfeldern |
 | Zotero-Suche, Literaturangaben und Literaturaktionen | **ZotLit 2.2** mit Verbindung zu deiner Zotero-Datenbank |
-| KI-Vorschläge unter Feldideen | **Ollama** mit einem bereits installierten lokalen Modell |
+| KI in der Agentur | Ein lokales **Ollama**-Modell, ein eingerichteter **Apple-Kurzbefehl** oder am Desktop die **Codex-CLI** mit ChatGPT-Anmeldung |
 
 Mermaid, Argdown und Tetrader funktionieren ohne diese optionalen Integrationen. Graph und Suche brauchen kein Sprachmodell; gewöhnliche Notizlinks und die Notizsuche funktionieren ohne ZotLit.
 
@@ -63,11 +63,17 @@ Unter **Einstellungen → Emergence → Graph → Graph konfigurieren** gehören
 
 ### Neue Zusammenhänge entwickeln
 
-**Feldideen** ist eine Assoziationshilfe für die aktuelle Notiz. Beschreibe die Bedeutung deiner Breadcrumbs-Felder, wähle den Suchbereich für vorhandene Begriffe und verbinde dein lokales Ollama-Modell. Als Modell ist `qwen3.5:9b` voreingestellt; Emergence lädt keine Modelle herunter.
+Die **Agentur** bietet **An LLM senden** und **Ideen vorschlagen** in einer gemeinsamen, themegetreuen Oberfläche. Ein Ergebnis steht über der kompakten Eingabe; mit **← / →** wechselst du zwischen Ergebnissen. Wähle rechts dein lokales Ollama-Modell, einen eingerichteten Apple-Kurzbefehl oder Codex. Emergence lädt keine Modelle herunter.
 
-Die Vorschläge erscheinen als unzugeordnete Begriffe. Bearbeite oder verwerfe sie und ziehe einen passenden Begriff auf das gewünschte Feld. Alternativ wählst du erst seinen Griff und dann das Zielfeld. Vorhandene Notizen werden wiederverwendet; für fehlende Begriffe entsteht ein Link, ohne automatisch eine Notiz anzulegen. Eine übernommene Beziehung kannst du rückgängig machen.
+**An LLM senden:** Gib deinen Prompt ein; Enter sendet, Umschalt+Enter fügt einen Zeilenumbruch ein. Über **+** ergänzt du markierten Text, die gesamte Notiz oder die angezeigte vorherige Antwort. Die Kontext-Labels lassen sich mit einem Klick entfernen; das kleine × erscheint bei Mauszeiger oder Fokus und bleibt auf Touch-Geräten sichtbar. Antworten unterstützen Obsidians nativen Markdown-Editor mit Live Preview, Quell- und Leseansicht, Cursor und Teilauswahl. Bearbeitungen werden getrennt von der Originalantwort gespeichert und legen keine Notiz an.
 
-Feldbeschreibungen, Anweisungen und Modelleinstellungen bestimmst du selbst. Vorschläge können falsch sein und brauchen dein Urteil. Wikipedia-Auszüge und Websuche lassen sich ausdrücklich als zusätzlicher Kontext hinzunehmen.
+**Ideen vorschlagen:** Wähle ein gespeichertes Profil und beschreibe deine Breadcrumbs-Felder. Über **+** sind optional markierter Text, die gesamte Notiz, Websuche und Wikipedia verfügbar. Beide Notizoptionen können abgewählt bleiben; dann werden keine Notizabsätze übergeben. Neue Begriffe sind immer erlaubt. Bereits verbundene Ziele lassen sich im Ergebnis ausblenden. Die Vorschläge bleiben unzugeordnet, bis du ein Zielfeld wählst. Die Zielfelder stehen fest über der scrollbaren Begriffsliste. Bearbeite oder verwerfe Begriffe und ziehe sie auf ein Feld; alternativ wählst du erst den Griff und dann das Feld. Fehlende Notizen werden nicht automatisch angelegt; übernommene Beziehungen lassen sich rückgängig machen.
+
+**Apple-Kurzbefehle:** Unter **Einstellungen → Emergence → Agentur → Apple-Kurzbefehle** fügst du den genauen Namen eines Kurzbefehls hinzu. Eine leere Beschriftung übernimmt dessen Namen. Unter **+ → Nur Kurzbefehl ausführen** wird kein Prompt übergeben, etwa für eigene Zeicheneingaben. Für die Apple-Intelligence-Aktion **ChatGPT verwenden** liest dein Kurzbefehl: **Wörterbuch aus Kurzbefehleingabe → requests → mit jedem Objekt wiederholen → prompt → ChatGPT verwenden**. Stelle die Ausgabe dieser Aktion auf **Text**, kombiniere bei mehreren Anfragen die Wiederholungsergebnisse und gib sie mit **Stoppen und ausgeben** zurück. Die Zwischenablage ist für die Rückgabe nicht nötig; sehr große Eingaben können beim Start weiterhin die Zwischenablage benötigen. Status, Fehler und zurückgegebene Bilder erscheinen in der Agentur. Bilder speicherst du ausdrücklich über das Download-Symbol.
+
+**Codex mit ChatGPT-Konto:** Aktiviere die CLI unter **Einstellungen → Emergence → Agentur → Modell → Modelle und Verbindungen**. Melde dich vorher mit `codex login` bei der offiziellen CLI an. Trage `codex` oder den vollständigen Programmpfad ein und prüfe die Verbindung, um verfügbare Modelle auszuwählen. **+ → Gespräch fortsetzen** führt das Gespräch bis zur angezeigten Codex-Antwort weiter; beim Zurückblättern entsteht ein eigener Zweig ohne spätere Antworten. Ohne diese Auswahl beginnt ein neues Gespräch. Ideenvorschläge bleiben isolierte Aufträge. Bildgenerierung nutzt das native Werkzeug der CLI, soweit Konto und CLI dies unterstützen. Shell-Befehle, verbundene Apps und konfigurierte MCP-Dienste sind für diese Verbindung deaktiviert.
+
+Alle Ausführungswege verwenden dieselbe manuelle Prüfung für Ideenvorschläge. Anweisungen, Profil-Prompts, Feldbeschreibungen und Modelleinstellungen bestimmst du selbst. Vorschläge können falsch sein und brauchen dein Urteil. Die ausführliche [Dokumentation zu Kurzbefehlen und Codex](README.md#agency-and-apple-shortcuts) beschreibt Übergabeformate und Grenzen.
 
 ### Diagramme neben ihrem Quelltext bearbeiten
 
@@ -144,7 +150,7 @@ Unter **Einstellungen → Emergence → Begleitdokument** legst du Vorgaben fest
 
 **Gliederung konfigurieren** steht beim Anlegen und im Dokumentmenü zur Verfügung. Trage vollständige Überschriftentitel ohne `#` ein; der Abgleich beachtet Groß-/Kleinschreibung, aber nicht die Überschriftenebene. Ausgeschlossene Überschriften bleiben mit ihrer normalen Hierarchie zur Navigation sichtbar und erhalten keine neuen Begleitabschnitte oder Kapiteldateien. Vorhandene Notizen bleiben unter **Ohne Kapitel** erreichbar und werden beim Entfernen eines Ausschlusses wieder zugeordnet; bestehende Dateien bleiben erhalten.
 
-**Positionsmarken** sind gewöhnliche Überschriften, etwa `###### Bin hier`. Emergence zeigt dafür eine anklickbare rote Linie ohne eigene Zeilenhöhe, Anzahlen oder Kapiteldatei. Ihre Höhe zwischen benachbarten Überschriften entspricht der relativen Zeichenposition im Abschnitt; sie kann Überschriftentext durchkreuzen. Die native Obsidian-Gliederung zeigt die Überschrift weiterhin normal. Änderungen aktualisieren die Position standardmäßig höchstens alle fünf Sekunden, ohne Abfragen im Leerlauf. Neben **Gliederung** fügt eine Aktion den konfigurierten Markennamen am Cursor des geöffneten Hauptdokuments ein; mehrere Namen öffnen eine Auswahl. Diese bewusste Markdown-Einfügung ist mit einem Undo rückgängig zu machen; Codeblöcke und Eigenschaften werden geschützt.
+**Aufgabenmarken** verwenden Markdown-Checkboxen wie `- [ ]` und `- [x]` im Hauptdokument. Die Gliederung zeigt sie als anklickbare Linien an ihrer relativen Textposition, auch ohne Begleitdokument. Standardmäßig erscheinen offene Aufgaben; unter **Einstellungen → Emergence → Begleitdokument** kannst du erledigte Aufgaben einblenden und für beide Zustände getrennte Farben wählen. Besondere Überschriftentitel wie „Bin hier“ werden als normale Überschriften behandelt. Aufgabenmarken lesen den Text; sie verändern weder die Checkbox-Darstellung noch das Layout deines Dokuments.
 
 Unter **Einstellungen → Emergence → Begleitdokument** gibt es außerdem Vorgaben für Markennamen, ausgeschlossene Titel und eine optionale Zielzeichenzahl für neue Begleitdokumente sowie Einfügeebene und Aktualisierungsintervall der Marken. Bestehende Begleitdokumente behalten ihre eigenen Regeln und Ziele. Die beiden Titellisten stehen einmal im Frontmatter der gemeinsamen Begleitdatei beziehungsweise der Kapitelübersicht:
 
@@ -184,17 +190,21 @@ Im **…**-Menü des Dokuments liegen **Begleitdatei öffnen** (im Abschnittsmod
 
 ### Notizen und Literatur finden
 
-**Suche** findet Notizen anhand von Titel, Alias und Tags. Mit ZotLit durchsucht sie außerdem deine verfügbaren Zotero-Bibliotheken einschließlich Gruppenbibliotheken. Die Ergebnisse sind unabhängig vom Suchbereich für Feldideen.
+**Suche** findet Notizen anhand von Titel, Alias und Tags. Mit ZotLit durchsucht sie außerdem deine verfügbaren Zotero-Bibliotheken einschließlich Gruppenbibliotheken. Die Ergebnisse sind unabhängig vom Suchbereich für Agentur.
 
 Öffne eine Notiz direkt oder erkunde sie im Graphen. Literaturtreffer verwenden ZotLits Zitationsformatierung und bieten Aktionen für den Bibliothekseintrag, die Literaturnotiz, den Zotero-Eintrag, den Anhang, die Fundstelle und den Citekey. Manche Aktionen setzen passende Metadaten voraus. Für die Formatierung bisher nicht in der aktuellen Notiz zitierter Literatur muss Zotero gegebenenfalls mit aktivierter lokaler API geöffnet sein.
 
+## Mobiler Stand
+
+Seit **0.0.12** kann Emergence auf iPhone/iPad geladen werden. Browser-Build und Einstieg ohne Node-/Electron-Module sind geprüft; echte Gerätetests für Touch-Ziehen, Bildschirmtastatur, eingebettete Fremdplugin-Ansichten und große Diagramme stehen noch aus. Android wurde nicht auf einem Gerät getestet. Auf iPhone/iPad können Apple-Kurzbefehle unabhängig von Ollama verwendet werden. Der lokale Ollama-Endpunkt bleibt auf Loopback beschränkt: `localhost` bezeichnet auf dem iPhone das iPhone selbst und nicht deinen Mac. Die Codex-CLI läuft ausschließlich am Desktop.
+
 ## Datenschutz und Speicherung
 
-Graph, Notizsuche und Diagrammbearbeitung arbeiten lokal. KI-Anfragen gehen an deinen konfigurierten lokalen Ollama-Endpunkt und enthalten die Notiz, Feldbeschreibungen sowie relevante Kandidatentitel oder ausgewählte Quellenauszüge. Es gibt keine Telemetrie und keinen Cloud-Modell-Fallback.
+Graph, Notizsuche und Diagrammbearbeitung arbeiten lokal. KI-Anfragen verwenden den ausdrücklich gewählten Ausführungsweg: lokales Ollama, einen Apple-Kurzbefehl oder die Codex-CLI. Prompt und ausgewählter Kontext werden dorthin übergeben. Kurzbefehle bestimmen die verwendeten externen Dienste; Codex sendet die Anfrage unter seinem ChatGPT-Konto an OpenAI. Es gibt keine Telemetrie und keinen automatischen Cloud-Fallback.
 
 Wikipedia und DuckDuckGo sind optionale externe Quellen. Wenn du sie aktivierst, wird der gewählte Suchbegriff an den jeweiligen Dienst geschickt, nicht dein Notiztext. Bei DuckDuckGo werden die Suchergebnisseiten abgefragt; verlinkte Webseiten werden nicht automatisch geöffnet. Die Literaturformatierung kann auf Zoteros konfigurierte lokale API zugreifen.
 
-Übernommene Beziehungen und eingefügte Diagramme liegen in deinen Notizen. Einstellungen, Vorlagenpräferenzen und das Änderungsjournal für Beziehungen speichert das Plugin in `data.json`. Vorlagen können außerdem als Markdown-Notizen in deinem gewählten Vault-Ordner liegen. Suchtreffer, Vorschläge und nicht eingefügte Diagrammentwürfe sind vorübergehend.
+Übernommene Beziehungen und eingefügte Diagramme liegen in deinen Notizen. Einstellungen, Vorlagenpräferenzen und das Änderungsjournal für Beziehungen speichert das Plugin in `data.json`. Vorlagen können außerdem als Markdown-Notizen in deinem gewählten Vault-Ordner liegen. Die Agentur speichert bis zu 20 Aufträge mit Prompts, Antworten, Bildern und Prüfentscheidungen lokal in data.json. Codex verwaltet fortsetzbare Gespräche zusätzlich in seinem eigenen lokalen Verlauf. Nicht abgeschickte Prompts und nicht eingefügte Diagrammentwürfe bleiben im Arbeitsspeicher.
 
 ## Mehr erfahren
 

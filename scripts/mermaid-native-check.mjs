@@ -14,7 +14,7 @@ async function check(out){
  const fileCount=app.vault.getFiles().length,settings=JSON.stringify(view.controller.settings()),checks={},assert=(name,value)=>{checks[name]=!!value;if(!value)throw Error(name+' | '+p.error.textContent);};
  let fixture,leaf;
  try{
-  view.switchTab('mermaid');await p.activate();assert('nativePele',p.pele===window.pele);assert('tabOrder',JSON.stringify([...view.contentEl.querySelectorAll('.em-tabs>[role=tab]')].map(b=>b.textContent))===JSON.stringify(['Graph','Feldideen','Mermaid','Argdown','Suche']));
+  view.switchTab('mermaid');await p.activate();assert('nativePele',p.pele===window.pele);assert('tabOrder',JSON.stringify([...view.contentEl.querySelectorAll('.em-tabs>[role=tab]')].map(b=>b.textContent))===JSON.stringify(['Graph','Agentur','Mermaid','Argdown','Suche']));
   const nested=['flowchart LR','subgraph Outer[Outer]',' subgraph Inner[Inner]','  A[Alpha] --> B[Beta]',' end',' C[Gamma]','end','B --> D[Delta]','style A fill:gold','linkStyle 0 stroke:red','%% Keep this comment'].join('\n');
   await p.newDraft(nested);const originalEdges=JSON.stringify(p.model.edges),originalNodes=Object.fromEntries([...p.model.nodes].map(([id,n])=>[id,n.text]));
   p.moveGroup(['A'],'Outer');p.render();assert('moveAcrossNestedGroups',p.model.subgraphs.find(g=>g.id==='Outer').nodes.includes('A')&&!p.model.subgraphs.find(g=>g.id==='Inner').nodes.includes('A'));

@@ -5,16 +5,19 @@ import type {EmergenceController} from '../controller';
 import type {Decision} from '../types';
 import type {ProfilePromptDraft} from '../llm/profile-prompts';
 import type {WikipediaUiState} from './wikipedia';
+import type {ShortcutPrompt} from '../shortcuts/model';
 export type Tab = 'search' | 'graph' | 'analysis' | 'mermaid' | 'argdown' | 'tetrad' | 'companion';
 export interface PanelState {
  analysis: WikipediaUiState & WebSearchUiState & {folders?: string; properties?: string; filter?: 'none' | 'breadcrumbs' | 'custom'; descriptionField?: string; descriptions?: Record<string, string>; fieldsOpen?: boolean; descriptionsOpen?: boolean; scopeOpen?: boolean;
-  connection?: 'checking' | 'success' | 'error'; connectionMessage?: string; targetChoice?: string; selectedIdea?: string; ideaEdit?: {id: string; value: string; error?: string}; profileDrafts?: Record<string, ProfilePromptDraft>};
+  connection?: 'checking' | 'success' | 'error'; connectionMessage?: string; targetChoice?: string; selectedIdea?: string; ideaEdit?: {id: string; value: string; error?: string}; agency?:import('../agency/state').AgencyState; profileDrafts?: Record<string, ProfilePromptDraft>;shortcutPrompt?:ShortcutPrompt};
  search: {query: string; mode: 'open' | 'explore'};
  review: {query: string; status: string; page: number; expanded: string};
 }
 export const initialPanelState = (): PanelState => ({analysis: {}, search: {query: '', mode: 'open'}, review: {query: '', status: 'all', page: 0, expanded: ''}});
 export interface PanelContext {
  host: HTMLElement; controller: EmergenceController; state: PanelState;
+ answers?:import('../agency/answer-editors').AnswerEditors;
+ signal?:AbortSignal;
  navigate(tab: Tab): void; repaint(): void; run(action: () => unknown): Promise<void>; isCurrent(): boolean;
 }
 export function labelWithoutTooltip(element: HTMLElement, text: string): void {

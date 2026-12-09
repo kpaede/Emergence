@@ -28,8 +28,8 @@ describe('Local interface catalogs',()=>{
   initializeLanguage('de');expect(t('messages.pendingDecision',{count:1})).toBe('Noch 1 Vorschlag braucht deine Entscheidung.');expect(t('messages.openIdeas',{count:2})).toBe('2 offene Ideen');
  });
  it('resolves module-level labels at use time instead of caching the initial language',()=>{
-  initializeLanguage('en');expect(synopsisLabels.narrower).toBe('Narrower');expect(synopsisLabels.similar).toBe('Similarity');expect(shapeChoices(false).find(choice=>choice.value==='rect')?.label).toBe('Rectangle');
-  initializeLanguage('de');expect(synopsisLabels.narrower).toBe('Unterordnung');expect(shapeChoices(false).find(choice=>choice.value==='rect')?.label).toBe('Rechteck');
+  initializeLanguage('en');expect(t('common.field_ideas')).toBe('Agency');expect(t('settings.fieldIdeas')).toBe('Agency');expect(synopsisLabels.narrower).toBe('Narrower');expect(synopsisLabels.similar).toBe('Similarity');expect(shapeChoices(false).find(choice=>choice.value==='rect')?.label).toBe('Rectangle');
+  initializeLanguage('de');expect(t('common.field_ideas')).toBe('Agentur');expect(t('settings.fieldIdeas')).toBe('Agentur');expect(synopsisLabels.narrower).toBe('Unterordnung');expect(shapeChoices(false).find(choice=>choice.value==='rect')?.label).toBe('Rechteck');
  });
  it('keeps vault field matching independent of translated graph labels',()=>{const graph=synopsisFixture(),settings=defaults(),before=JSON.stringify(graph),fields=synopsisFields(graph,settings);initializeLanguage('en');expect(synopsisFields(graph,settings)).toEqual(fields);expect(synopsisLabels.broader).toBe('Broader');expect(JSON.stringify(graph)).toBe(before);});
  it('localizes new starter diagrams while preserving custom templates and original examples',async()=>{

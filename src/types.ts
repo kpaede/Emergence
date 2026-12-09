@@ -56,6 +56,8 @@ export interface Profile {
  templates: Record<PromptKey, string>; outputs: OutputModule[];
 }
 export interface Settings {
+ codex?:import('./codex/model').CodexSettings;
+ shortcuts?:import('./shortcuts/model').ShortcutAction[];
  tetrad?:{format:import('./tetrad/preferences').TetradFormat};
  companion?:{storage:import('./companion/model').StorageOptions;defaultView?:import('./companion/native-types').CompanionViewMode;outlineSizes?:import('./companion/outline-size').OutlineSizeMode;countWhitespace?:boolean;countFootnotes?:boolean;outlineDefaults?:import('./companion/model').OutlineRules;showCompletedCheckboxes?:boolean;openCheckboxColor?:string;completedCheckboxColor?:string;markerHeadingLevel?:number;markerRefreshSeconds?:number;defaultCharacterTarget?:number};
  features?:Partial<Record<import('./features').Feature,boolean>>;

@@ -1,12 +1,13 @@
 import {indentColumns as width,subtreeEnd,reindentSubtree,childIndent} from './indentation';
 import {t} from '../i18n';
+import {linesWithEndings} from '../source-lines';
 import {newId,fingerprint,type CompanionDocument,type CompanionSection,type Thought} from './model';
 import {ExactTextCache} from './text-cache';
 import {multilineOutline,markMultiline,encodeOutlineText,stripMultilineIds} from './multiline';
 const NODE=/^(\s*)([-+*]|\d+[.)])[ \t]+(.*?)(?: <!-- em-note:([a-zA-Z0-9-]+) -->)?[ \t]*$/u;
 function outlineLines(raw:string,identities=true):{line:string;row:string;from:number;match:RegExpExecArray|null}[]{
  let from=0,fence='',comment=false;
- return raw.split(/(?<=\n)/u).map(line=>{
+ return linesWithEndings(raw).map(line=>{
   const row=line.replace(/\r?\n$/u,''),mark=/^[ \t]*(`{3,}|~{3,})(.*)$/u.exec(row);let match:RegExpExecArray|null=null;
   if(comment){if(row.includes('-->'))comment=false;}
   else if(/^[ \t]*<!--/u.test(row))comment=!row.includes('-->');
@@ -46,7 +47,7 @@ export function stripThoughtIds(section:CompanionSection):string{
 export function sectionOutline(section:CompanionSection,identities=false):string{
  if(section.format===2)return identities?section.raw:stripThoughtIds(section);
  const nodes=thoughts(section),byOffset=new Map(nodes.map(node=>[node.from,node])),depth=new Map<string,number>();let offset=0;
- return section.raw.split(/(?<=\n)/u).map(line=>{const node=byOffset.get(offset);offset+=line.length;if(!node){if(line.trim())throw new Error(t('companion.nativeMigration'));return line;}const level=node.parent?(depth.get(node.parent)??0)+1:0;depth.set(node.id,level);return encodeOutlineText(node.text,'\t'.repeat(level))+(identities?` <!-- em-note:${node.id} -->`:'')+(line.endsWith('\n')?'\n':'');}).join('');
+ return linesWithEndings(section.raw).map(line=>{const node=byOffset.get(offset);offset+=line.length;if(!node){if(line.trim())throw new Error(t('companion.nativeMigration'));return line;}const level=node.parent?(depth.get(node.parent)??0)+1:0;depth.set(node.id,level);return encodeOutlineText(node.text,'\t'.repeat(level))+(identities?` <!-- em-note:${node.id} -->`:'')+(line.endsWith('\n')?'\n':'');}).join('');
 }
 function promoteSection(section:CompanionSection):void{if(section.format!==2){section.raw=sectionOutline(section,true);section.format=2;}}
 export type Placement='before'|'after'|'first'|'last';
@@ -95,8 +96,8 @@ export function applyThought(document:CompanionDocument,operation:ThoughtOperati
   if(section.format!==2&&(/[\r\n]/u.test(operation.text)||/<!--\s*em-(?:note|section):/u.test(operation.text)))throw new Error(t('companion.oneLine'));
   id=operation.id??newId();if(section.format===2){const lines=encodeOutlineText(operation.text,indent).split('\n');lines[0]+=` <!-- em-note:${id} -->`;insert=lines.join(nl)+nl;}else insert=`${indent}- ${operation.text} <!-- em-note:${id} -->${nl}`;
  }else{
-  id=operation.id;const rows=moved!.split(/(?<=\n)/u),base=/^[ \t]*/u.exec(rows[0]??'')![0];
-  insert=section.format===2?moved!.split(/(?<=\n)/u).map(line=>indent+line.slice(base.length)).join(''):reindentSubtree(moved!,base,indent);if(!insert.endsWith('\n'))insert+=nl;
+  id=operation.id;const rows=linesWithEndings(moved!),base=/^[ \t]*/u.exec(rows[0]??'')![0];
+  insert=section.format===2?rows.map(line=>indent+line.slice(base.length)).join(''):reindentSubtree(moved!,base,indent);if(!insert.endsWith('\n'))insert+=nl;
  }
  const prefix=section.raw.slice(0,position),suffix=section.raw.slice(position);section.raw=prefix+(prefix&&!prefix.endsWith('\n')?nl:'')+insert+suffix;
  if(operation.kind==='add'){const added=locate(next,id);return {document:next,inverse:{kind:'remove',id,expected:added.section.raw.slice(added.node.from,added.node.to)}};}

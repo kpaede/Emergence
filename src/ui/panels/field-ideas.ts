@@ -14,10 +14,10 @@ export function renderIdeaContext(host: HTMLElement, path: string): void {
 }
 
 /** New analyses share one unassigned pool; older in-session analyses stay usable. */
-export function renderFieldIdeas(host: HTMLElement, ctx: PanelContext): void {
+export function renderFieldIdeas(host: HTMLElement, ctx: PanelContext,visible?:ReadonlySet<string>): void {
  const c = ctx.controller; c.review.refreshTargets(c.graph.snapshot);
  const a = c.review.analysis; if (!a?.perField && !a?.associative) return;
- const pending = a.suggestions.filter(s => s.status === 'pending');
+ const pending = a.suggestions.filter(s => s.status === 'pending'&&(!visible||visible.has(s.id)));
  if (ctx.state.analysis.targetChoice && !pending.some(s => s.id === ctx.state.analysis.targetChoice)) ctx.state.analysis.targetChoice = undefined;
  if (ctx.state.analysis.ideaEdit && !pending.some(s => s.id === ctx.state.analysis.ideaEdit?.id)) ctx.state.analysis.ideaEdit = undefined;
  const editing = !!ctx.state.analysis.ideaEdit;

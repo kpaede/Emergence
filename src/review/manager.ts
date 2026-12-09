@@ -4,6 +4,8 @@ import {assert, clone} from '../util';
 import {validateSuggestion} from './validator';
 import {refreshTargetMatch} from './target-matches';
 
+export interface ReviewState {analysis:AnalysisResult;applied:[string,Suggestion][]}
+
 export class ReviewManager {
  private result?: AnalysisResult;
  private appliedIdeas = new Map<string, Suggestion>();
@@ -13,6 +15,8 @@ export class ReviewManager {
   this.appliedIdeas.clear();
   for (const s of this.result.suggestions) s.status = 'pending';
  }
+ snapshot():ReviewState|undefined {return this.result?{analysis:clone(this.result),applied:clone([...this.appliedIdeas])}:undefined;}
+ restore(state:ReviewState):void {this.result=clone(state.analysis);this.appliedIdeas=new Map(clone(state.applied));this.revision++;}
  get analysis(): AnalysisResult | undefined {return this.result ? clone(this.result) : undefined;}
  refreshTargets(graph: GraphSnapshot): void {
   if (!this.result?.perField && !this.result?.associative) return;

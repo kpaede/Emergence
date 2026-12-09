@@ -12,26 +12,26 @@ It grew out of philosophical concept work in a personal research vault. The rela
 | --- | --- |
 | Collect thoughts and excerpts by chapter | [**Companion Document**](#companion-document) follows your main note’s outline and offers Hierarchical Outline, EOME or Lineage for editing. |
 | Understand and organize relationships between notes | [**Graph**](#explore-and-organize-your-notes) shows the current note in context, using your Breadcrumbs fields and existing links. |
-| Find new connections | [**Field ideas**](#develop-new-connections) uses a local language model to suggest concepts. You choose which relationships to keep. |
+| Find new connections | [**Agency**](#develop-new-connections) sends prompts and suggests concepts using your selected local model, Apple Shortcut or Codex connection. You choose which relationships to keep. |
 | Draw a process, mind map or argument | [**Mermaid** and **Argdown**](#edit-diagrams-alongside-their-source) combine graphical editing with an always-visible source editor. |
 | Compare four perspectives | [**Tetrader**](#tetrader) edits tetrads graphically using bold titles or Markdown headings at the same level. |
 | Find notes and references | [**Search**](#find-notes-and-literature) searches note titles, aliases and tags, plus your Zotero library through ZotLit. |
 
-The seven tabs appear in this order: **Companion Document → Graph → Field ideas → Mermaid → Argdown → Tetrader → Search**. Each can be disabled in settings.
+The seven tabs appear in this order: **Companion Document → Graph → Agency → Mermaid → Argdown → Tetrader → Search**. Each can be disabled in settings.
 
 ## Get started
 
 ### Requirements
 
-Emergence requires **Obsidian Desktop 1.15.0 or later**. Mobile is not supported.
+Emergence requires **Obsidian 1.15.0 or later**. Desktop is tested; iPhone/iPad support is experimental. See [mobile support](#mobile-support) for device limits.
 
 Additional tools depend on what you want to use:
 
 | For this feature | You need |
 | --- | --- |
-| Typed relationships in Graph and Field ideas | **Breadcrumbs v4**, with your relationship fields configured |
+| Typed relationships in Graph and Agency | **Breadcrumbs v4**, with your relationship fields configured |
 | Zotero search, references and literature actions | **ZotLit 2.2**, connected to your Zotero database |
-| AI suggestions in Field ideas | **Ollama**, with an installed local model |
+| AI in Agency | A local **Ollama** model, a configured **Apple Shortcut**, or desktop **Codex CLI** signed in with ChatGPT |
 
 Mermaid, Argdown and Tetrader work without these optional integrations. Graph and Search do not require a language model; ordinary note links and note search work without ZotLit.
 
@@ -65,11 +65,83 @@ Under **Settings → Emergence → Graph → Configure graph**, the preview and 
 
 ### Develop new connections
 
-**Field ideas** is an association aid for the current note. Configure the meaning of your Breadcrumbs fields, choose the search scope for existing concepts and connect your local Ollama model. The default model setting is `qwen3.5:9b`; Emergence does not download models.
+**Agency** is an association aid for the current note. Configure the meaning of your Breadcrumbs fields, choose the search scope for existing concepts and connect your local Ollama model. The default model setting is `qwen3.5:9b`; Emergence does not download models.
 
 Suggestions arrive as unassigned concepts. Edit or discard them, then drag a useful concept onto the field where it belongs. You can also select its handle and then the field. Existing notes are reused; a missing concept becomes a link, without automatically creating a note. An accepted relationship can be undone.
 
 You control the field descriptions, instructions and model settings. Suggestions can be wrong and need your judgment. Wikipedia excerpts and web search can be included explicitly as additional context.
+
+#### Agency and Apple Shortcuts
+
+From release **0.0.12**, **Settings → Emergence → Agency → Apple Shortcuts** lets you configure named shortcuts for **Agency** on macOS, iPhone and iPad. Select **Add shortcut**, enter the exact name from Apple's Shortcuts app and select **Add**. This saves the entry immediately and makes the shortcut available in the execution selector in Agency. An empty optional display label uses the shortcut's name; the form previews the resulting button. Existing entries have **Edit** and **Remove** actions. **Save** applies an edit immediately; **Cancel** discards the form. Shortcuts are configured by name; Emergence does not enumerate your shortcut library.
+
+In **Agency**, switch between **Send to LLM** and **Suggest ideas**. One result is displayed above the compact bottom composer. Answers use Obsidian’s native, fileless Markdown editor: **Live Preview**, **Reading view** and **Markdown source** are available from the answer controls. Click into an editable answer to reveal its Markdown and select/copy any part. Local edits are stored separately from the received original, without creating or changing a note. The edited displayed text is used when attaching a previous answer. **← / →** navigates earlier and later results without a history dropdown or a scrolling chat transcript. Each task remembers its displayed result and input choices. A completed answer has no repeated completion label, copy button, save-as-note button or remove button; select and copy text normally. Returned images retain an explicit download action.
+
+**Send to LLM** has a single-line prompt that grows as you type. **Enter** sends and **Shift+Enter** inserts a newline; IME composition does not submit. The draft clears after sending and is restored if preparation fails. The **+** menu optionally attaches **Selected text**, **Entire note**, or the displayed completed **Previous answer**. Web search and Wikipedia are available only in **Suggest ideas**. No note context is the default and needs no menu item. Selection and note are exclusive; the prompt is always sent with any added context. Active context is shown next to the composer and can be removed with one click. A small × appears on hover or keyboard focus (always visible on touch devices). In **Suggest ideas**, search terms and search suffixes can be edited explicitly from its **+** menu.
+
+**Attach previous answer** is off by default and captures the text of the currently displayed answer before the new job becomes visible. Images and earlier history are excluded. It works with local, shortcut and Codex execution and is absent from idea generation. Attaching answer text alone does not pass a remote conversation identifier or promise temporary/incognito chat handling. Codex additionally supports a real conversation continuation, described below. Apple's ChatGPT account connection and settings govern remote storage; see [OpenAI’s documentation of Apple's integrations](https://help.openai.com/en/articles/9737562-how-your-data-is-handled-when-you-use-chatgpt-through-apple-s-integrations).
+
+The compact selector on the right chooses the configured local model, a named Apple Shortcut or an enabled Codex CLI connection. **Just run shortcut**, in the **+** menu when a shortcut is selected, hides the free prompt and sends no input. This supports drawing and shortcuts with their own dialogs. It preserves the unsent draft and never attaches previous answers. Unavailable executors are blocked without a silent fallback.
+
+**Suggest ideas** uses the same result and composer layout, with a single **Suggest ideas** action instead of a free prompt. The selected profile sits beside the model selector. Assignment fields stay above the independently scrolling concept list, so drag targets remain reachable even with long results. **+** optionally chooses selected text or the entire note, plus Web/Wikipedia context. Selecting the active note-context item again removes it. With both note items off, no note prose is sent: ideas can use the note title, field roles and explicitly enabled research sources. The note identity and validation scope are retained for later manual assignment. Edit profile prompts and connection details in general settings; only field descriptions remain below the composer. New concepts are always allowed. **Hide already connected targets** filters the returned suggestions locally, including incoming links; toggling it requires no new generation and does not discard suggestions. Advanced folder/property filters for the title catalogue remain in general settings. They shape the catalogue sent for inspiration; existing names can still be resolved elsewhere in the vault.
+
+All executors share schema validation, title resolution, unassigned concepts, editing, rejection, manual field assignment and undo. Invalid shortcut responses retain the original output and cannot write links. Current source, field permissions, target resolution and atomic write guards are rechecked when applying an idea. A callback never automatically writes notes.
+
+Up to 20 retained jobs are stored locally, including submitted prompts, returned outputs and review decisions. While an external idea job is pending, its captured source and validation scope are retained and removed after final response processing. Unsent drafts remain in memory. Local requests use loopback Ollama and its installed local model. Web/Wikipedia requests require explicit selection in **+**. A shortcut receives the chosen input and determines which external services receive it.
+
+| Input | What the shortcut receives |
+| --- | --- |
+| No additional context (default) | Your typed prompt in `requests[0].prompt`. Works without a note, configured relationship fields or Ollama. |
+| Selected text | Your additional instructions followed by the selection in the source note. An empty selection produces an error. |
+| Entire note | Your additional instructions and the complete current note, including unsaved edits. |
+| Suggest ideas | JSON containing model messages, response schema, field descriptions and the selected saved profile. |
+| Just run shortcut (+ menu) | No input parameter, including no typed prompt. The shortcut can request its own text, drawing or other input. Works without a note or Ollama. |
+
+Selecting **Send** or **Suggest ideas** sends the input directly, without a confirmation window. Preparation and failures appear inline. Inputs are compacted to avoid duplicating each prompt as both text and messages. Inputs that fit the URL handoff are URL-encoded; very large inputs are copied automatically to the clipboard to avoid an oversized URL. Clipboard failure prevents the launch. **Just run shortcut** does not read the note or clipboard. Results return through Apple's documented [x-callback-url protocol](https://support.apple.com/guide/shortcuts-mac/use-x-callback-url-apdcd7f20a6f/mac), without using the clipboard for the return.
+
+The **Suggest ideas** mode uses your current note, selected relationship fields, descriptions, analysis profile, candidate scope and enabled Wikipedia/web context. It prepares the normal request without contacting Ollama. Profile instructions are included in the prepared messages. Response schemas and profile instructions are preserved; the native Shortcuts handoff sends them in the ready text prompt without a duplicate `messages` array. The receiving shortcut chooses how to process the JSON; Emergence displays the returned result in Agency; inserting or saving content into the vault remains an explicit action.
+
+The JSON has schema identifier `emergence.field-ideas.v1`, `source` metadata (`vault`, `path`, `title`, `uri`), `model` options (`name`, `temperature`, `think`) and a `requests` array. Each request includes `prompt` (a ready-to-use text prompt), `format` (the JSON response schema), `maxTokens`, `fields`, `titleMode` and `estimatedTokens`. Multiple requests can be necessary for the configured fields. `contextWindow` describes the prepared context; `localContextWindow` records your Ollama setting. Normally `preparation` is `same-as-local`. If the source exceeds that local context, it becomes `full-source-for-shortcut`: the full source is prepared with an expanded context budget instead of requiring a local model summary. The receiving shortcut must support that context or handle it itself.
+
+All input variants except **Just run shortcut** use the same JSON envelope, so the receiving shortcut can keep the same actions when you switch between a typed prompt, a selection or the whole note. Use **Get Dictionary from Input** with **Shortcut Input**, then **Get Dictionary Value** with key `requests`. Iterate that list using **Repeat with Each**, read `prompt` from each repeat item and pass that text to **Use ChatGPT** or another text-based model action. The prompt contains the role instructions and context; the native handoff omits the duplicate `messages` array. Reading the JSON alone does not call a model. Apple's [dictionary documentation](https://support.apple.com/guide/shortcuts-mac/use-dictionaries-apd43b69f337/mac) explains parsing JSON input.
+
+Simple prompt, selection, note and note-link inputs use schema `emergence.agency-request.v1` with an `input` kind and a `requests` array. Each request includes a ready text `prompt`. The prepared Suggest ideas request retains its existing `emergence.field-ideas.v1` schema and full model options. In both formats, read `requests` → repeat → `prompt`. **Just run shortcut** still sends no input parameter at all. Return callback metadata is available at the top level in both envelopes. A shortcut expecting raw text directly from Shortcut Input must extract `requests[0].prompt` first.
+
+For the **Apple Intelligence / Siri Use ChatGPT** action ([Apple’s output-type documentation](https://developer.apple.com/videos/play/wwdc2025/260/)), expand its options using the blue arrow and select **Text** as the output type. Idea requests explicitly ask for one JSON code block containing `{"ideas":[...]}`; several repeat results may be combined with newlines. Emergence validates the result with the same idea parser used locally. A callback with no textual output is reported as an empty return, separately from invalid idea JSON.
+
+Finish the shortcut with **Stop and Output**, selecting the actual response (or the combined repeat results) as its output. Remove the shortcut's own **Copy to Clipboard** and **Show Result** actions if you want to handle its response entirely in Emergence. Choose **Do Nothing** for the fallback when there is no output destination. See Apple's [shortcut completion guide](https://support.apple.com/guide/shortcuts-mac/shortcut-completion-apda9578f70f/mac).
+
+#### Codex CLI with a ChatGPT account
+
+On desktop Obsidian, enable **Codex CLI** in **Settings → Emergence → Agency → Model → Models and connections**. Install the official CLI and sign in with `codex login` using your ChatGPT account. Enter `codex` when it is on Obsidian’s PATH, or select its full executable path; this field takes no shell arguments. **Check Codex connection** checks the account type and lists available models without submitting a prompt. Leave the model empty to use the CLI default. The integration uses the official [Codex App Server protocol](https://developers.openai.com/codex/app-server) over local standard input/output. Emergence does not read or store account tokens and does not substitute an API key connection.
+
+Select **Codex** in Agency to send ordinary prompts or generate ideas. For **Send to LLM**, **+ → Continue conversation** continues through the currently displayed completed Codex answer, including earlier conversation context. This is independent of **Attach previous answer**, which copies only the displayed answer text into a new request. The two choices are exclusive. When paging to an older Codex answer, a new branch starts through that answer; later turns are excluded. Without continuation, each prompt starts a new conversation. Idea requests always use isolated ephemeral threads and the normal structured validation/review pipeline. Codex receives a compatible output schema; unsupported server-side uniqueness constraints remain enforced by the original local validator.
+
+Codex text streams into the same result area. Requests can be cancelled, and failures retain any answer already received. Ask explicitly for an image to use the CLI’s native image-generation tool; available tools depend on your CLI version, account and service. Returned raster images are previewed in Agency and are saved into the vault only with the download action. Images that arrive as a file reference without usable image data produce a clear error. External image URLs are not fetched. Text and image size limits also apply to Codex.
+
+This executor starts a short-lived local CLI process only for an explicit connection check or submitted job. It uses a dedicated hidden working directory inside the plugin folder, disables shell/command tools, connected apps, configured MCP servers, hooks and delegation, and sets read-only sandboxing. These settings apply only to this child process/thread; your own Codex configuration is not modified. Submitted prompts, selected context and continued conversation history are sent to OpenAI under the CLI account. Persistent ordinary conversation history is also managed locally by Codex outside Emergence; clearing the plugin’s result history does not remove Codex’s own history. This desktop connector does not run on iPhone/iPad; Apple Shortcuts remains available there.
+
+#### Results, progress and images
+
+Agency shows one job for each launch: preparing, awaiting response, partial response received, completed, failed or cancelled. The waiting state means that Emergence is waiting for the shortcut's callback; it does not inspect the external model or infer token progress. Job metadata and received results are stored locally in the plugin's `data.json`, so pending callbacks can be matched after an app restart. The result history retains up to 20 jobs. Closing the Agency tab does not stop an Apple shortcut; its later callback can still be received.
+
+Text responses support native Markdown reading/editing and partial selection for normal copying. There are no copy-all, save-as-note or delete-result buttons in Agency. Returned images are previewed locally. **Save image** writes a new, non-overwriting file using Obsidian's attachment location for the source note. Nothing is automatically inserted into a document. External image URLs are not fetched.
+
+Apple's success callback returns the shortcut's **textual** output. To return an image, the shortcut must output either a raster data URL (`data:image/png;base64,...`, without base64 line wrapping) or this JSON envelope:
+
+```json
+{
+  "schema": "emergence.shortcut-result.v1",
+  "text": "Optional accompanying text",
+  "images": [
+    {"name": "Sketch.png", "dataUrl": "data:image/png;base64,..."}
+  ]
+}
+```
+
+PNG, JPEG, GIF and WebP are supported; SVG is not. A raw image/file object cannot be transported by the textual callback unchanged. Large images should be saved by the shortcut to a shared folder **inside the vault**, then referenced with a relative vault path instead of `dataUrl`: `{"name":"Sketch.png","path":"Shortcut inbox/Sketch.png"}`. That file must already be readable in Obsidian when the callback arrives; iCloud sync can delay availability. No files outside the vault are read. Callback URL length is platform-dependent, so file references are preferable to large base64 images. Incoming results are limited to 8 million characters, 8 images per result and 5 MB per image; total stored job data is limited to about 12 million characters. Oversized or invalid results appear as errors rather than being silently truncated.
+
+Success, error (`errorMessage`) and cancellation use the normal `x-success`, `x-error` and `x-cancel` callbacks. Matching requires the random job identifier and token generated for that launch. The input JSON also includes `callbacks.partial` and `callbacks.progress` for shortcuts that explicitly send intermediate updates. Append URL-encoded `result` to a partial callback, or `message` to a progress callback; an optional monotonically increasing `seq` prevents duplicates and out-of-order updates. Finish normally to send the final output. Normal Apple callbacks provide a final result, not live token streaming.
 
 ### Edit diagrams alongside their source
 
@@ -198,19 +270,33 @@ The document’s **…** menu contains **Open companion file**, which opens the 
 
 ### Find notes and literature
 
-**Search** finds notes by title, alias and tag. With ZotLit, it also searches your available Zotero libraries, including group libraries. Results are separate from the candidate scope used for Field ideas.
+**Search** finds notes by title, alias and tag. With ZotLit, it also searches your available Zotero libraries, including group libraries. Results are separate from the candidate scope used for Agency.
 
 Open a note directly or explore it in Graph. Literature results use ZotLit’s citation formatting and provide actions for the library entry, literature note, Zotero item, attachment, cited location and citekey. Some actions depend on available metadata. Formatting references not already cited in the current note may require Zotero to be running with its local API enabled.
 
+## Mobile support
+
+Release **0.0.12** enables mobile loading, with iPhone and iPad prioritized. This is experimental support: a browser-targeted build and startup isolation check pass, but interaction on physical iPhone/iPad hardware has not yet been verified. See Obsidian's [mobile development guidance](https://docs.obsidian.md/plugins/mobile).
+
+The build targets Safari 16.4+ and avoids mandatory Node/Electron dependencies. Desktop file preparation is skipped on mobile. Workspace buttons have larger touch targets, reader controls stay visible without hover and plugin text inputs use a mobile-friendly font size. These adjustments are scoped to Emergence's own interface.
+
+Remaining device checks include touch dragging, double-tap editing, on-screen keyboard/focus behavior, embedded views supplied by other plugins, and large Graphviz/WASM diagrams with limited mobile memory. Some desktop controls still assume dragging or hover. Use menu actions where available; full mobile feature parity is not yet established. Android has not been device-tested.
+
+The Ollama endpoint remains loopback-only: `localhost` on an iPhone or iPad refers to that device, not your Mac. A Mac-hosted model therefore is not reachable through the existing setting. Configured Apple Shortcuts can run independently of Ollama and can supply their own input or processing.
+
+After `npm run build`, run `npm run mobile:check` to verify both a browser build and the production plugin entry with iOS platform flags, no Node globals and no desktop filesystem access. This check covers module loading, not the complete Obsidian lifecycle or device interactions.
+
 ## Privacy and storage
 
-Graph, note search and diagram editing work locally. AI requests go to your configured local Ollama endpoint and include the note, field descriptions and relevant candidate titles or selected source excerpts. There is no telemetry or cloud-model fallback.
+Graph, note search and diagram editing work locally. AI requests use the executor you explicitly select: local Ollama, an Apple Shortcut or desktop Codex CLI. The submitted prompt and selected context are passed to that executor. Shortcuts determine which external services receive the data; Codex sends it to OpenAI under its ChatGPT account. There is no telemetry or automatic cloud-model fallback. Web search and Wikipedia are opt-in sources for idea generation.
 
 Wikipedia and DuckDuckGo are optional external sources. Enabling them sends the chosen search term to the respective service, not your note text. DuckDuckGo result pages are queried; linked websites are not automatically opened. Literature formatting can contact Zotero’s configured local API.
 
-Accepted relationships and inserted diagrams live in your notes. Settings, template preferences and the relationship change journal are stored in the plugin’s `data.json`. Templates can also live as Markdown notes in your chosen vault folder. Search results, suggestions and uninserted diagram drafts are temporary.
+Configured Apple Shortcuts receive the prompt and context currently selected in Agency when you select their button. There is no additional confirmation window. The prompt is automatically combined with the selected context. With Just run shortcut, neither the prompt nor note content is passed. Large inputs are copied to the system clipboard by the corresponding action; previously copied content is replaced. Shortcut names and optional button labels are stored in settings. Prompt drafts and runtime input choices are not saved to disk. Job metadata and received text/image responses are stored locally in plugin data until removed or evicted from the 20-job history; responses become normal vault files only when explicitly saved. Shortcuts can contact services or apps according to their own actions; inspect the configured shortcut before sending note text. Existing Wikipedia/web opt-ins also apply when preparing a Suggest ideas request.
 
-Under **Settings → Emergence → Companion Document**, you can set marker titles and excluded headings for newly created companions, the marker insertion level, the minimum position-update interval, and an optional character target. Existing companions keep their own rules and target; global defaults never overwrite them.
+Accepted relationships and inserted diagrams live in your notes. Settings, template preferences and the relationship change journal are stored in the plugin’s `data.json`. Templates can also live as Markdown notes in your chosen vault folder. Search results and uninserted diagram drafts are temporary. Agency retains up to 20 jobs and their review decisions locally.
+
+Under **Settings → Emergence → Companion Document**, you can choose whether completed task markers are shown, set separate marker colors, choose excluded headings for newly created companions, adjust the minimum position-update interval and set an optional character target. Existing companions keep their own rules and target; global defaults never overwrite them.
 
 ## More detail
 
@@ -229,7 +315,7 @@ See the [changelog](CHANGELOG.md) for release history. Integrations with other p
 Use Node.js 22.12+ in the supported 22.x or 24.x LTS lines and npm. To build the released version:
 
 ```sh
-git clone --branch 0.0.11 https://github.com/kpaede/Emergence.git
+git clone --branch 0.0.12 https://github.com/kpaede/Emergence.git
 cd Emergence
 npm ci
 npm run build

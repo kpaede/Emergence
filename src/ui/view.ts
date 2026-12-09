@@ -1,3 +1,4 @@
+import type {AnswerEditors} from '../agency/answer-editors';
 import {CompanionPanel} from '../companion/panel';
 import type {CompanionService} from '../companion/service';
 import {TetradPanel} from '../tetrad/panel';
@@ -39,9 +40,11 @@ export class EmergenceView extends ItemView {
  argdownPanel?: ArgdownPanel;
  tetradPanel?: TetradPanel;
  companionPanel?:CompanionPanel;
+ private answerEditors?:AnswerEditors;
  private panels = new Map<Tab, HTMLElement>();
  private nav = new Map<Tab, HTMLButtonElement>();
  private operationalStatus?:OperationalStatusModal;
+ private panelAbort=new AbortController();
  private unsubscribe?: () => void;
  private state = initialPanelState();
  private errors = new Map<Tab, string>();
@@ -63,6 +66,8 @@ export class EmergenceView extends ItemView {
   }));
  }
  async onOpen(): Promise<void> {
+  const {AnswerEditors}=await import('../agency/answer-editors');
+  this.answerEditors=this.addChild(new AnswerEditors(this.app));
   this.contentEl.empty(); this.contentEl.addClass('em-workspace');
   const header = this.contentEl.createDiv({cls: 'em-header'});
   const nav = header.createDiv({cls: 'em-tabs', attr: {role: 'tablist'}});nameWithoutTooltip(nav,tr('common.emergence_views'),header);
@@ -110,6 +115,7 @@ export class EmergenceView extends ItemView {
  switchTab(tab: Tab): void {
   const visible=tabs.filter(tab=>featureEnabled(this.controller.settings(),featureForTab(tab.id)));if(!visible.length)return;
   if (!this.panels.has(tab)||!featureEnabled(this.controller.settings(),featureForTab(tab))) tab = visible[0]!.id;
+  if(this.tab==='analysis'&&tab!=='analysis')this.answerEditors?.park();
   const previous = this.panels.get(this.tab); if (previous) this.disclosures.get(this.tab)?.capture(previous);
   this.tab = tab;if(this.usesKnowledgeGraph)this.controller.knowledgeViewOpened?.(); this.companionPanel?.setVisible(tab==='companion'); this.fingerprint = '';
   for (const [id, panel] of this.panels) panel.hidden = id !== tab;
@@ -138,15 +144,16 @@ export class EmergenceView extends ItemView {
   const c = this.controller, g = c.graph.snapshot;
   if(this.tab==='graph')this.graphPanel?.update();if(this.tab==='search')this.searchPanel?.update();if(this.tab==='companion'){this.companionPanel?.context();return;} if(this.tab==='tetrad'){this.tetradPanel?.context();return;} if (this.tab === 'argdown') {this.argdownPanel?.context(); return;} if (this.tab === 'mermaid') {void this.mermaidPanel?.context(); return;} if (this.tab === 'graph' || this.tab === 'search') return;
   if(!featureEnabled(c.settings(),featureForTab(this.tab)))return;
-  const fingerprint = JSON.stringify([this.tab, g.version, c.review.revision, c.activePath, c.status, !!c.abort, c.applyingIdea, !!c.profilePromptSave, c.settings().activeProfile]);
+  const fingerprint = JSON.stringify([this.tab, g.version, c.review.revision, c.activePath, c.status, !!c.abort, c.applyingIdea, !!c.profilePromptSave, c.settings().activeProfile,c.settings().shortcuts,c.shortcutRuns?.revision]);
   if (!force && fingerprint === this.fingerprint) return; this.fingerprint = fingerprint;
   const panel = this.panels.get(this.tab)!, focused = panel.ownerDocument.activeElement;
   const editable = focused instanceof HTMLInputElement || focused instanceof HTMLTextAreaElement || focused instanceof HTMLSelectElement ? focused : undefined;
   const key = focused instanceof HTMLElement && panel.contains(focused) ? focused.dataset.emFocus : undefined;
   const selection = editable instanceof HTMLInputElement || editable instanceof HTMLTextAreaElement ? [editable.selectionStart, editable.selectionEnd] : undefined;
   const expanded = this.disclosures.get(this.tab) ?? new DisclosureState(); this.disclosures.set(this.tab, expanded); expanded.capture(panel);
-  const scroll = panel.scrollTop; panel.empty(); const generation = ++this.renderGeneration, tab = this.tab;
+  const scroll = panel.scrollTop;this.answerEditors?.park(); panel.empty(); const generation = ++this.renderGeneration, tab = this.tab;
   const context: PanelContext = {host: panel, controller: c, state: this.state, navigate: next => this.switchTab(next), repaint: () => this.update(true),
+   signal:this.panelAbort.signal,answers:this.answerEditors,
    isCurrent: () => this.tab === tab && this.renderGeneration === generation,
    run: async action => {try {this.errors.delete(tab); await action();} catch (error) {this.errors.set(tab, errorMessage(error));} if (this.tab === tab) this.update(true);},
   };
@@ -179,6 +186,8 @@ export class EmergenceView extends ItemView {
   const errors=await settleSteps([
    ()=>this.unsubscribe?.(),
    ()=>this.operationalStatus?.close(),
+   ()=>this.answerEditors?.shutdown(),
+   ()=>this.panelAbort?.abort(),
    ()=>{if(this.updateFrame!==undefined)this.contentEl.ownerDocument.defaultView?.cancelAnimationFrame(this.updateFrame);this.updateFrame=undefined;this.updatePending=false;this.forcePending=false;},
    ()=>this.mermaidPanel?.run(()=>this.mermaidPanel?.flush()),()=>this.argdownPanel?.run(()=>this.argdownPanel?.flush()),()=>this.tetradPanel?.flush(),
    ()=>this.companionPanel?.shutdown(),()=>this.searchPanel?.destroy(),()=>this.graphPanel?.destroy(),()=>this.controller.writer.invalidate(),()=>this.contentEl.empty(),

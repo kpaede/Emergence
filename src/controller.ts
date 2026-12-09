@@ -19,9 +19,20 @@ import {synopsisAssignments} from './graph/synopsis-assignments';
 import {fieldAllowedForSource, frontmatterTags} from './graph/field-scope';
 
 import {WebSearchProvider, searchQuery, type WebSearchLookup, type WebSearchRequest, type WebSearchContext} from './llm/web-search';
+import type {ShortcutRuns,ShortcutRun} from './shortcuts/runs';
+import {prepareAsk} from './agency/ask';
+import type {AgencyDraft} from './agency/state';
+import {ensureBudget} from './llm/context';
+import {prepareLongContext} from './llm/long-context';
+import type {Message} from './llm/provider';
 
 
 export class EmergenceController {
+ async checkCodex(settings:import('./codex/model').CodexSettings,signal:AbortSignal):Promise<import('./codex/model').CodexModel[]>{
+  const {connectCodex}=await import('./codex/desktop'),{codexModels}=await import('./codex/session');
+  const connection=await connectCodex(this.app,settings,signal);try{return await codexModels(connection.rpc);}finally{connection.close();}
+ }
+ shortcutRuns?:ShortcutRuns;agencySelectedRun?:string;
  webSearch: WebSearchLookup = new WebSearchProvider(async (url,body) => {const response=await requestUrl({url,method:body?'POST':'GET',...(body?{body,contentType:'application/x-www-form-urlencoded'}:{}),throw:false});return {status:response.status,text:response.text};});
  readonly graph: GraphService;
  readonly provider: OllamaProvider;
@@ -36,6 +47,7 @@ export class EmergenceController {
  profilePromptSave?: Promise<void>;
  knowledgeViewOpened:()=>void=()=>{};
  refreshKnowledgeGraph:(force?:boolean)=>Promise<void>=async()=>{};
+ private agencyReviewRevision=-1;
  private listeners = new Set<() => void>();
  private generation = 0;
  private fieldSelectionSave: Promise<void> = Promise.resolve();
@@ -89,7 +101,10 @@ export class EmergenceController {
   }
  }
  invalidateAssignments(): void {
-  this.generation++; this.abort?.abort(); this.review.clear(); this.writer.invalidate(); this.status = tr("common.assignment_settings_changed"); this.notify();
+  this.generation++; this.abort?.abort(); this.syncAgencyReview();
+  for(const run of this.shortcutRuns?.items??[])if(run.agency?.task==='ideas')run.agency.reviewInvalidated=true;
+  if(this.shortcutRuns)void this.shortcutRuns.saved().catch(error=>{this.status=errorMessage(error);});
+  this.review.clear(); this.writer.invalidate(); this.status = tr("common.assignment_settings_changed"); this.notify();
  }
  private async saveIdeaSource(path: string): Promise<void> {
   for (const leaf of this.app.workspace.getLeavesOfType('markdown')) {
@@ -118,6 +133,7 @@ export class EmergenceController {
  }
  async applyIdea(id: string, field?: string): Promise<void> {
   assert(!this.applyingIdea && !this.abort && !this.profilePromptSave, tr("common.an_action_is_already_running"));
+  assert(!this.agencyReviewInvalidated,tr('agency.configurationChanged'));
   const s = this.review.analysis?.suggestions.find(s => s.id === id); assert(s && s.source === this.activePath, tr("common.open_the_corresponding_note_first"));
   this.applyingIdea = true; this.status = tr("common.adding_link"); this.notify();
   try {await this.saveIdeaSource(s.source); const entry = await this.writer.applyIdea(id, field); this.lastIdeaEntry = entry.id; this.status = tr("common.link_applied", {value1: field ?? s.field});}
@@ -168,13 +184,30 @@ export class EmergenceController {
   assert(s.assignment.propertyFilter !== 'custom' || s.assignment.properties.length, tr("common.enter_at_least_one_frontmatter_key_as_a_target_filter"));
   const missing = fields.filter(field => !this.graph.snapshot.rules[field]?.description.trim());
   assert(!missing.length, tr("messages.fieldDescriptionMissing",{fields:missing.join(', ')}));
-  return {fields: [...fields], folders: s.assignment.allFolders || !s.conceptFolders.length ? [] : [...s.conceptFolders], allowNew: s.assignment.allowNewTargets,
+  return {fields: [...fields], folders: s.assignment.allFolders || !s.conceptFolders.length ? [] : [...s.conceptFolders], allowNew: true,
    maxSuggestions: fields.length * 4, associative: true, outputId: output.id,
-   excludeExistingTargets: s.assignment.excludeExistingTargets,
+   excludeExistingTargets: false,
    targetProperties: s.assignment.propertyFilter === 'breadcrumbs' ? this.graph.snapshot.fields : s.assignment.propertyFilter === 'custom' ? [...s.assignment.properties] : []};
  }
  subscribe(listener: () => void): () => void {this.listeners.add(listener); return () => this.listeners.delete(listener);}
- notify(): void {for (const listener of this.listeners) listener();}
+ get agencyReviewInvalidated():boolean {const id=this.review.analysis?.id;return !!id&&!!this.shortcutRuns?.items.some(run=>run.agency?.review?.analysis.id===id&&run.agency.reviewInvalidated);}
+ syncAgencyReview():void {
+  if(this.agencyReviewRevision===this.review.revision)return;
+  this.agencyReviewRevision=this.review.revision;
+  const state=this.review.snapshot();
+  if(state&&this.shortcutRuns?.retainReview(state,tr('agency.earlierIdeas'))){
+   // Review changes already notify the controller. Persisting during a render must
+   // not trigger another render halfway through constructing the Agency panel.
+   void this.shortcutRuns.saveEdits().catch(error=>{this.status=errorMessage(error);});
+  }
+ }
+ selectAgencyRun(run:ShortcutRun):void {
+  assert(!this.applyingIdea&&!this.abort,tr('common.an_action_is_already_running'));
+  this.syncAgencyReview();this.agencySelectedRun=run.id;
+  if(run.agency?.review)this.review.restore(run.agency.review);else this.review.clear();
+  this.notify();
+ }
+ notify(): void {this.syncAgencyReview();for (const listener of this.listeners) listener();}
  captureActive(preferred?:MarkdownView): void {
   const view = preferred??this.app.workspace.getActiveViewOfType(MarkdownView);
   const recent = this.app.workspace.getMostRecentLeaf(this.app.workspace.rootSplit)?.view;
@@ -185,7 +218,7 @@ export class EmergenceController {
  rebuild(): void {this.graph.rebuild(); this.notify();}
  cancel(): void {this.abort?.abort(); this.provider.cancel(); this.status = tr("labels.cancellation_requested"); this.notify();}
  dispose(): void {this.cancel();this.wikipedia.clear?.();this.webSearch.clear?.();this.graph.dispose(); this.writer.invalidate(); this.listeners.clear();}
- clearSession(): void {this.generation++; this.cancel();this.wikipedia.clear?.();this.webSearch.clear?.();this.review.clear(); this.writer.invalidate(); this.notify();}
+ clearSession(): void {this.generation++; this.cancel();this.wikipedia.clear?.();this.webSearch.clear?.();this.review.clear(); this.writer.invalidate();if(this.shortcutRuns)void this.shortcutRuns.clearIdeas().catch(error=>{this.status=errorMessage(error);this.notify();});this.notify();}
  private async lookupWikipedia(request:WikipediaRequest,source:string,signal:AbortSignal):Promise<WikipediaContext|undefined>{
   if(!request.enabled)return;
   const term=request.term?.trim()||targetTitle(source);this.status=`Wikipedia: ${term}`;this.notify();
@@ -194,7 +227,7 @@ export class EmergenceController {
  private async lookupWeb(request:WebSearchRequest,source:string,signal:AbortSignal):Promise<WebSearchContext|undefined>{
   if(!request.enabled)return;const query=searchQuery(request.term?.trim()||targetTitle(source),request.goal);this.status=tr("labels.web_search")+query;this.notify();return this.webSearch.lookup(query,signal);
  }
- async analyze(online:WikipediaRequest={},search:WebSearchRequest={}): Promise<void> {
+ async analyze(online:WikipediaRequest={},search:WebSearchRequest={},request:{instruction?:string;scope?:'note'|'selection'|'prompt'}={}): Promise<void> {
   await this.refreshKnowledgeGraph();
   assert(!this.abort && !this.applyingIdea && !this.profilePromptSave, tr("common.a_request_or_profile_save_is_already_running"));
   this.captureActive();
@@ -204,13 +237,39 @@ export class EmergenceController {
   try {
    const editor = this.app.workspace.activeEditor;
    const content = editor?.file?.path === file.path && editor.editor ? editor.editor.getValue() : await this.app.vault.read(file);
+   const sourceText=request.scope==='prompt'?'':request.scope==='selection'?this.selection:undefined;
+   if(request.scope==='selection'&&sourceText!==undefined)assert(sourceText.trim(),tr('shortcuts.selectText'));
    const [wikipedia,webSearch]=await Promise.all([this.lookupWikipedia(online,file.path,abort.signal),this.lookupWeb(search,file.path,abort.signal)]);
    const result: AnalysisResult = await this.analyzer.analyze(file.path, content, this.graph.snapshot, this.profile, this.settings(), abort.signal,
-    progress => {if(!abort.signal.aborted){this.status = progress; this.notify();}}, {...this.assignmentOptions(content),...(wikipedia?{wikipedia}:{}),...(webSearch?{webSearch}:{})});
+    progress => {if(!abort.signal.aborted){this.status = progress; this.notify();}}, {...this.assignmentOptions(content),instruction:request.instruction,...(sourceText!==undefined?{sourceText}:{}),...(wikipedia?{wikipedia}:{}),...(webSearch?{webSearch}:{})});
    result.elapsedMs=Math.round(performance.now()-started);
    if (generation === this.generation) {this.review.set(result); this.status = tr(result.status==='complete'?'messages.associationsComplete':'messages.associationsIncomplete',{count:result.suggestions.length}); this.ollamaStatus = tr('messages.reachable');}
   } catch (error) {this.status = errorMessage(error); throw error;}
   finally {if(this.abort===abort)this.abort = undefined; this.notify();}
+ }
+ /** Free questions deliberately bypass assignment/profile readiness. */
+ async ask(draft:AgencyDraft,previous?:import('./agency/previous-answer').PreviousAnswer):Promise<Awaited<ReturnType<typeof prepareAsk>> & {text:string}> {
+  assert(!this.abort&&!this.applyingIdea&&!this.profilePromptSave,tr('common.an_action_is_already_running'));
+  const abort=this.abort=new AbortController();this.status=tr('shortcuts.preparing');this.notify();
+  try{
+   const request=await prepareAsk(this,draft,abort.signal,previous),settings=this.settings();
+   const maxTokens=Math.min(2048,Math.max(256,Math.floor(settings.numCtx/4)));
+   let messages=request.messages;
+   try{ensureBudget(messages,settings,maxTokens);}
+   catch(error){
+    // Keep the user's prompt intact. Only context is condensed, using every part.
+    if(!request.contextText)throw error;
+    const prefix=draft.text.trim();
+    const make=(text:string):Message[]=>[messages[0]!,{role:'user',content:prefix+'\n\n'+text},...messages.slice(2)];
+    const overview=await prepareLongContext(this.provider,request.contextText,prefix||tr('agency.defaultQuestion'),settings,abort.signal,
+     text=>{try{ensureBudget(make(text),settings,maxTokens);return true;}catch{return false;}},
+     {progress:message=>{this.status=message;this.notify();}});
+    messages=make(overview.text);
+   }
+   this.status=tr('agency.localRunning');this.notify();ensureBudget(messages,settings,maxTokens);
+   const text=await this.provider.chat({messages,temperature:0.4,maxTokens,signal:abort.signal});
+   assert(!abort.signal.aborted,tr('labels.request_cancelled'));return {...request,messages,text};
+  }finally{if(this.abort===abort)this.abort=undefined;this.notify();}
  }
  async checkConnection(): Promise<string[]> {
   try {const info = await this.provider.health(); this.ollamaStatus = tr("messages.connectedThinking",{version:info.version,status:info.thinking?tr("common.available"):tr("common.not_reported")}); this.notify(); return info.models;}

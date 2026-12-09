@@ -1,4 +1,7 @@
+import {receiveAgencyResult} from './agency/execution';
 import {GraphRefresh} from './graph/refresh';
+import {ShortcutRuns} from './shortcuts/runs';
+import {registerShortcutCallbacks} from './shortcuts/register';
 import {CompanionService} from './companion/service';
 import {registerCompanionLive} from './companion/live';
 import {registerCompanionCommands} from './companion/register';
@@ -31,6 +34,7 @@ export default class EmergencePlugin extends Plugin {
  argdownLibrary!: MermaidLibrary;
  tetradStore!:TetradStore;
  companionService!:CompanionService;
+ shortcutRuns!:ShortcutRuns;
  private saves:Promise<void>=Promise.resolve();
  private tetradProcessor?:TetradProcessor;
  templateFolders!:TemplateFolders;
@@ -39,7 +43,7 @@ export default class EmergencePlugin extends Plugin {
  private knowledgeActive?:boolean;
  async onload(): Promise<void> {
   const loaded: unknown = await this.loadData();
-  const data = loaded && typeof loaded === 'object' ? loaded as {settings?: unknown; journal?: JournalEntry[]; mermaidLibrary?: unknown; argdownLibrary?: unknown; tetrader?:unknown;companion?:unknown} : {};
+  const data = loaded && typeof loaded === 'object' ? loaded as {settings?: unknown; journal?: JournalEntry[]; mermaidLibrary?: unknown; argdownLibrary?: unknown; tetrader?:unknown;companion?:unknown;shortcutRuns?:unknown} : {};
   this.settings = migrateSettings(data.settings);
   initializeLanguage(this.settings.uiLanguage ?? 'auto', getLanguage());
   this.journal = Array.isArray(data.journal) ? data.journal : [];
@@ -52,6 +56,9 @@ export default class EmergencePlugin extends Plugin {
   this.templateFolders=this.addChild(new TemplateFolders(this.app,()=>this.settings,{mermaid:this.mermaidLibrary,argdown:this.argdownLibrary}));
   this.controller = new EmergenceController(this.app, () => this.settings, async entries => {this.journal = entries; await this.saveSettings();}, this.journal, () => this.saveSettings());
   const c = this.controller;
+  this.shortcutRuns=new ShortcutRuns(data.shortcutRuns,()=>this.saveSettings(),()=>c.notify());c.shortcutRuns=this.shortcutRuns;
+  this.shortcutRuns.resultReceived=run=>receiveAgencyResult(c,run);
+  registerShortcutCallbacks(this,this.shortcutRuns,async()=>{(await this.open())?.switchTab('analysis');});
   this.registerHoverLinkSource('emergence-synopsis',{display:tr("common.emergence_context"),defaultMod:true});
   this.registerView(VIEW_TYPE, leaf => new EmergenceView(leaf, c, this.mermaidLibrary, this.argdownLibrary,this.tetradStore,this.companionService));
   registerMermaidNoteControls(this, async (file, index) => {if(!featureEnabled(this.settings,'mermaid'))return;const view = await this.open(); if (view) {view.switchTab('mermaid'); await view.mermaidPanel?.openBlock(file, index);}}, error => new Notice(error instanceof Error ? error.message : String(error)),()=>featureEnabled(this.settings,'mermaid'));
@@ -126,6 +133,6 @@ export default class EmergencePlugin extends Plugin {
   await this.app.workspace.revealLeaf(leaf);
   return leaf.view instanceof EmergenceView ? leaf.view : undefined;
  }
- async saveSettings(): Promise<void> {const save=this.saves.then(()=>this.saveData({settings: this.settings, journal: this.journal, mermaidLibrary: this.mermaidLibrary.snapshot(), argdownLibrary: this.argdownLibrary.snapshot(), tetrader:this.tetradStore.snapshot(),companion:this.companionService.snapshot()}));this.saves=save.catch(()=>{});await save;}
+ async saveSettings(): Promise<void> {const save=this.saves.then(()=>this.saveData({settings: this.settings, journal: this.journal, mermaidLibrary: this.mermaidLibrary.snapshot(), argdownLibrary: this.argdownLibrary.snapshot(), tetrader:this.tetradStore.snapshot(),companion:this.companionService.snapshot(),shortcutRuns:this.shortcutRuns?.snapshot()}));this.saves=save.catch(()=>{});await save;}
  onunload(): void {this.controller?.dispose();}
 }

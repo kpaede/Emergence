@@ -9,15 +9,15 @@ import {toggleTargetChoice} from './target-status';
 
 export function ideaReady(ctx: PanelContext): boolean {
  const c = ctx.controller, a = c.review.analysis;
- return !!a && a.source === c.activePath && a.status === 'complete' && !c.abort && !c.applyingIdea && !c.profilePromptSave && !ctx.state.analysis.ideaEdit;
+ return !c.agencyReviewInvalidated && !!a && a.source === c.activePath && a.status === 'complete' && !c.abort && !c.applyingIdea && !c.profilePromptSave && !ctx.state.analysis.ideaEdit;
 }
 export function ideaBlockers(s: Suggestion, field: string, ctx: PanelContext): string[] {
  return validateSuggestion({...s, field, property: field}, ctx.controller.graph.snapshot, '', ctx.controller.profile)
   .filter(issue => issue.level === 'block').map(issue => issue.message);
 }
-export function renderIdeaFields(host: HTMLElement, ctx: PanelContext): void {
+export function renderIdeaFields(host: HTMLElement, ctx: PanelContext,visible?:ReadonlySet<string>): void {
  const c = ctx.controller, a = c.review.analysis;
- const pending = a?.source === c.activePath ? a.suggestions.filter(s => s.status === 'pending') ?? [] : [];
+ const pending = a?.source === c.activePath ? a.suggestions.filter(s => s.status === 'pending'&&(!visible||visible.has(s.id))) ?? [] : [];
  const state = ctx.state.analysis;
  if (!pending.some(s => s.id === state.selectedIdea)) state.selectedIdea = undefined;
  const selected = pending.find(s => s.id === state.selectedIdea);

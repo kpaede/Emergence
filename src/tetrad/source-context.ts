@@ -1,8 +1,9 @@
+import {linesWithEndings} from '../source-lines';
 /** Source offsets always refer to the untouched, quoted Markdown. */
 export interface SourceLine {from:number; to:number; text:string}
 export function sourceLines(source:string):SourceLine[]{
  let from=0;
- return source.split(/(?<=\n)/u).filter(Boolean).map(raw=>{
+ return linesWithEndings(source).filter(Boolean).map(raw=>{
   const line={from,to:from+raw.length,text:raw.replace(/\r?\n$/u,'')};from=line.to;return line;
  });
 }
