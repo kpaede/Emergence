@@ -72,7 +72,7 @@ export const common = {
   "common.not_reported": "nicht gemeldet",
   "common.emergence_context": "Emergence Kontext",
   "common.open_emergence": "Emergence öffnen",
-  "common.open_knowledge_graph_and_analysis": "Arbeitsbereich öffnen",
+  "common.open_knowledge_graph_and_analysis": "Ausgewählte Ansichten öffnen",
   "common.open_argdown_editor": "Argdown-Editor öffnen",
   "common.open_mermaid_editor": "Mermaid-Editor öffnen",
   "common.classify_current_note_locally": "Aktuelle Notiz lokal klassifizieren",

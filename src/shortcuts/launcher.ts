@@ -48,7 +48,7 @@ export function renderShortcutLaunchers(host:HTMLElement,ctx:PanelContext):void{
    void (async()=>{
     if(prompt.input!=='none'&&prompt.input!=='prompt')ctx.controller.captureActive();
     const path=ctx.controller.activePath;
-    if(runs)run=await runs.begin(action,path,prompt.input);
+    if(runs)run=await runs.begin(action,path,prompt.input,'shortcut');
     let content:string|undefined;
     if(prompt.input!=='none'){
      const research={wikipedia:wikipediaRequest(ctx.state.analysis,path),web:webSearchRequest(ctx.state.analysis,path)};

@@ -1,5 +1,8 @@
 // Canonical English messages: fieldIdeas. Preserve {{parameters}}.
 export const fieldIdeas = {
+ "shortcuts.waitForResult": "A shortcut is still awaiting a response. Wait until it has finished.",
+ "shortcuts.releaseStopped": "Release an already stopped shortcut",
+ "shortcuts.releaseStoppedHelp": "Use only after the shortcut has finished or been cancelled in Apple Shortcuts. This action does not stop it there.",
  "shortcuts.results": "Results",
  "shortcuts.status.preparing": "Preparing …",
  "shortcuts.status.running": "Started · awaiting response",

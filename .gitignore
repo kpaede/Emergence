@@ -24,6 +24,8 @@ data.json
 
 # Local vault checks, generated reports, screenshots and source exports
 /docs/*
+!/docs/AGENCY.md
+!/docs/AGENCY.de.md
 !/docs/VALIDATION.md
 !/docs/LOCALIZATION.md
 !/docs/PREFERENCES.md

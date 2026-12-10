@@ -4,7 +4,7 @@ import {defaults} from '../src/config';
 vi.mock('obsidian',async original=>{const {TestComponent,TestModal}=await import('./helpers/reader-host');return {...await original<Record<string,unknown>>(),PluginSettingTab:class {},Component:TestComponent,Modal:TestModal,FuzzySuggestModal:TestModal,SuggestModal:TestModal};});
 function fixture(){
  const settings=defaults(),draft=defaults(),refreshBacklinks=vi.fn(),saveSettings=vi.fn(async()=>{});
- const tab=Object.assign(Object.create(EmergenceSettingsTab.prototype) as Pick<EmergenceSettingsTab,'getControlValue'|'setControlValue'>,{plugin:{settings,saveSettings},app:{workspace:{getLeavesOfType:()=>[{view:{refreshBacklinks}}]}},draft,saving:false,updateSave:vi.fn(),refreshDomState:vi.fn()});
+ const tab=Object.assign(Object.create(EmergenceSettingsTab.prototype) as Pick<EmergenceSettingsTab,'getControlValue'|'setControlValue'>,{plugin:{settings,saveSettings,workspaces:{views:()=>[{refreshBacklinks}]}},app:{workspace:{getLeavesOfType:()=>[{view:{refreshBacklinks}}]}},draft,saving:false,updateSave:vi.fn(),refreshDomState:vi.fn()});
  return {tab,settings,draft,refreshBacklinks,saveSettings};
 }
 describe('companion backlink display setting',()=>{

@@ -1,234 +1,160 @@
 # Emergence
 
-[English](README.md) · **Deutsch**
+[Deutsch](README.de.md) · [English](README.md)
 
-Zusammenhänge zwischen Notizen erkunden, neue Ideen entwickeln und Diagramme in Obsidian bearbeiten. Emergence verbindet diese Aufgaben in einem Seitenpanel, während du in deiner Notiz weiterarbeitest.
-
-Das Plugin ist aus philosophischer Begriffsarbeit in einem persönlichen Forschungs-Vault entstanden. Beziehungsfelder und Darstellung sind anpassbar; andere Arbeitsweisen wurden bisher weniger umfassend erprobt.
-
-## Was du damit machen kannst
-
-| Deine Aufgabe | Dein Einstieg |
-| --- | --- |
-| Gedanken und Textauszüge zu Kapiteln sammeln | [**Begleitdokument**](#begleitdokument) folgt der Gliederung deiner Hauptdatei und bietet Hierarchical Outline, EOME oder Lineage zum Bearbeiten. |
-| Beziehungen zwischen Notizen verstehen und ordnen | [**Graph**](#notizen-erkunden-und-ordnen) zeigt die aktuelle Notiz im Zusammenhang mit deinen Breadcrumbs-Feldern und vorhandenen Links. |
-| Neue Zusammenhänge finden | [**Agentur**](#neue-zusammenhänge-entwickeln) schlägt mit einem lokalen Sprachmodell Begriffe vor. Du entscheidest, welche Beziehungen du übernimmst. |
-| Abläufe, Mindmaps oder Argumentationen darstellen | [**Mermaid** und **Argdown**](#diagramme-neben-ihrem-quelltext-bearbeiten) verbinden grafische Bearbeitung mit einem ständig sichtbaren Quelltexteditor. |
-| Vier Perspektiven gegenüberstellen | [**Tetrader**](#tetrader) bearbeitet Tetraden grafisch mit Fettüberschriften oder gleichrangigen Markdown-Überschriften. |
-| Notizen und Literatur finden | [**Suche**](#notizen-und-literatur-finden) durchsucht Notiztitel, Aliase und Tags sowie über ZotLit deine Zotero-Bibliothek. |
-
-Die sieben Tabs stehen in der Reihenfolge **Begleitdokument → Graph → Agentur → Mermaid → Argdown → Tetrader → Suche**. Jeden davon kannst du in den Einstellungen deaktivieren.
+Emergence verbindet Schreiben, das Entwickeln von Ideen und das Ordnen von Argumenten in Obsidian. Neben deinen Notizen stehen ein Wissensgraph, Begleitdokumente, Sprachmodelle und bearbeitbare Diagramme bereit. Die Oberfläche folgt deinem Obsidian-Theme.
 
 ## Einstieg
 
-### Voraussetzungen
+**Benötigt Obsidian ab 1.15.0.** Geprüft ist die Desktop-Version. Die mobile Unterstützung ist experimentell; siehe [Plattformen](#plattformen).
 
-Emergence benötigt **Obsidian ab 1.15.0**. Desktop ist geprüft; iPhone/iPad werden experimentell unterstützt. Die Codex-CLI steht nur am Desktop zur Verfügung.
+1. Lade `main.js`, `manifest.json` und `styles.css` aus dem [aktuellen Release](https://github.com/kpaede/Emergence/releases/latest).
+2. Lege sie unter `<Vault>/.obsidian/plugins/emergence/` ab.
+3. Aktiviere Emergence unter **Einstellungen → Community-Plugins**. Lade das Plugin nach einem Update neu.
+4. Öffne eine Notiz und wähle mit Cmd/Strg+P **Emergence: Ausgewählte Ansichten öffnen** oder das Netzwerk-Symbol in der Ribbon-Leiste.
 
-Welche weiteren Werkzeuge du brauchst, hängt von deiner Nutzung ab:
+Die Installation erfolgt derzeit manuell. `SHA256SUMS.txt` im Release enthält die Prüfsummen der Dateien.
 
-| Für diese Funktion | Benötigst du |
+## Arbeitsbereich einrichten
+
+Jeder Bereich hat einen eigenen nativen Obsidian-Tab mit Icon in der Seitenleiste. Du kannst ihn schließen, ins Hauptfenster oder eine andere Tab-Gruppe verschieben und mehrere Bereiche nebeneinander anzeigen. Eine zusätzliche Tab-Leiste innerhalb von Emergence gibt es nicht.
+
+| Ansicht | Wofür sie gedacht ist |
 | --- | --- |
-| Typisierte Beziehungen in Graph und Agentur | **Breadcrumbs v4** mit eingerichteten Beziehungsfeldern |
-| Zotero-Suche, Literaturangaben und Literaturaktionen | **ZotLit 2.2** mit Verbindung zu deiner Zotero-Datenbank |
-| KI in der Agentur | Ein lokales **Ollama**-Modell, ein eingerichteter **Apple-Kurzbefehl** oder am Desktop die **Codex-CLI** mit ChatGPT-Anmeldung |
+| [Begleitdokument](#begleitdokument) | Gedanken und Textauszüge entlang einer Dokumentgliederung sammeln. |
+| [Graph](#graph) | Notizen und ihre Beziehungen erkunden. |
+| [Agentur](#agentur) | Prompts an ein Sprachmodell senden oder Begriffe zum Verknüpfen vorschlagen lassen. |
+| [Mermaid](#mermaid) | Abläufe und Mindmaps als Quelltext und Diagramm bearbeiten. |
+| [Argdown](#argdown) | Argumente, Rekonstruktionen und Argumentkarten entwickeln. |
+| [Tetrader](#tetrader) | Vier Perspektiven auf einen Gegenstand im Schmetterlingsdiagramm ausarbeiten. |
+| [Suche](#suche) | Notizen und Zotero-Literatur finden. |
 
-Mermaid, Argdown und Tetrader funktionieren ohne diese optionalen Integrationen. Graph und Suche brauchen kein Sprachmodell; gewöhnliche Notizlinks und die Notizsuche funktionieren ohne ZotLit.
+Der gemeinsame Befehl öffnet zunächst **Begleitdokument, Graph und Agentur**. Unter **Einstellungen → Emergence → Gemeinsam öffnen** legst du deine Kombination fest. Bereits geöffnete Tabs werden an ihrem bisherigen Ort wiederverwendet; deaktivierte Funktionen werden übersprungen. Die übrigen Ansichten bleiben über ihre eigenen Befehle erreichbar. Das Öffnen einer Kombination schließt keine anderen Tabs.
 
-### Installation
+Beim Schließen einer Ansicht bleiben ungesendete Prompts und Diagrammentwürfe während der laufenden Plugin-Sitzung im Speicher. Beim Wiederöffnen steht auch der Rückgängig-Verlauf des Diagramms wieder bereit. Obsidian speichert die Anordnung der Tabs; ungesendete Prompts und Diagrammentwürfe werden nicht in die Layoutdatei geschrieben. Das Schließen der Agentur bricht abgeschickte Modellaufträge nicht ab.
 
-1. Lade `main.js`, `manifest.json` und `styles.css` aus dem [neuesten stabilen Release](https://github.com/kpaede/Emergence/releases/latest) herunter.
-2. Lege alle drei Dateien unter `<Vault>/.obsidian/plugins/emergence/` ab.
-3. Aktiviere Emergence unter **Einstellungen → Community-Plugins**. Falls Obsidian beim Kopieren bereits geöffnet war, lade es neu.
+## Begleitdokument
 
-Die Installation erfolgt derzeit manuell. Zum Prüfen der Dateien liegt dem Release auch `SHA256SUMS.txt` bei.
+Lass den Haupttext geöffnet und sammle Gedanken unter seinen Überschriften. Öffne **Begleitdokument**, wähle **Begleitdokument anlegen** und entscheide dich für eine Begleitdatei zum gesamten Dokument oder eine Datei je Kapitel. Speicherort und Gliederungsregeln lassen sich beim Anlegen und in den Einstellungen festlegen.
 
-### Arbeitsbereich öffnen
+Die Gliederung folgt dem aktiven Schreibdokument und der Cursorposition. Wähle eine Überschrift, um mit ihren zugeordneten Einträgen zu arbeiten. Markdown-Checkboxen im Hauptdokument erscheinen als anklickbare Positionsmarken, auch ohne vorhandene Begleitdatei. In den Einstellungen wählst du, ob erledigte Aufgaben sichtbar sind, sowie getrennte Farben für offene und erledigte Aufgaben. Die Marken lesen das Hauptdokument; sie verändern weder seine Checkbox-Darstellung noch sein Layout.
 
-Öffne eine Notiz und wähle das Netzwerk-Symbol in Obsidians Seitenleiste oder den Befehl **Emergence: Arbeitsbereich öffnen** in der Befehlspalette. Emergence öffnet sich im rechten Seitenpanel.
+**Hierarchical Outline** ist der eingebaute Eintragseditor. Er bietet Markdown, Links, Aufgabencheckboxen, Tastaturnavigation, Auswahl, Unterbaum-Verschiebungen und Rückgängig. Die optionalen Integrationen **Excerpt Outline Mindmap Editor** und **Lineage** verwenden die Originalansichten der installierten Plugins auf denselben Begleitdateien. Installiere diese Plugins separat, wenn du ihre Editoren nutzen möchtest.
 
-Unter **Einstellungen → Emergence** wählst du die Sprache und aktivierst die Bereiche, die du brauchst. Die Oberfläche unterstützt Deutsch und Englisch oder folgt Obsidians Sprache. Änderungen wirken sofort.
+Einträge können Gedanken, Textauszüge und ihre Herkunft enthalten. Beim Verschieben bleiben Untereinträge zusammen. Im Dokumentmenü liegen Speicher-, Gliederungs- und Dateiaktionen. Vor dem Speichern werden Dateikonflikte geprüft; bestehende Dateien werden nicht unbemerkt ersetzt oder neu angelegt.
 
-## Mit Emergence arbeiten
+Mehr dazu: [Hierarchie-Editor](docs/hierarchy-reader.md) · [Begleitdokumente](docs/companion-presentation.md).
 
-### Notizen erkunden und ordnen
+## Graph
 
-**Graph** stellt die aktuelle Notiz in die Mitte ihrer Beziehungen. In der Voreinstellung stehen übergeordnete Begriffe oben, untergeordnete unten, ähnliche links und Gegenpositionen rechts. Beispiele, Literatur und weitere Verweise haben eigene Bereiche.
+Der Graph stellt die aktuelle Notiz in den Zusammenhang ihrer Beziehungen. Übergeordnete Begriffe, Unterbegriffe, ähnliche Ideen und Gegenpositionen haben eigene Bereiche. Unter **Einstellungen → Emergence → Graph** ordnest du diesen Bereichen deine Breadcrumbs-Felder zu und bestimmst Beschriftung, Position, Reihenfolge und Beziehungstiefe.
 
-Ordne diesen Bereichen deine vorhandenen Breadcrumbs-Felder zu. In der Einstellungsvorschau kannst du Überschriften, Positionen, Reihenfolge und die Anzahl angezeigter Beziehungsebenen verändern. Deine eigenen Feldnamen bleiben erhalten.
+Wähle eine Notiz, um sie zu öffnen. Im Erkundungsmodus folgst du Verbindungen, während deine Schreibnotiz geöffnet bleibt. Über eine Gruppenüberschrift ergänzt du eine geprüfte Beziehung; durch Ziehen verschiebst du eine bestehende Zuordnung in ein anderes Feld. Diese Aktionen ändern die betreffenden Notiz-Properties.
 
-Ein Klick öffnet eine Notiz. Im Erkundungsmodus folgst du ihren Verbindungen, während deine Schreibnotiz geöffnet bleibt. Über die Gruppenüberschrift ergänzt du Beziehungen; durch Ziehen verschiebst du eine bestehende Zuordnung in ein anderes Feld. Dabei werden die entsprechenden Notiz-Properties geändert. Bei verfügbaren Integrationen bietet die Ansichtsauswahl außerdem Breadcrumbs’ eigene Matrix und Baumansicht, ZotLits Literaturverzeichnis und Obsidians lokalen Graphen an.
+Der grundlegende Graph funktioniert auch mit normalen Obsidian-Links. Breadcrumbs ergänzt die Beziehungssemantik. Je nach installierten Plugins kann die Ansichtsauswahl außerdem den lokalen Obsidian-Graph, Breadcrumbs-Ansichten und ZotLits Literaturverzeichnis enthalten. Automatische Begleitdokument-Zuordnungen werden in Emergence-Rückverweisen standardmäßig ausgeblendet; eigene inhaltliche Links bleiben sichtbar.
 
-Unter **Einstellungen → Emergence → Graph → Graph konfigurieren** gehören Vorschau und festes Formular zusammen. Die Grafik und die Auswahl **Bereich** steuern dasselbe Formular, auch für ausgeblendete Bereiche. Feldzuordnung, **Anordnung** und **Anzeige** sind getrennt; die Reihenfolge mit **An erster Stelle** bzw. **Nach „…“** betrifft mehrere sichtbare Bereiche an derselben Position. Änderungen werden mit **Änderungen speichern** übernommen.
+Mehr dazu: [Graph-Konfiguration und Einstellungen](docs/PREFERENCES.md).
 
-### Neue Zusammenhänge entwickeln
+## Agentur
 
-Die **Agentur** bietet **An LLM senden** und **Ideen vorschlagen** in einer gemeinsamen, themegetreuen Oberfläche. Ein Ergebnis steht über der kompakten Eingabe; mit **← / →** wechselst du zwischen Ergebnissen. Wähle rechts dein lokales Ollama-Modell, einen eingerichteten Apple-Kurzbefehl oder Codex. Emergence lädt keine Modelle herunter.
+Wähle **An LLM senden** oder **Ideen vorschlagen**. Beide verwenden den gewählten Ausführungsweg: lokales Ollama, einen Apple-Kurzbefehl oder am Desktop die Codex-CLI mit deinem ChatGPT-Konto. Die Verbindungen richtest du unter **Einstellungen → Emergence → Agentur → Modell** ein. Es gibt keinen automatischen Wechsel zu einem Cloud-Anbieter.
 
-**An LLM senden:** Gib deinen Prompt ein; Enter sendet, Umschalt+Enter fügt einen Zeilenumbruch ein. Über **+** ergänzt du markierten Text, die gesamte Notiz oder die angezeigte vorherige Antwort. Die Kontext-Labels lassen sich mit einem Klick entfernen; das kleine × erscheint bei Mauszeiger oder Fokus und bleibt auf Touch-Geräten sichtbar. Antworten unterstützen Obsidians nativen Markdown-Editor mit Live Preview, Quell- und Leseansicht, Cursor und Teilauswahl. Bearbeitungen werden getrennt von der Originalantwort gespeichert und legen keine Notiz an.
+### An LLM senden
 
-**Ideen vorschlagen:** Wähle ein gespeichertes Profil und beschreibe deine Breadcrumbs-Felder. Über **+** sind optional markierter Text, die gesamte Notiz, Websuche und Wikipedia verfügbar. Beide Notizoptionen können abgewählt bleiben; dann werden keine Notizabsätze übergeben. Neue Begriffe sind immer erlaubt. Bereits verbundene Ziele lassen sich im Ergebnis ausblenden. Die Vorschläge bleiben unzugeordnet, bis du ein Zielfeld wählst. Die Zielfelder stehen fest über der scrollbaren Begriffsliste. Bearbeite oder verwerfe Begriffe und ziehe sie auf ein Feld; alternativ wählst du erst den Griff und dann das Feld. Fehlende Notizen werden nicht automatisch angelegt; übernommene Beziehungen lassen sich rückgängig machen.
+Gib einen Prompt ein und sende ihn mit Enter; Umschalt+Enter fügt einen Zeilenumbruch ein. Über **+** ergänzt du optional den markierten Text, die gesamte Notiz oder die angezeigte vorherige Antwort. Der Prompt wird automatisch mit dem gewählten Kontext übergeben. Ein Klick auf das Kontext-Label entfernt den Anhang. Ein Kurzbefehl kann über **Nur Kurzbefehl ausführen** auch ohne Eingabe starten.
 
-**Apple-Kurzbefehle:** Unter **Einstellungen → Emergence → Agentur → Apple-Kurzbefehle** fügst du den genauen Namen eines Kurzbefehls hinzu. Eine leere Beschriftung übernimmt dessen Namen. Unter **+ → Nur Kurzbefehl ausführen** wird kein Prompt übergeben, etwa für eigene Zeicheneingaben. Für die Apple-Intelligence-Aktion **ChatGPT verwenden** liest dein Kurzbefehl: **Wörterbuch aus Kurzbefehleingabe → requests → mit jedem Objekt wiederholen → prompt → ChatGPT verwenden**. Stelle die Ausgabe dieser Aktion auf **Text**, kombiniere bei mehreren Anfragen die Wiederholungsergebnisse und gib sie mit **Stoppen und ausgeben** zurück. Die Zwischenablage ist für die Rückgabe nicht nötig; sehr große Eingaben können beim Start weiterhin die Zwischenablage benötigen. Status, Fehler und zurückgegebene Bilder erscheinen in der Agentur. Bilder speicherst du ausdrücklich über das Download-Symbol.
+Es ist jeweils eine Antwort sichtbar; **← / →** wechselt zwischen den gespeicherten Aufträgen. Antworten verwenden Obsidians nativen Markdown-Editor mit Live-Vorschau, Quell- und Leseansicht. Du kannst den Cursor setzen, Text auswählen, normal kopieren oder die Antwort lokal bearbeiten. Änderungen bleiben von der Originalantwort getrennt. Textantworten werden nicht automatisch als Notizen gespeichert; zurückgegebene Bilder haben eine ausdrückliche Download-Aktion.
 
-**Codex mit ChatGPT-Konto:** Aktiviere die CLI unter **Einstellungen → Emergence → Agentur → Modell → Modelle und Verbindungen**. Melde dich vorher mit `codex login` bei der offiziellen CLI an. Trage `codex` oder den vollständigen Programmpfad ein und prüfe die Verbindung, um verfügbare Modelle auszuwählen. **+ → Gespräch fortsetzen** führt das Gespräch bis zur angezeigten Codex-Antwort weiter; beim Zurückblättern entsteht ein eigener Zweig ohne spätere Antworten. Ohne diese Auswahl beginnt ein neues Gespräch. Ideenvorschläge bleiben isolierte Aufträge. Bildgenerierung nutzt das native Werkzeug der CLI, soweit Konto und CLI dies unterstützen. Shell-Befehle, verbundene Apps und konfigurierte MCP-Dienste sind für diese Verbindung deaktiviert.
+Mit Codex setzt **Gespräch fortsetzen** die Unterhaltung bis zur angezeigten abgeschlossenen Codex-Antwort fort. Bei einer älteren Antwort entsteht ein Zweig bis zu diesem Punkt. **Vorherige Antwort anhängen** kopiert dagegen nur deren Text in eine neue Anfrage. Die beiden Optionen sind getrennt und schließen sich gegenseitig aus.
 
-Alle Ausführungswege verwenden dieselbe manuelle Prüfung für Ideenvorschläge. Anweisungen, Profil-Prompts, Feldbeschreibungen und Modelleinstellungen bestimmst du selbst. Vorschläge können falsch sein und brauchen dein Urteil. Die ausführliche [Dokumentation zu Kurzbefehlen und Codex](README.md#agency-and-apple-shortcuts) beschreibt Übergabeformate und Grenzen.
+### Ideen vorschlagen
 
-### Diagramme neben ihrem Quelltext bearbeiten
+Wähle ein Profil und beschreibe die Beziehungsfelder, die als Denkanstöße dienen sollen. Über **+** ergänzt du Notiztext, eine Auswahl, Websuche oder Wikipedia. Notiztext ist optional; Recherchequellen lassen sich also auch ohne den Inhalt der Notiz verwenden. Profil-Prompts und Modelleinstellungen liegen in den allgemeinen Optionen.
 
-**Mermaid** und **Argdown** zeigen Diagramm und Quelltext mit Syntax-Highlighting gleichzeitig. Die Auswahl wird in beiden Richtungen hervorgehoben. Du arbeitest im Seitenpanel oder im Vollbild und kannst grafische Änderungen sowie Codeänderungen gemeinsam rückgängig machen und wiederholen.
+Vorschläge erscheinen als gemeinsame Begriffsliste. Sie werden keinem Beziehungsfeld automatisch zugeordnet. Bearbeite oder verwirf einen Begriff und ziehe ihn anschließend auf ein Feld oder verwende die Auswahlbedienung zur Zuordnung. Die Zielfelder bleiben über der scrollbaren Liste sichtbar. Neue Begriffe sind erlaubt; bereits verbundene Ziele lassen sich im Ergebnis ausblenden. Die Übernahme einer Beziehung ändert Notiz-Properties und kann rückgängig gemacht werden. Fehlende Zielnotizen werden nicht automatisch angelegt.
 
-**Mermaid** eignet sich für Flowcharts und Mindmaps. Durch Ziehen verbindest du Elemente oder ergänzt einen verbundenen Knoten; per Doppelklick bearbeitest du Beschriftungen. Kompakte Werkzeuge bieten Formen, Farben und verschachtelte Subgraphen. Darstellung und automatische Anordnung übernimmt vollständig Obsidians integriertes Pele. Weitere Pele-Diagrammtypen stehen über Beispiele und Quelltextbearbeitung zur Verfügung; die grafischen Bearbeitungswerkzeuge unterstützen derzeit Flowcharts und Mindmaps.
+Alle Ausführungswege verwenden dieselbe Prüfung und manuelle Übernahme. Anders als bei normalen Fragen werden keine vorherigen Antworten angehängt und keine Codex-Gespräche fortgesetzt.
 
-**Argdown** dient der Arbeit mit Aussagen, Argumenten und ihren Beziehungen. Durch Ziehen ergänzt du unterstützende Gründe, Angriffe oder Unterminierungen. Verschachtelte Gruppen ordnen die Karte. Um Prämissen und Schlussfolgerungen zu bearbeiten, öffnest du die Rekonstruktion eines Arguments in einer eigenen Ansicht mit dem passenden Quelltext. Ob diese Rekonstruktion auch in der Hauptkarte sichtbar ist, entscheidest du unabhängig davon. Darstellung und Anordnung verwenden Argdown und Graphviz.
+### Ausführungsweg verbinden
 
-<details>
-<summary>Vorlagen, Speichern und Markdown-Unterstützung</summary>
+| Ausführungsweg | Einrichtung | Verfügbarkeit |
+| --- | --- | --- |
+| Ollama | Ollama lokal starten, ein Modell installieren und in den Modelleinstellungen der Agentur auswählen. | Nur Loopback-Verbindungen. |
+| Apple-Kurzbefehle | Unter **Agentur → Apple-Kurzbefehle** den genauen Namen hinzufügen. Eine leere Beschriftung übernimmt diesen Namen. | macOS, iPhone und iPad. |
+| Codex-CLI | Die offizielle CLI installieren, `codex login` ausführen, sie in den Modelleinstellungen aktivieren und die Verbindung prüfen. | Nur Desktop. |
 
-Beide Editoren haben dasselbe **Neu**-Menü mit mitgelieferten Beispielen, Vorschauen, Favoriten und wiederverwendbaren Vorlagen. Ergänze eigene Vorlagen oder wähle einen Vault-Ordner mit Markdown-Notizen, die Diagramm-Codeblöcke enthalten.
+Der Apple-Kurzbefehl muss den vorbereiteten Prompt lesen und sein Ergebnis an Emergence zurückgeben. Codex unterstützt laufende Textausgabe, Gesprächsfortsetzung und Bildgenerierung, soweit Konto und CLI diese anbieten. Die genaue Einrichtung, die Aktionen des empfangenden Kurzbefehls und Rückgabeformate beschreibt [Agentur-Verbindungen](docs/AGENCY.de.md).
 
-**Speichern:** Ein neues Diagramm bleibt ein Entwurf, bis du **In Notiz einfügen** wählst. Vorhandene Diagramme öffnest du über den Stift neben dem gerenderten Codeblock oder den Editorbefehl für das Diagramm am Cursor. Änderungen werden anschließend automatisch in genau diesen Block gespeichert, auch bei mehreren Diagrammen in einer Notiz. Füge Entwürfe vor dem Entladen des Plugins ein oder speichere sie als Vorlage; nicht eingefügte Entwürfe liegen nur im Arbeitsspeicher.
+## Mermaid
 
-**Markdown:** Beschriftungsdialoge bieten Obsidians Markdown-Vorschau. Im Diagramm selbst gelten die Formatierungs- und Linkmöglichkeiten von Pele beziehungsweise Argdown; nicht jede Obsidian-Markdown-Erweiterung wird dort unterstützt. Für Syntax ohne grafisches Bedienelement bleibt der Quelltexteditor verfügbar.
+Öffne einen Mermaid-Block über seine Bearbeitungsaktion oder starte im Mermaid-Editor einen Entwurf. Quelltext und Diagramm bleiben verbunden: Bearbeite Text, wähle Knoten, stelle Verbindungen her und verwende die Werkzeugleiste oder Kontextaktionen. Für Flussdiagramme und Mindmaps gibt es gezielte Bearbeitungsfunktionen; Rückgängig, Wiederholen und Vollbild stehen bereit.
 
-</details>
+**In Notiz einfügen** setzt einen Entwurf in die offene Notiz. Änderungen an einem bestehenden Block werden nach der Konfliktprüfung dort gespeichert. Vorlagen verwaltest du im Editor; sie können aus einem konfigurierten Vault-Ordner stammen. Ein separates Mermaid-Plugin ist nicht nötig.
 
-### Tetrader
+## Argdown
 
-Der Tab **Tetrader** bearbeitet Tetraden im ursprünglichen Schmetterlingsdiagramm. Öffne eine Tetrade über den Stift am Diagrammrand oder **Tetrade am Cursor bearbeiten**. Ein Klick auf Titel, Kerntext oder Absatz startet die Bearbeitung an Ort und Stelle mit Obsidians Linkvervollständigung. Enter fügt einen Zeilenumbruch ein, Strg/Cmd+Enter oder Verlassen des Feldes übernimmt die Eingabe; Escape bricht ab. Der Titel bleibt einzeilig. Es gibt dafür keine Dialogfenster oder einzelnen Bearbeiten-Schaltflächen.
+Argdown verbindet einen Quelltexteditor mit Argumentkarte und Rekonstruktionsansicht. Öffne einen vorhandenen Block oder beginne mit einer Vorlage. Bearbeite Aussagen, Argumente, Beziehungen und die grafische Karte, während der Quelltext zugänglich bleibt. Die Rekonstruktion macht Prämissen und Schlussfolgerungen in ihrem argumentativen Zusammenhang bearbeitbar.
 
-Der Editor startet mit den vier Kerntexten „Enhances“, „Reverses into“, „Retrieves“ und „Obsolesces“ sowie jeweils „Gloss“ als ersetzbaren Anfangstexten. Alle Bereiche sind sofort unabhängig bearbeitbar. **Neue Tetrade** und **In Notiz einfügen** bleiben getrennte Aktionen. Auch vor dem Einfügen kann eine neue Tetrade begonnen werden; Rückgängig holt den vorherigen Inhalt zurück. Mit **In Notiz einfügen** setzt du es an die Cursorposition der geöffneten Markdown-Notiz; danach werden Änderungen dort automatisch gespeichert. Der Befehl **Neue Tetrade im Editor anlegen** öffnet diesen Einstieg direkt. Vor dem Einfügen zeigt die Kopfzeile die Zielnotiz und **noch nicht eingefügt**.
+Vorlagen, Auswahl, Navigation, Darstellung, Vollbild und Rückgängig gehören zum Editor. Entwürfe werden ausdrücklich eingefügt; vorhandene, angebundene Blöcke speichern in ihre ursprüngliche Notiz. Vor dem Speichern werden externe Änderungen geprüft.
 
-Ein Klick auf die Einfügelinie ergänzt einen Absatz; die gesamte Breite mit mindestens 24 Pixeln Trefferhöhe ist anklickbar. **+** am äußeren Ende ergänzt den nächsten Absatz. Leere neue Eingaben schließen ohne Fehlermeldung; geleerte Absätze werden entfernt. Ein geleerter Kerntext erhält wieder seine Grundbeschriftung, ohne einen Flügeltext zum Kern zu machen. Die oberen Bereiche wachsen nach oben, die unteren nach unten. Im Diagramm erscheinen die Einträge ohne Aufzählungszeichen. Vorhandene Absätze bleiben direkt bearbeitbar. Zwischen bestehenden Absätzen erscheint beim Überfahren ein weiteres **+**; die Griffe folgen der überfahrenen Textzeile links und rechts am Text. An ihnen lassen sich ganze Einträge auch zwischen Bereichen verschieben. Klick auf den Griff oder Strg/Cmd+Klick markiert Absätze, Umschalt+Klick einen Bereich. **Entf** oder die Löschschaltfläche entfernt die Auswahl. Wie im ursprünglichen Tetrader bleibt ein Zeilenumbruch innerhalb desselben Absatzes; eine Leerzeile beginnt eine neue Erläuterung. Oben werden ganze Absätze umgekehrt angeordnet, ihre Zeilen behalten die normale Reihenfolge. Die sichtbaren Zeilen werden automatisch umgebrochen und innerhalb jedes Quadranten schräg nach außen gestaffelt, auch wenn ein Absatz im Markdown nur eine einzige Zeile belegt. Zusätzliche Absätze erhalten einen Absatzabstand. Der Versatz und die automatischen Umbrüche ändern den gespeicherten Text nicht. Die Einfügeflächen erzeugen keinen zusätzlichen Zeilenabstand. Vorhandene Markdown-Listen und ihre Unterinhalte bleiben als Einheiten erhalten. Rückgängig, Wiederholen, Darstellung und Vollbild stehen in der Werkzeugleiste.
+Mehr dazu: [Argdown-Editor](docs/ARGDOWN_EDITOR.md) · [Unterstützte Funktionen und Grenzen](docs/ARGDOWN_GUIDE_AUDIT.md).
 
-Die Griffe sind auch während des Bearbeitens erreichbar. Ihre Trefferfläche schließt direkt an den Text an; beim Anfassen bleibt der Griff stehen. Nach **Esc** navigieren die Pfeiltasten zwischen den Texten: links/rechts zum gegenüberliegenden Eintrag, oben/unten entlang der sichtbaren Anordnung. Ganze Quadranten sind keine Fokusziele. Fokus und Auswahl werden am Text statt als rechteckige Flächen angezeigt.
+## Tetrader
 
-Beim Verschieben markiert eine einzige Linie die Einfügeposition. Beide angrenzenden Absätze und der Zwischenraum verwenden dieselbe Position. Eine laufende Texteingabe wird vor dem Verschieben übernommen; der angefasste Griff bleibt währenddessen bestehen.
+Tetrader ordnet **Verstärkt**, **Kehrt um in**, **Holt zurück** und **Verdrängt** um einen Gegenstand an. Lege eine Tetrade an, bearbeite Titel und Kernaussagen und ergänze Glossen nach außen in den vier Flügeln. Texte werden direkt im Diagramm mit Obsidians Linkvervollständigung bearbeitet. Einträge lassen sich auswählen, zwischen Flügeln verschieben und rückgängig machen.
 
-Unter **Einstellungen → Emergence → Tetrader → Schreibweise neuer Tetraden** legst du **Fett gesetzte Titel** oder Überschriften mit einem bis sechs `#` fest. Die Vorgabe gilt für neue Diagramme im Editor und beim Einfügen per Befehl. Bestehende Diagramme behalten ihre Schreibweise aus der Datei. Innerhalb eines Diagramms müssen alle vier Bereichstitel dieselbe Schreibweise und Überschriften dieselbe Ebene verwenden. Die vier Bereiche bleiben Enhances, Reverses into, Retrieves und Obsolesces; englische Aliasnamen und die deutschen Titel Verstärkt, Kehrt um in, Holt zurück und Verdrängt werden erkannt. Sichtbare Beschriftungen sind in der Darstellung konfigurierbar und gelten gemeinsam für Diagramm und Editor.
+**Neue Tetrade** beginnt einen Entwurf; **In Notiz einfügen** setzt ihn in die aktuelle Notiz. Bestehende Diagramme speichern in ihren Markdown-Callout zurück. Unter **Einstellungen → Emergence → Tetrader** wählst du Fettüberschriften oder Überschriften sowie die Darstellungsoptionen. Vorhandene Dateien behalten ihr eigenes Quellformat. Das eigenständige Tetrader-Plugin ist nicht erforderlich.
 
-Unter **Einstellungen → Emergence → Tetrader** platzierst du mit **Position der Legende** die Legende unten links oder rechts oder blendest sie aus. Standard ist wie im ursprünglichen Tetrader unten rechts. **Anzeige in der Mitte** bietet unabhängig davon nichts, Beschriftungen oder eine Legende. Das Einstellungssymbol im Editor ändert dieselben allgemeinen Vorgaben für Editor und gerenderte Notizen.
+## Suche
 
-Beispiel für fett gesetzte Bereichstitel:
+Finde Notizen über Titel, Alias und Tags. Öffne einen Treffer direkt oder erkunde ihn im Graphen. Mit **ZotLit** durchsucht die Suche auch deine verfügbaren Zotero-Bibliotheken einschließlich Gruppen. Treffer bieten je nach vorhandenen Metadaten Aktionen für Zitate, Citekeys, Literaturnotizen und Anhänge. Zur Formatierung einer Referenz muss gegebenenfalls Zoteros konfigurierte lokale API laufen.
 
-```markdown
-> [!tetrad] Internet
->
-> **Enhances**
->
-> Kommunikation mit [[Medientheorie]].
->
-> **Reverses into**
->
-> Permanente Erreichbarkeit.
->
-> **Retrieves**
->
-> Gemeinschaft über Entfernungen hinweg.
->
-> **Obsolesces**
->
-> Bestimmte ortsgebundene Kommunikationsformen.
-```
+## Einstellungen
 
-Der erste Absatz ist die Kernaussage; die folgenden Absätze erläutern sie von innen nach außen. Die ursprüngliche Anordnung bleibt erhalten. Beide Schreibweisen bleiben normales Markdown im Callout: Links und Einbettungen werden von Obsidian für seine Verknüpfungen erkannt. Einzelne Bearbeitungen werden vor der Übernahme validiert und bei einer gebundenen Tetrade gespeichert, bevor die normale Diagrammansicht wieder erscheint. Bei einem Schreibkonflikt bleibt die externe Fassung geschützt; die aktuelle Tetrade kann aus der Notiz neu geöffnet werden. Es entstehen keine Sicherungs- oder Entwurfskopien. Früher gespeicherte eigene Callout-Kennungen bleiben lesbar; die frühere Musterverwaltung wird nicht mehr angeboten.
+Die Optionen folgen denselben Bereichen wie die Oberfläche. **Gemeinsam öffnen** bestimmt die Öffnungskombination; auf den Seiten der einzelnen Bereiche aktivierst und konfigurierst du deren Funktionen. Die Agentur enthält Modellverbindungen, Profile, Beziehungsdefinitionen und Datenoptionen. Die Oberflächensprache kann Obsidian folgen oder auf Deutsch beziehungsweise Englisch festgelegt werden; Änderungen wirken sofort.
 
-Das eigenständige Tetrader-Plugin ist nicht erforderlich. Der Renderer basiert auf Tetrader 0.2.3, Commit `77a502800ccc924ece5b6c027ca1b99794205b45`; die Lizenz liegt unter `third-party/Tetrader-LICENSE.txt`. Es kommen keine Netzwerkzugriffe hinzu.
-
-Die drei Buchvorlagen liegen als normale Markdown-Beispiele unter [Crowd](examples/tetrads/Crowd.md), [Microphone](examples/tetrads/Microphone.md) und [Newspaper](examples/tetrads/Newspaper.md). Ihre Erläuterungen stehen jeweils als eine Quelltextzeile pro Absatz; Umbruch und diagonaler Verlauf entstehen ausschließlich bei der Darstellung.
-
-### Begleitdokument
-
-Der Tab **Begleitdokument** sammelt Einträge entlang der Überschriften eines Hauptdokuments. Das Hauptdokument bekommt keine Kennungen, Metadaten oder automatisch geänderten Überschriften. Öffne es in Obsidian und wähle **Begleitdokument anlegen** im neuen Tab oder über die Befehlspalette.
-
-Du kannst mehrere unabhängige Begleitdokumente zum selben Hauptdokument anlegen und über die Dateiauswahl wechseln. Bei geöffnetem Begleitdokument stehen **Weiteres Begleitdokument anlegen** und **Anderes Begleitdokument auswählen** im Dokumentmenü. Die Kopfzeile bietet dafür keine zusätzlichen Symbole. Die Dateiauswahl zeigt Begleitdokumente mit Zuordnungsmetadaten; gewöhnliche Markdown-Notizen werden nicht automatisch umgewandelt. Bei gelöschten, fehlenden oder beschädigten Dateien bietet die Ansicht Neuanlegen, Auswahl und erneutes Prüfen nach einer Wiederherstellung an. Fehlende Abschnittsdateien werden nicht automatisch durch leere Dateien ersetzt. Fehlt das Hauptdokument, bleiben Einträge lesbar und eine neue Hauptdatei kann zugeordnet werden. Nicht gespeicherte Änderungen an einer fehlenden Datei werden abgelehnt; es entstehen keine Ansichtskopien.
-
-Die **Dateiaufteilung für ein neues Begleitdokument** wählst du direkt in der Startansicht: **Alle Kapitel in einer Begleitdatei** oder **Eine Datei je Kapitel**. Diese Auswahl bleibt auch im Anlagedialog bei Verwendung der allgemeinen Ablagevorgaben frei wählbar. Bestehende Begleitdokumente zeigen ihre gespeicherte Aufteilung neben der Auswahl **Ansicht** an. Die Auswahl für neue Dokumente stellt vorhandene Dateien nicht um. Im Frontmatter speichert `emergence-storage.mode` die Variante (`document` oder `sections`); `emergence-companion-role` unterscheidet gemeinsame Datei (`document`), Kapitelübersicht (`index`) und Kapiteldatei (`section`). Kapiteldateien verweisen über `emergence-parent-companion-id` auf ihre zugehörige Übersicht. Eindeutige ältere Dateien ohne explizite Rolle bleiben lesbar; widersprüchliche Angaben stoppen den Abgleich.
-
-Unter **Einstellungen → Emergence → Begleitdokument** legst du Vorgaben fest: eine gemeinsame Begleitdatei oder eine Datei je Überschrift, jeweils neben der Originaldatei, in einem festen Vault-Ordner oder in einem benannten Unterordner bei der Originaldatei (Vorgabe: `Companions`). Beim Anlegen wählst du **Allgemeine Vorgaben verwenden** oder **Für dieses Dokument festlegen**. Die Ablage wird je Dokumentpaar gespeichert; spätere Änderungen an den Vorgaben gelten für neue Paare. Fehlende Ordner werden angelegt. Bei Abschnittsdateien enthält eine zusätzliche Markdown-Indexdatei die Gliederung, Dateiverbindungen und Zuordnungsinformationen; Einträge stehen ausschließlich in den Abschnittsdateien. Dateinamen bleiben bei Überschriftenänderungen stabil. Relative Ablagen folgen Ordnerwechseln des Hauptdokuments; ein fester Zielordner bleibt bestehen.
-
-**Gliederung konfigurieren** steht beim Anlegen und im Dokumentmenü zur Verfügung. Trage vollständige Überschriftentitel ohne `#` ein; der Abgleich beachtet Groß-/Kleinschreibung, aber nicht die Überschriftenebene. Ausgeschlossene Überschriften bleiben mit ihrer normalen Hierarchie zur Navigation sichtbar und erhalten keine neuen Begleitabschnitte oder Kapiteldateien. Vorhandene Notizen bleiben unter **Ohne Kapitel** erreichbar und werden beim Entfernen eines Ausschlusses wieder zugeordnet; bestehende Dateien bleiben erhalten.
-
-**Aufgabenmarken** verwenden Markdown-Checkboxen wie `- [ ]` und `- [x]` im Hauptdokument. Die Gliederung zeigt sie als anklickbare Linien an ihrer relativen Textposition, auch ohne Begleitdokument. Standardmäßig erscheinen offene Aufgaben; unter **Einstellungen → Emergence → Begleitdokument** kannst du erledigte Aufgaben einblenden und für beide Zustände getrennte Farben wählen. Besondere Überschriftentitel wie „Bin hier“ werden als normale Überschriften behandelt. Aufgabenmarken lesen den Text; sie verändern weder die Checkbox-Darstellung noch das Layout deines Dokuments.
-
-Unter **Einstellungen → Emergence → Begleitdokument** gibt es außerdem Vorgaben für Markennamen, ausgeschlossene Titel und eine optionale Zielzeichenzahl für neue Begleitdokumente sowie Einfügeebene und Aktualisierungsintervall der Marken. Bestehende Begleitdokumente behalten ihre eigenen Regeln und Ziele. Die beiden Titellisten stehen einmal im Frontmatter der gemeinsamen Begleitdatei beziehungsweise der Kapitelübersicht:
-
-```yaml
-emergence-outline:
-  ignore:
-    - Literatur
-  markers:
-    - Bin hier
-```
-
-Die Kapitelnavigation verwendet Obsidian-Überschriftenmetadaten und den Syntaxbaum des offenen Editors sowie die Theme-Klassen der Outline. Sie folgt der Schreibposition; das Fadenkreuz schaltet diese Funktion um. Einträge bleiben von der Kapitelgliederung getrennt. Die Auswahl **Ansicht** liegt direkt unter der Gliederung beim Bearbeitungsbereich und bietet die installierten Originalansichten von **Excerpt Outline Mindmap Editor** und **Lineage** an derselben Stelle. **Hierarchical Outline** benötigt kein zusätzliches Plugin. Die Ansicht zeigt die vollständigen Texte einer Ebene zwischen kurzen Vorschauen des übergeordneten Eintrags und seiner Untereinträge, mit Pfeiltastennavigation, Enter zum Bearbeiten, Markdown-Editor, Aufgabencheckboxen und Unterbaum-Verschiebungen. Die Anlegekürzel folgen EOME: Strg/Cmd+←/→ fügt Einträge davor oder danach hinzu, Strg/Cmd+↓ einen Untereintrag. ↑/↓ wechselt zwischen Einträgen derselben Ebene, ← zum übergeordneten Eintrag, → zu den Untereinträgen. Neue Einträge werden direkt an ihrer Einfügeposition bearbeitet. Die freie Fläche unter der Liste nimmt per Drag-and-drop Einträge samt Unterbaum als letzte Einträge auf derselben Ebene auf; eine Markierung zeigt das Ablageziel. Rückgängig stellt die vorherige Struktur wieder her. Das Eingabefeld beginnt einzeilig und wächst mit dem Text; Bestätigen und Abbrechen stehen als Symbolschalter rechts in der Zeile. Escape verwirft auch bei Fokus auf diesen Schaltern; offene Linkvorschläge werden zuerst geschlossen. **Abgehakte ausblenden** blendet erledigte Zweige aus; nötige Verbindungen zu offenen Nachkommen bleiben sichtbar. Im Editor übernimmt Enter außerhalb von Listen; Shift+Enter fügt einen Zeilenumbruch ein. Linkvorschläge kommen direkt aus Obsidian. Escape verwirft. Einträge werden als Markdown mit Einrückungen gespeichert; Kennungen stehen nur an den Kapitelüberschriften. Fehlgeschlagene Reader-Änderungen werden abgelehnt und der aktuelle Dateistand angezeigt; es entsteht kein Sicherungsdokument. Alle drei Ansichten verwenden dieselben Begleitdateien. **Hierarchical Outline** ist die Standardansicht und steht zuerst in der Auswahl. Unter **Einstellungen → Emergence → Begleitdokument → Standardansicht** lässt sich die Vorgabe ändern. Eine ausdrücklich je Begleitdokument gewählte Ansicht bleibt erhalten. Deaktivierte Plugins können ausdrücklich aktiviert werden. Die Haupt-Tabs bleiben einzeilig und horizontal scrollbar; Suche und Bearbeitungsfunktionen liegen im jeweiligen Originaleditor unterhalb der Kapitelnavigation.
-
-In **Hierarchical Outline** erscheint beim Überfahren zwischen Einträgen sowie am Listenanfang und -ende eine über die ganze Breite anklickbare Einfügelinie. Sie ergänzt einen Eintrag auf derselben Ebene. Drag-and-drop verwendet dort dieselbe Position, unabhängig davon, welcher angrenzende Eintrag zuvor überfahren wurde. Abgehakte Einträge sind zusätzlich durchgestrichen; notwendige Verbindungseinträge bleiben beim Ausblenden erledigter Einträge erhalten.
-
-Im Modus **Eine Datei je Kapitel** zeigt die Gliederung den Dateistatus direkt am Kapitel an: **Datei fehlt** oder **Datei prüfen**. Die Dateischaltfläche öffnet die jeweilige Kapiteldatei in einem Obsidian-Tab und verwendet einen bereits offenen Tab erneut. Bei fehlenden Dateien ist sie deaktiviert. Fehlende oder nicht lesbare Kapitel blockieren die übrige Gliederung und die Bearbeitung vorhandener Kapitel nicht. Auch Überschriftenänderungen werden weiter abgeglichen; nicht verfügbare Dateien werden dabei weder als leer behandelt noch automatisch neu angelegt. Wiederhergestellte Dateien werden erneut eingelesen. Für eine fehlende Datei bietet die Ansicht **Vorhandene Datei auswählen** oder **Neue leere Kapiteldatei anlegen** nach dem gespeicherten Ablagemuster.
-
-Beide Originalansichten verwenden die registrierten Komponenten der installierten Plugins, einschließlich ihrer ursprünglichen Texteditoren, Tastaturnavigation, Teilbaumoperationen und Rückgängig-Funktionen. EOMEs Checkbox-Bedienung ist bei neuen Ansichten beim Überfahren sichtbar und bleibt in dessen Einstellungen konfigurierbar. Es entstehen keine Arbeitskopie und kein zusätzlicher Workspace-Tab. Ansichtsoptionen werden lokal je Abschnitt gespeichert. Das Hauptdokument wird keinem der beiden Editoren zum Schreiben übergeben.
-
-Neue Companion-Abschnitte verwenden EOMEs Markdown-Format 2: Struktur-Tabs kennzeichnen Einträge, zwei zusätzliche Leerzeichen ihre Textfortsetzungen. Absätze, interne Listen, Zitate, Überschriften und Code gehören zum selben Eintrag, bis ein tatsächlicher Untereintrag angelegt wird. Bestehende ältere Abschnitte werden anhand ihrer bisherigen Hierarchie dargestellt und beim Speichern eines geänderten Abschnitts ins neue Format übertragen. Nicht unterstützter älterer Fließtext stoppt die Umstellung zur Prüfung. Unbearbeitete Abschnitte behalten ihren ursprünglichen Text. Die Formatregeln sind aus EOME adaptiert (MIT; `third-party/companion-outline-LICENSE.txt`).
-
-Innerhalb von Emergence übergibt der Lineage-Adapter vollständige Inhalte an dessen natives Knotenmodell und speichert dieses ohne Abschneiden von Rand-Leerzeichen. Dadurch bleiben auch führende und abschließende Leerzeilen sowie Codebeispiele mit Abschnittskommentaren erhalten. Diese Anpassung gilt für die eingebettete Ansicht; das eigenständige Lineage behält seine eigenen Formatgrenzen. Bei Schreibkonflikten wird die Änderung abgelehnt und der tatsächliche Dateistand erneut geladen. Ansichtswechsel warten auf das Abschließen einer offenen EOME-Bearbeitung.
-
-EOME und Lineage bleiben separat installierte Originalplugins. Emergence setzt keine lokal veränderte Ausgabe voraus. Das gemeinsame Begleitformat folgt EOMEs mehrzeiligem Markdown-Format; Lineage wird über sein natives Knotenmodell angebunden. Die benötigten Editorfunktionen werden beim Laden geprüft. Bei einer inkompatiblen Plugin-Version bleibt die Begleitdatei als Markdown erreichbar.
-
-Darstellungsunterschied: Lineage 0.8.5 kann eingegebene Absätze außerhalb des Bearbeitens in der geprüften Konfiguration zusammenziehen. Der gespeicherte Text bleibt erhalten. Emergence übernimmt die originale Textdarstellung; Eintragshierarchie und Markdown-Speicherung sind davon unabhängig.
-
-Die Darstellung der beiden Originalansichten folgt dem Obsidian-Theme, einschließlich Texteditoren und neuer Einträge. Gemeinsame Ausgangsschrift, kompaktere Karten und ein Startzoom von 100 Prozent werden einmalig als lokale Originaloptionen gesetzt; spätere bewusste Änderungen bleiben erhalten. Die Trennlinie zur Kapitelgliederung lässt sich ziehen oder mit den Pfeiltasten bewegen. In breiten Ansichten liegt die Gliederung daneben. [Gestaltungsregeln und Integrationsgrenze](docs/companion-presentation.md) beschreiben die Zuständigkeiten und die verbleibenden versionsgebundenen Schnittstellen.
-
-Ein aus dem Companion-YAML und Obsidian-Metadaten wiederhergestellter Rückwärtsindex findet die Begleitdateien beim Öffnen des Hauptdokuments auch nach einem Neustart. Er ist unabhängig von der Backlink-Seitenleiste und ergänzt keine Metadaten im Hauptdokument.
-
-Die Verbindung zum Hauptdokument liegt im Companion-YAML unter `emergence-main-document`. Gespeicherte Abschnittskennungen stehen ausschließlich im Begleitdokument. Einzelne Einträge erhalten keine gespeicherten Kennungen; ihre Arbeitsreferenzen gelten nur während der Sitzung. Der Abgleich reagiert auf Editor- und Dateiereignisse, bündelt Gliederungsänderungen und prüft keine Dateien im Leerlauf. Normale Fließtexteingaben lösen keinen Companion-Schreibvorgang aus. Bei mehrdeutigen Änderungen bleibt ein früherer Abschnitt mit seinen Einträgen unter **Zuordnung prüfen** erhalten. Dort kann er einem aktuellen Abschnitt zugeordnet oder **ohne Abschnitt** behalten werden. Entfernte oder doppelte Abschnittskennungen stoppen den automatischen Abgleich, bis die Zuordnung korrigiert ist.
-
-Bei gleichzeitigen Änderungen bleibt die externe Fassung geschützt. Eine veraltete Änderung wird mit Fehlermeldung abgelehnt und die gespeicherte Fassung angezeigt. Es gibt keine Ansichtsentwürfe, Exportkopien oder Verwerfen-Zeile. Mehrdatei-Operationen werden mit einem lokalen Wiederherstellungsprotokoll abgesichert. Bei einem unterbrochenen Vorgang versucht **Wiederherstellung versuchen**, bereits ausgeführte Schritte nur dann zurückzunehmen, wenn keine neuere Fremdänderung überschrieben würde. Bei einem Konflikt zeigt der Wiederherstellungsdialog den vorherigen und den geplanten Dateiinhalt. Nach deren Prüfung kann der aktuelle Stand ausdrücklich beibehalten werden; dabei werden keine Dateien überschrieben. Dieses Protokoll ist kein geräteübergreifender Schreib-Lock; gleichzeitige Cloud-Konfliktkopien benötigen weiterhin Klärung.
-
-Im **…**-Menü des Dokuments liegen **Begleitdatei öffnen** (im Abschnittsmodus die ausgewählte Abschnittsdatei) und **Verbindung ändern**. Bearbeitet wird direkt in der Begleitdokument-Ansicht. EOME und Lineage bleiben eigenständige, optionale Plugins. Die Adapter wurden mit EOME 0.2.4 und Lineage 0.8.5 geprüft; EOME ab 0.2.3 ist erforderlich. Es kommen keine Netzwerkzugriffe hinzu.
-
-### Notizen und Literatur finden
-
-**Suche** findet Notizen anhand von Titel, Alias und Tags. Mit ZotLit durchsucht sie außerdem deine verfügbaren Zotero-Bibliotheken einschließlich Gruppenbibliotheken. Die Ergebnisse sind unabhängig vom Suchbereich für Agentur.
-
-Öffne eine Notiz direkt oder erkunde sie im Graphen. Literaturtreffer verwenden ZotLits Zitationsformatierung und bieten Aktionen für den Bibliothekseintrag, die Literaturnotiz, den Zotero-Eintrag, den Anhang, die Fundstelle und den Citekey. Manche Aktionen setzen passende Metadaten voraus. Für die Formatierung bisher nicht in der aktuellen Notiz zitierter Literatur muss Zotero gegebenenfalls mit aktivierter lokaler API geöffnet sein.
-
-## Mobiler Stand
-
-Seit **0.0.12** kann Emergence auf iPhone/iPad geladen werden. Browser-Build und Einstieg ohne Node-/Electron-Module sind geprüft; echte Gerätetests für Touch-Ziehen, Bildschirmtastatur, eingebettete Fremdplugin-Ansichten und große Diagramme stehen noch aus. Android wurde nicht auf einem Gerät getestet. Auf iPhone/iPad können Apple-Kurzbefehle unabhängig von Ollama verwendet werden. Der lokale Ollama-Endpunkt bleibt auf Loopback beschränkt: `localhost` bezeichnet auf dem iPhone das iPhone selbst und nicht deinen Mac. Die Codex-CLI läuft ausschließlich am Desktop.
+Diagramm-Vorlagenordner, Begleitdokument-Vorgaben und Graph-Darstellung sind getrennte Einstellungen. Neue Vorgaben schreiben vorhandene Dokumente nicht um. Die [Einstellungsübersicht](docs/PREFERENCES.md) erklärt die Bedienelemente im Detail.
 
 ## Datenschutz und Speicherung
 
-Graph, Notizsuche und Diagrammbearbeitung arbeiten lokal. KI-Anfragen verwenden den ausdrücklich gewählten Ausführungsweg: lokales Ollama, einen Apple-Kurzbefehl oder die Codex-CLI. Prompt und ausgewählter Kontext werden dorthin übergeben. Kurzbefehle bestimmen die verwendeten externen Dienste; Codex sendet die Anfrage unter seinem ChatGPT-Konto an OpenAI. Es gibt keine Telemetrie und keinen automatischen Cloud-Fallback.
+Graph, Notizsuche und Diagrammbearbeitung arbeiten lokal. Emergence hat keine Telemetrie. Externe Anfragen entstehen über den ausdrücklich gewählten Ausführungsweg oder die gewählte Recherchequelle:
 
-Wikipedia und DuckDuckGo sind optionale externe Quellen. Wenn du sie aktivierst, wird der gewählte Suchbegriff an den jeweiligen Dienst geschickt, nicht dein Notiztext. Bei DuckDuckGo werden die Suchergebnisseiten abgefragt; verlinkte Webseiten werden nicht automatisch geöffnet. Die Literaturformatierung kann auf Zoteros konfigurierte lokale API zugreifen.
+| Verbindung | Verwendete Daten |
+| --- | --- |
+| Ollama | Vorbereiteter Prompt und gewählter Kontext an den lokalen Server. |
+| Apple-Kurzbefehl | Vorbereitete Eingabe und Rückgabe-Metadaten an deinen Kurzbefehl. Seine Aktionen bestimmen die verwendeten externen Dienste. |
+| Codex | Prompt, gewählter Kontext und gegebenenfalls fortgesetzte Unterhaltung an OpenAI unter dem CLI-Konto. |
+| Wikipedia / DuckDuckGo | Die gewählte Rechercheanfrage. Recherchekontext kann anschließend in die gewählte Modellanfrage eingehen. |
+| ZotLit / Zotero | Bibliotheks- und Zitationsdaten über die konfigurierte Integration. |
 
-Übernommene Beziehungen und eingefügte Diagramme liegen in deinen Notizen. Einstellungen, Vorlagenpräferenzen und das Änderungsjournal für Beziehungen speichert das Plugin in `data.json`. Vorlagen können außerdem als Markdown-Notizen in deinem gewählten Vault-Ordner liegen. Die Agentur speichert bis zu 20 Aufträge mit Prompts, Antworten, Bildern und Prüfentscheidungen lokal in data.json. Codex verwaltet fortsetzbare Gespräche zusätzlich in seinem eigenen lokalen Verlauf. Nicht abgeschickte Prompts und nicht eingefügte Diagrammentwürfe bleiben im Arbeitsspeicher.
+Ideenanfragen können zusätzlich Notiztitel, Feldbeschreibungen, Profilhinweise und Kandidatentitel aus dem gewählten Bereich enthalten. Prüfe deinen Kurzbefehl und die Einstellungen, bevor du private Inhalte übergibst. ChatGPTs Apple-Integration folgt ihren eigenen Konto- und Verlaufseinstellungen; Emergence garantiert keine Inkognito-Verarbeitung.
 
-## Mehr erfahren
+Einstellungen, das Änderungsjournal für Beziehungen und bis zu **20 Agentur-Aufträge** liegen lokal in der `data.json` des Plugins. Zu Aufträgen gehören abgeschickte Prompts, empfangene Texte/Bilder und Prüfentscheidungen. Neue Aufträge verdrängen die ältesten abgeschlossenen; laufende werden geschützt. Es gibt keine Löschfrist nach Tagen. Ausdrücklich gespeicherte Bilddateien und Codex’ separater Gesprächsverlauf werden dadurch nicht gelöscht.
 
-- [Einstellungen, Graph-Darstellung und Vorlagenordner](docs/PREFERENCES.md)
-- [Argdown-Editor: Bedienung und Funktionsumfang](docs/ARGDOWN_EDITOR.md)
-- [Argdown-Leitfadenabgleich und verbleibende Grenzen](docs/ARGDOWN_GUIDE_AUDIT.md)
-- [Prüfergebnisse und Kompatibilität](docs/VALIDATION.md)
+Ungesendete Prompts und noch nicht eingefügte Diagrammentwürfe bleiben während der laufenden Plugin-Sitzung im Speicher. Große Kurzbefehl-Eingaben können bei der Übergabe die Zwischenablage ersetzen; die normale Ergebnisrückgabe benötigt sie nicht. Notizen ändern sich durch die jeweiligen Bearbeitungs- oder Übernahmeaktionen.
 
-Die [Versionsgeschichte](CHANGELOG.md) beschreibt die Änderungen je Release. Integrationen mit anderen Plugins hängen von deren verfügbaren Schnittstellen ab; die Prüfdokumentation nennt getestete Versionen und bekannte Grenzen.
+## Plattformen
 
-<details>
-<summary>Aus dem Quellcode bauen</summary>
+Geprüft ist Obsidian am Desktop. Für die experimentelle mobile Unterstützung werden iPhone und iPad priorisiert; Browser-Builds und das Laden ohne verpflichtenden Node-/Electron-Zugriff sind geprüft. Gerätetests auf iPhone/iPad und Android stehen noch aus, darunter Touch-Ziehen, Bildschirmtastatur, eingebettete Fremdeditoren und große Diagramme.
 
-Verwende Node.js ab 22.12 innerhalb der unterstützten 22er- oder 24er-LTS-Reihen und npm. So baust du die veröffentlichte Version:
+Apple-Kurzbefehle stehen auf Apple-Plattformen bereit. Die Codex-CLI ist auf den Desktop beschränkt. Ollama akzeptiert Loopback-Adressen: `localhost` auf einem Telefon bezeichnet das Telefon, nicht einen Server auf deinem Mac.
+
+## Entwicklung und weitere Dokumentation
+
+Verwende npm und Node.js ab 22.12 in einer unterstützten LTS-Linie:
 
 ```sh
-git clone --branch 0.0.8 https://github.com/kpaede/Emergence.git
-cd Emergence
 npm ci
 npm run build
+npm test
+npm run lint
 ```
 
-Kopiere `main.js`, `manifest.json` und `styles.css` in den oben beschriebenen Pluginordner. Zur Entwicklung dient `npm run dev`; `npm test` und `npm run lint` prüfen Änderungen. Native Oberflächentests benötigen zusätzlich einen laufenden Obsidian-Test-Vault mit aktivierter CLI.
+`npm run dev` beobachtet Quelltextänderungen. Native Prüfungen benötigen einen laufenden Entwicklungsvault mit aktivierter Obsidian-CLI; `npm run test:workspace` prüft die nativen Ansichten. `npm run mobile:check` prüft Browser-Kompatibilität und Einstieg.
 
-</details>
+- [Agentur-Verbindungen und Rückgabeformate](docs/AGENCY.de.md)
+- [Einstellungen](docs/PREFERENCES.md)
+- [Prüfstand und Kompatibilität](docs/VALIDATION.md)
+- [Versionsverlauf](CHANGELOG.md)
 
-Lizenz: [Zero-Clause BSD](LICENSE). Lizenzen und Hinweise zu eingebundenen Komponenten stehen unter [third-party](third-party/).
+Lizenz: [Zero-Clause BSD](LICENSE). Lizenzen der verwendeten Komponenten einschließlich Lucide-Icons liegen unter [third-party](third-party/).

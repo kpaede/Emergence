@@ -1,3 +1,26 @@
+# Prüfstand: Release 0.0.13
+
+Stand: 10. Dezember 2026. Manifest, npm-Paket und Versionszuordnung: 0.0.13 / Obsidian 1.15.0.
+
+- Sieben eigene registrierte Ansichtstypen mit den gewünschten Lucide-Icons; jede Ansicht erzeugt genau ihren eigenen Bereich. Die interne Tab-Leiste entfällt. Alte `emergence-workspace`-Layouts werden auf die Graph-Ansicht umgestellt.
+- „Gemeinsam öffnen“ wählt die Kombination für den bestehenden Befehl `open-workspace` und das Ribbon-Symbol. Standard: Begleitdokument, Graph, Agentur. Bestehende Tabs behalten ihren Ort; deaktivierte Funktionen werden übersprungen. Zusätzliche Einzelbefehle öffnen Graph, Agentur und Suche; vorhandene Befehls-IDs bleiben stabil.
+- Sitzungszustand für geschlossene Ansichten: Prompt, Ergebniswahl, Diagrammentwurf und Undo/Redo bleiben im Speicher; Layoutzustände enthalten keine Prompt- oder Diagrammtexte. Bei veränderter oder fehlender Originaldatei wird der erhaltene Diagrammentwurf ungebunden wieder geöffnet. Das Schließen einer Ansicht invalidiert keine Prüfungen anderer Ansichten und bricht keine Codex-Aufträge ab.
+- Automatisiert: 1.439 Tests erfolgreich, sechs optionale Modelltests übersprungen. Build, Lint und mobiler Browser-/Einstiegstest erfolgreich. Kein physischer iPhone-/iPad-Test.
+- Native Agentur: entfernbare Kontext-Labels, kontrastreicher Senden-Pfeil und feste Ablageziele bei 100 Begriffen in 320/390/736 Pixeln erfolgreich. Native Markdown-Antworten: Cursor, Teilauswahl, erhaltene Auswahl nach Aktualisierung, lokale Bearbeitung und alle drei Modi erfolgreich.
+- Dokumentation: READMEs Deutsch/Englisch mit gleicher Struktur neu geschrieben; technische Agentur-Verträge in separaten zweisprachigen Anleitungen. Relative Links geprüft.
+- Native Prüfung: `npm run test:workspace` prüft die sieben echten Ansichten, Wiederverwendung, Settings-Auswahl und Schließen/Wiederöffnen eines ungespeicherten Diagramms. Notizinhalt, Dateien, Benutzerhistorie und Theme werden verglichen. Kein Modellaufruf.
+
+# Prüfstand: Korrektur der Tab-Sichtbarkeit nach 0.0.12
+
+- Apple-Übergabe: atomare Sperre bis zum finalen Callback, auch über Kurzbefehle/Agentur-Modi und Neustarts hinweg; Fortschritt/Teilantworten lösen sie nicht. Lokale Arbeit bleibt möglich. Explizite Freigabe für einen bereits in Apple beendeten Auftrag, ohne ihn erneut zu starten. Tests ohne echte Modellanfragen prüfen konkurrierende Starts, Rückmeldungen, Persistenzfehler und UI. Kein Nachweis, dass der frühere Apple-Ausfall durch ein Limit oder diese bisherige Lücke verursacht wurde.
+
+Stand: 9. Dezember 2026. Die Agentur-Flexregel überschrieb die Sichtbarkeit eines bereits als hidden markierten Panels. Dadurch blieb die Agentur beim Wechsel zu nachfolgenden Tabs im Layout und verdeckte deren Inhalt. Die Flexregel gilt jetzt ausschließlich für sichtbare Agentur-Panels; die gemeinsame Hidden-Regel folgt den ansichtsspezifischen Styles.
+
+- Native Wechsel von Agentur zu Mermaid, Argdown, Tetrader, Suche, Graph und Begleitdokument: genau ein sichtbares Panel im Viewport. Vorhandene Notiz, Einstellungen und Ergebnisliste unverändert.
+- Automatischer Regressionstest gegen das vollständige Produktions-Stylesheet mit wiederholten Tabwechseln; kein isolierter Nachbau der CSS-Regeln.
+- Aufbewahrung bleibt bei 20 Aufträgen ohne zusätzliche Tagesfrist. Regressionstest prüft das Verdrängen des ältesten abgeschlossenen Auftrags und den Schutz laufender Aufträge. Einstellungshinweis korrigiert.
+- Konfigurierter Apple-ChatGPT-Kurzbefehl: kurze künstliche Frage und künstliche vorherige Antwort von rund 3.000 Zeichen über CLI erfolgreich. Zusätzlich derselbe tatsächliche URL-/Callback-Weg aus der Agentur mit zwei isolierten Testaufträgen erfolgreich; keine Notizinhalte übertragen, Benutzerhistorie unverändert. Temporärer Test-Protokollhandler wird beim anschließenden Plugin-Neuladen entfernt. Der vom Benutzer beschriebene sporadische Apple-Modell-Verbindungsfehler wurde nicht reproduziert; seine Ursache ist nicht als behoben verifiziert.
+
 # Prüfstand: Release 0.0.12
 
 Stand: 9. Dezember 2026. Manifest, npm-Paket, Lockdatei und Versionszuordnung verwenden **0.0.12 / Obsidian 1.15.0**. Die automatisierte Testsuite besteht mit **1.416 erfolgreichen Tests in 143 Dateien**; sechs optionale Modelltests beziehungsweise eine Datei werden übersprungen. Produktionsbuild und Lint sind erfolgreich. Die abschließende Release-Prüfung erzeugt die einzelnen Plugin-Dateien und SHA-256-Prüfsummen; der Veröffentlichungsworkflow prüft die heruntergeladenen GitHub-Dateien vor dem Freigeben erneut.

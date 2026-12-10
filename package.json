@@ -1,6 +1,6 @@
 {
   "name": "emergence",
-  "version": "0.0.12",
+  "version": "0.0.13",
   "description": "Lokaler Multiplex-Wissensgraph und kontrollierte KI-Vorschläge für Obsidian",
   "main": "main.js",
   "type": "module",
@@ -31,7 +31,7 @@
     "test:profile-prompt": "node scripts/profile-prompt-native-check.mjs",
     "test:wikipedia-ui": "node scripts/wikipedia-native-check.mjs",
     "test:synopsis": "node scripts/synopsis-native-check.mjs",
-    "test:workspace": "node scripts/workspace-native-check.mjs",
+    "test:workspace": "node scripts/native-workspace-views-check.mjs",
     "test:native-views": "node scripts/native-views-check.mjs",
     "release:check": "node scripts/check-release.mjs",
     "test:literature-ui": "node scripts/literature-native-check.mjs",
@@ -68,7 +68,9 @@
     "test:agency-markdown-ui": "node scripts/agency-markdown-native-check.mjs",
     "test:codex-ui": "node scripts/codex-native-check.mjs",
     "test:codex-ideas-ui": "node scripts/codex-ideas-native-check.mjs",
-    "test:agency-controls-ui": "node scripts/agency-controls-native-check.mjs"
+    "test:agency-controls-ui": "node scripts/agency-controls-native-check.mjs",
+    "test:agency-tabs-ui": "node scripts/native-workspace-views-check.mjs",
+    "test:shortcuts-transport-ui": "node scripts/shortcuts-transport-native-check.mjs"
   },
   "overrides": {
     "lodash-es": "4.18.1"

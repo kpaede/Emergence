@@ -1,3 +1,4 @@
+import {restoreDiagram,type DiagramSession} from '../diagrams/session';
 import {t as tr} from '../i18n';
 import {Component, sanitizeHTMLToDom, MarkdownView, Menu, Modal, type App, type TFile} from 'obsidian';
 import {showDiagramMenu} from '../diagrams/menu';
@@ -46,6 +47,12 @@ export class ArgdownPanel extends Component {
  private connectionMenu: ArgdownConnectionMenu; private navigation: ArgdownNavigation; private focus?: string; private codeScope?: SourceSpan; private overviewSelection: string[] = []; private hovered?: string; private pendingLogical?: StatementRole; private selectionOrigin: 'code' | 'diagram' = 'diagram'; private codePosition = 0;
  private relabel:()=>void=()=>{};
  private enabled=true;
+ snapshotSession():DiagramSession{return {source:this.source,history:this.history.snapshot(),...(this.binding?{binding:{path:this.binding.file.path,index:this.binding.index}}:{}),selected:[...this.selected],focus:this.focus};}
+ async restoreSession(snapshot:DiagramSession):Promise<void>{
+  await restoreDiagram(this,snapshot);if(this.source===snapshot.source)this.history.restore(snapshot.history);
+  if(snapshot.focus&&this.engine?.parse(this.source).response.arguments?.[snapshot.focus]?.pcs.length){this.reconstruct('a:'+snapshot.focus);await this.render();}this.select(snapshot.selected??[]);
+  this.context();
+ }
  constructor(readonly app: App, host: HTMLElement, private currentFile: () => TFile | undefined, library: MermaidLibrary) {
   super(); this.root = host.createDiv({cls: 'em-mermaid em-argdown'});
   const top = this.root.createDiv({cls: 'em-mm-top'}), tools = top.createDiv({cls: 'em-mm-tools'}), create = libraryTrigger(tools);

@@ -5,9 +5,10 @@ import type {ReviewState} from '../review/manager';
 import {imageBytes,shortcutOutputs,type ShortcutOutput} from './outputs';
 
 export type ShortcutRunStatus='preparing'|'running'|'partial'|'complete'|'error'|'cancelled';
-export interface ShortcutRun {answerEdit?:string;agency?:import('../agency/state').AgencyRun;id:string;token:string;name:string;sourcePath:string;status:ShortcutRunStatus;startedAt:number;updatedAt:number;outputs:ShortcutOutput[];error?:string;progress?:string;sequence?:number;input?:ShortcutInput;callback?:{event:string;keys:string[];resultLength:number}}
+export interface ShortcutRun {transport?:'shortcut';answerEdit?:string;agency?:import('../agency/state').AgencyRun;id:string;token:string;name:string;sourcePath:string;status:ShortcutRunStatus;startedAt:number;updatedAt:number;outputs:ShortcutOutput[];error?:string;progress?:string;sequence?:number;input?:ShortcutInput;callback?:{event:string;keys:string[];resultLength:number}}
 export interface ShortcutCallbacks {success:string;error:string;cancel:string;partial:string;progress:string}
 const terminal=(run:ShortcutRun)=>['complete','error','cancelled'].includes(run.status);
+const appleShortcut=(run:ShortcutRun)=>run.transport==='shortcut'||!!run.agency&&!['local','codex-cli'].includes(run.agency.executor);
 function storedOutput(value:unknown):value is ShortcutOutput{
  if(!value||typeof value!=='object')return false;const output=value as Record<string,unknown>;
  if(output.kind==='text')return typeof output.text==='string'&&output.text.length<=8_000_000;
@@ -30,9 +31,12 @@ export class ShortcutRuns {
  }
  snapshot():ShortcutRun[]{return structuredClone(this.items);}
  private async commit():Promise<void>{this.revision++;this.changed();await this.persist();}
- async begin(action:ShortcutAction,sourcePath:string,input?:ShortcutInput):Promise<ShortcutRun>{
+ /** A shortcut stays in flight until its callback; changing tabs or executors cannot release it. */
+ pendingShortcut():ShortcutRun|undefined{return this.items.find(run=>!terminal(run)&&appleShortcut(run));}
+ async begin(action:ShortcutAction,sourcePath:string,input?:ShortcutInput,transport?:'shortcut'):Promise<ShortcutRun>{
+  if(transport)assert(!this.pendingShortcut(),t('shortcuts.waitForResult'));
   assert(this.items.filter(run=>!terminal(run)).length<20,t('shortcuts.tooManyRuns'));
-  const before=[...this.items],run:ShortcutRun={id:crypto.randomUUID(),token:crypto.randomUUID(),name:shortcutLabel(action),sourcePath,status:'preparing',startedAt:Date.now(),updatedAt:Date.now(),outputs:[],...(input?{input}:{})};
+  const before=[...this.items],run:ShortcutRun={id:crypto.randomUUID(),token:crypto.randomUUID(),name:shortcutLabel(action),sourcePath,status:'preparing',startedAt:Date.now(),updatedAt:Date.now(),outputs:[],...(transport?{transport}:{}),...(input?{input}:{})};
   this.items.unshift(run);while(this.items.length>20){let index=this.items.length-1;while(index>=0&&!terminal(this.items[index]!))index--;if(index<0)break;this.items.splice(index,1);}try{await this.commit();}catch(error){this.items.splice(0,this.items.length,...before);throw error;}return run;
  }
  /** Adopt reviews from existing commands and preserve decisions before history changes. */
@@ -53,7 +57,7 @@ export class ShortcutRuns {
  async running(run:ShortcutRun):Promise<void>{run.status='running';run.updatedAt=Date.now();await this.commit();}
  async fail(run:ShortcutRun,error:unknown,cancelled=false):Promise<void>{run.status=cancelled?'cancelled':'error';if(run.agency)delete run.agency.request;if(JSON.stringify(this.items).length>12_000_000){run.outputs=[];delete run.agency;}run.error=cancelled?undefined:errorMessage(error);run.updatedAt=Date.now();await this.commit();}
  async remove(id:string):Promise<void>{const index=this.items.findIndex(run=>run.id===id);if(index>=0){const [run]=this.items.splice(index,1);try{await this.commit();}catch(error){this.items.splice(index,0,run!);throw error;}}}
- async clearIdeas():Promise<void>{const before=[...this.items];this.items.splice(0,this.items.length,...this.items.filter(run=>run.agency?.task!=='ideas'));try{await this.commit();}catch(error){this.items.splice(0,this.items.length,...before);throw error;}}
+ async clearIdeas():Promise<void>{const before=[...this.items];this.items.splice(0,this.items.length,...this.items.filter(run=>run.agency?.task!=='ideas'||!terminal(run)&&appleShortcut(run)));try{await this.commit();}catch(error){this.items.splice(0,this.items.length,...before);throw error;}}
  /** Persist response/review edits without recursively notifying their current observers. */
  async saveEdits():Promise<void>{assert(JSON.stringify(this.items).length<=12_000_000,t('shortcuts.resultTooLarge'));this.revision++;await this.persist();}
  async saved():Promise<void>{assert(JSON.stringify(this.items).length<=12_000_000,t('shortcuts.resultTooLarge'));await this.commit();}

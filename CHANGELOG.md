@@ -1,3 +1,19 @@
+# 0.0.13 – Native Obsidian-Ansichten
+
+Die sieben Emergence-Bereiche sind eigene Obsidian-Tabs mit Lucide-Icons. Benötigt **Obsidian ab 1.15.0**; mobile Unterstützung bleibt experimentell.
+
+- **Eigene Tabs:** Begleitdokument, Graph, Agentur, Mermaid, Argdown, Tetrader und Suche lassen sich unabhängig öffnen, schließen und verschieben. Die interne Tab-Leiste entfällt. Alte Emergence-Layouts werden auf die native Graph-Ansicht umgestellt.
+- **Gemeinsam öffnen:** Unter **Einstellungen → Emergence → Gemeinsam öffnen** bestimmt die Auswahl, welche Ansichten der Befehl **Ausgewählte Ansichten öffnen** und das Ribbon-Symbol öffnen. Standard sind Begleitdokument, Graph und Agentur. Vorhandene Tabs behalten ihren Ort; deaktivierte Bereiche werden übersprungen. Einzelbefehle bleiben verfügbar.
+- **Lucide-Icons:** Begleitdokument `form`, Graph `graph-star`, Agentur `message-circle-text`, Mermaid `fish`, Argdown `messages-square`, Tetrader `chart-quadrant`, Suche `text-search`. Fehlende Icons älterer Obsidian-Versionen werden lokal mitgeliefert und übernehmen Theme-Farben und Strichstärke.
+- **Zustand beim Schließen:** Ungesendete Prompts und Diagrammentwürfe bleiben während der Plugin-Sitzung im Speicher. Wiederöffnen erhält den Diagramm-Rückgängig-Verlauf. Veränderte Originaldateien werden beim Wiederherstellen nicht überschrieben. Das Schließen einer Ansicht setzt keine Prüfung einer anderen Ansicht zurück und bricht laufende Agentur-Aufträge nicht ab.
+- **Apple-Aufträge:** Ein weiterer Kurzbefehl wird erst nach der abschließenden Rückmeldung freigegeben. Die Sperre gilt über beide Agentur-Modi, verschiedene Kurzbefehle und Neustarts hinweg. Es gibt keine automatischen Wiederholungen. Für einen bereits in Apple beendeten Kurzbefehl ohne Rückmeldung steht eine ausdrückliche Freigabe bereit. Anbieterlimits und der zuvor gemeldete Apple-Verbindungsfehler sind damit nicht als behoben nachgewiesen.
+- **Aufbewahrung:** Die Grenze bleibt bei 20 Aufträgen, ohne zusätzliche Löschfrist. Neue Aufträge verdrängen die ältesten abgeschlossenen; laufende werden geschützt. Gespeicherte Bilddateien und Codex-Verlauf bleiben getrennt.
+- **Dokumentation:** Die deutsche und englische README wurden als zusammenhängende Benutzeranleitung neu geschrieben. Separate Agentur-Anleitungen erklären Einrichtung, Kurzbefehls-Aktionen, Rückgabeformate und Codex.
+
+Geprüft: sieben native Ansichten mit Icons und korrekter Panelgröße, sofort gespeicherte Öffnungsauswahl, Schließen/Wiederöffnen eines Diagrammentwurfs samt Undo, Agentur-Bedienung bei 320/390/736 Pixeln sowie native Markdown-Bearbeitung. Isolierte Oberflächenprüfungen ließen Notizen, Benutzerhistorie und Theme unverändert. Browser-/Einstiegstest ohne verpflichtenden Node-/Electron-Zugriff erfolgreich; physische mobile Gerätetests stehen aus.
+
+Zum Installieren `main.js`, `manifest.json` und `styles.css` aus diesem Release in den Emergence-Pluginordner legen und das Plugin neu laden. `SHA256SUMS.txt` enthält die Prüfsummen.
+
 # 0.0.12
 
 Agentur mit gemeinsamer Eingabe, nativen Markdown-Antworten, Apple-Kurzbefehlen und Codex mit ChatGPT-Konto. Benötigt **Obsidian ab 1.15.0**; mobile Unterstützung ist experimentell.

@@ -1,3 +1,4 @@
+import {restoreDiagram,type DiagramSession} from '../diagrams/session';
 import {Component,Menu,Modal,Notice,type App,type TFile} from 'obsidian';
 import {t} from '../i18n';
 import {errorMessage} from '../util';
@@ -26,6 +27,12 @@ export class TetradPanel extends Component {
  private renderPending=false;
  private enabled=true;private disposed=false;private layout?:TetradLayout;private rendered?:Component;private fullscreen?:Modal;
  private dialogs=new Set<Modal>();private relabel:()=>void;private active=false;private failed=false;private inserting?:Promise<void>;private insertionWrite?:Promise<void>;private creating?:Promise<void>;private showSource=false;private selectedLaw:LawId='enhances';private creationFormat?:TetradFormat;
+ snapshotSession():DiagramSession{return {source:this.source,history:this.history.snapshot(),...(this.binding?{binding:{path:this.binding.file.path,index:this.binding.index}}:{}),showSource:this.showSource};}
+ async restoreSession(snapshot:DiagramSession):Promise<void>{
+  await restoreDiagram(this,snapshot);if(this.source===snapshot.source)this.history.restore(snapshot.history);
+  this.setSourceShown(snapshot.showSource??false);
+  this.context();
+ }
  constructor(readonly app:App,host:HTMLElement,private currentFile:()=>TFile|undefined,private store:TetradStore,private defaultFormat:()=>TetradFormat=()=>'headings-2'){
   super();this.creationFormat=defaultFormat();this.source=this.savedSource=newTetrad(this.creationFormat);this.history=new MermaidHistory(this.source);this.root=host.createDiv({cls:'em-mermaid em-tetrad'});
   const top=this.root.createDiv({cls:'em-mm-top'}),tools=top.createDiv({cls:'em-mm-tools'});

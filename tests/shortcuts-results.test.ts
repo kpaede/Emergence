@@ -9,6 +9,39 @@ const action={id:'a',name:'Eigener Shortcut',label:''};
 const png='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9ZlW8AAAAASUVORK5CYII=';
 function fixture(){const persist=vi.fn(async()=>{}),changed=vi.fn(),runs=new ShortcutRuns(undefined,persist,changed);return {runs,persist,changed};}
 describe('tracked shortcut callbacks',()=>{
+ it('reserves one Apple handoff atomically across shortcuts and keeps it through progress and restart',async()=>{
+  const f=fixture(),first=f.runs.begin(action,'','prompt','shortcut');
+  await expect(f.runs.begin({...action,id:'other',name:'Other'},'','none','shortcut')).rejects.toThrow('Rückmeldung');
+  const run=await first;await f.runs.running(run);
+  await f.runs.receive({id:run.id,token:run.token,event:'partial',result:'Anfang'});
+  const restored=new ShortcutRuns(f.runs.snapshot(),async()=>{},()=>{});
+  expect(restored.pendingShortcut()?.id).toBe(run.id);
+  await expect(restored.begin(action,'','prompt','shortcut')).rejects.toThrow('Rückmeldung');
+  await restored.receive({id:run.id,token:run.token,event:'success',result:'Fertig'});
+  expect(restored.pendingShortcut()).toBeUndefined();
+  await expect(restored.begin(action,'','prompt','shortcut')).resolves.toMatchObject({transport:'shortcut'});
+ });
+ it.each(['error','cancel'] as const)('releases the Apple handoff only after a terminal %s callback',async event=>{
+  const f=fixture(),run=await f.runs.begin(action,'','prompt','shortcut');await f.runs.running(run);
+  await f.runs.receive({id:run.id,token:run.token,event:'progress',message:'Läuft'});
+  expect(f.runs.pendingShortcut()?.id).toBe(run.id);
+  await f.runs.receive({id:run.id,token:run.token,event});
+  expect(f.runs.pendingShortcut()).toBeUndefined();expect(f.runs.items).toHaveLength(1);
+ });
+ it('recovers the handoff guard after failed persistence and recognizes older Agency jobs',async()=>{
+  const f=fixture();f.persist.mockRejectedValueOnce(Error('Disk full'));
+  await expect(f.runs.begin(action,'','prompt','shortcut')).rejects.toThrow('Disk full');
+  expect(f.runs.pendingShortcut()).toBeUndefined();
+  const old=await f.runs.begin(action,'');old.agency={task:'ask',executor:'a',prompt:'Frage',context:'prompt',runOnly:false};
+  await f.runs.running(old);expect(f.runs.pendingShortcut()?.id).toBe(old.id);
+  old.agency.task='ideas';await f.runs.clearIdeas();expect(f.runs.pendingShortcut()?.id).toBe(old.id);
+  await f.runs.fail(old,'',true);expect(f.runs.pendingShortcut()).toBeUndefined();
+ });
+ it('retains the newest twenty jobs, evicts the oldest completed job and protects pending jobs',async()=>{
+  const f=fixture(),pending=await f.runs.begin(action,'');await f.runs.running(pending);const first=await f.runs.begin(action,'');first.outputs=[{kind:'text',text:'Old answer'}];await f.runs.complete(first);
+  for(let i=0;i<19;i++){const next=await f.runs.begin(action,'');await f.runs.complete(next);}
+  expect(f.runs.items).toHaveLength(20);expect(f.runs.items.some(run=>run.id===first.id)).toBe(false);expect(f.runs.items.some(run=>run.id===pending.id)).toBe(true);
+ });
  it('registers the Obsidian callback and shows Agency only for matching jobs',async()=>{const f=fixture(),run=await f.runs.begin(action,''),show=vi.fn(async()=>{}),register=vi.fn();registerShortcutCallbacks({app:{},registerObsidianProtocolHandler:register} as unknown as Plugin,f.runs,show);expect(register.mock.calls[0]![0]).toBe('emergence-shortcut-result');const handler=register.mock.calls[0]![1] as (params:Record<string,string>)=>void;handler({id:'unknown',token:run.token,event:'success'});await Promise.resolve();expect(show).not.toHaveBeenCalled();handler({id:run.id,token:run.token,event:'success',result:'Antwort'});await vi.waitFor(()=>expect(show).toHaveBeenCalledOnce());expect(run.status).toBe('complete');});
  it('persists each launch and round trips the vault, job identifier and callback capability',async()=>{
   const f=fixture(),run=await f.runs.begin(action,'Source.md');expect(f.persist).toHaveBeenCalledOnce();expect(run.status).toBe('preparing');await f.runs.running(run);

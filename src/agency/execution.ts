@@ -50,7 +50,7 @@ export async function startAgency(ctx:PanelContext):Promise<void>{
  try{
   if(!runOnly&&draft.context!=='prompt')c.captureActive();
   const path=c.activePath;
-  run=await runs.begin(action,path,runOnly?'none':task==='ideas'?'fieldIdeas':draft.context);
+  run=await runs.begin(action,path,runOnly?'none':task==='ideas'?'fieldIdeas':draft.context,executor==='local'||codex?undefined:'shortcut');
   run.agency={task,executor,prompt:draft.text,context:draft.context,runOnly,...(previous?{previousAnswer:previous}:{})};state.selectedRun=run.id;(state.displayed??={})[task]=run.id;c.agencySelectedRun=run.id;
   const research={wikipedia:wikipediaRequest(draft,path),web:webSearchRequest(draft,path)};
   await runs.saved();if(task==='ask'&&!runOnly&&state.drafts.ask.text===draft.text)state.drafts.ask.text='';ctx.repaint();
@@ -70,7 +70,6 @@ export async function startAgency(ctx:PanelContext):Promise<void>{
   }else{
    assert(!c.abort,t('common.an_action_is_already_running'));
    externalAbort=c.abort=new AbortController();c.notify();
-   const close=()=>externalAbort?.abort();ctx.signal?.addEventListener('abort',close,{once:true});
    try{
     let payload:string|undefined;
     const callbacks=runs.callbacks(run,c.app.vault.getName());
@@ -87,12 +86,12 @@ export async function startAgency(ctx:PanelContext):Promise<void>{
     assert(!externalAbort.signal.aborted,t('labels.request_cancelled'));await runs.saved();await runs.running(run);
     const started=await launchShortcut(action,payload,externalAbort.signal,openShortcut,callbacks);
     if(!started)await runs.fail(run,'',true);
-   }finally{ctx.signal?.removeEventListener('abort',close);if(c.abort===externalAbort)c.abort=undefined;c.notify();}
+   }finally{if(c.abort===externalAbort)c.abort=undefined;c.notify();}
   }
  }catch(error){
   const cancelled=externalAbort?.signal.aborted||/cancel|abgebroch/iu.test(errorMessage(error));
   state.error=cancelled?undefined:errorMessage(error);
   if(task==='ask'&&!runOnly&&!state.drafts.ask.text)state.drafts.ask.text=draft.text;
   if(run)await runs.fail(run,error,cancelled);
- }finally{state.busy=false;ctx.repaint();}
+ }finally{state.busy=false;c.notify();ctx.repaint();}
 }

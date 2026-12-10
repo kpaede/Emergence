@@ -56,6 +56,7 @@ export interface Profile {
  templates: Record<PromptKey, string>; outputs: OutputModule[];
 }
 export interface Settings {
+ workspaceViews?:import('./ui/panel').Tab[];
  codex?:import('./codex/model').CodexSettings;
  shortcuts?:import('./shortcuts/model').ShortcutAction[];
  tetrad?:{format:import('./tetrad/preferences').TetradFormat};

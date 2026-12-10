@@ -1,3 +1,4 @@
+import {restoreDiagram,type DiagramSession} from '../diagrams/session';
 import {t as tr} from '../i18n';
 import {Component, MarkdownView, Menu, Modal, Notice, type App, type TFile} from 'obsidian';
 import {nameWithoutTooltip} from '../ui/accessibility';
@@ -37,6 +38,12 @@ export class MermaidPanel extends Component implements InteractionHost {
  private libraryMenu: MermaidLibraryMenu; private directionMenu?: Menu;
  private relabel:()=>void=()=>{};
  private enabled=true;
+ snapshotSession():DiagramSession{return {source:this.source,history:this.history.snapshot(),...(this.binding?{binding:{path:this.binding.file.path,index:this.binding.index}}:{}),selected:[...this.selected]};}
+ async restoreSession(snapshot:DiagramSession):Promise<void>{
+  await restoreDiagram(this,snapshot);if(this.source===snapshot.source)this.history.restore(snapshot.history);
+  this.select(snapshot.selected??[]);
+  await this.context();
+ }
  constructor(readonly app: App, host: HTMLElement, private currentFile: () => TFile | undefined, library: MermaidLibrary) {
   super(); this.root = host.createDiv({cls: 'em-mermaid'});
   const top = this.root.createDiv({cls: 'em-mm-top'}), tools = top.createDiv({cls: 'em-mm-tools'});

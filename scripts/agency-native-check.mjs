@@ -2,7 +2,7 @@ import {evaluate} from './obsidian-cli.mjs';
 
 /** Real Obsidian controls, isolated controller/history, no model or note writes. */
 async function check(){
- const plugin=app.plugins.plugins.emergence,v=app.workspace.getLeavesOfType('emergence-workspace')[0]?.view,main=plugin.controller;
+ const plugin=app.plugins.plugins.emergence,v=await plugin.open('analysis'),main=plugin.controller;
  if(!v||main.abort||main.applyingIdea)throw Error('Workspace unavailable or a user action is running.');
  const saved={state:v.state,tab:v.tab,style:v.contentEl.style.cssText,settings:JSON.stringify(main.settings()),history:JSON.stringify(plugin.shortcutRuns.snapshot()),theme:app.customCss.styleEl.textContent,review:JSON.stringify(main.review.snapshot()),source:main.activePath};
  const settings=JSON.parse(saved.settings),test=new main.constructor(app,()=>settings,async()=>{},[],async()=>{}),reports={};let unsubscribe;

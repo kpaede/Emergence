@@ -2,7 +2,7 @@ import {evaluate} from './obsidian-cli.mjs';
 
 /** Original Obsidian editor; all response and persistence data are isolated. */
 async function check(){
- const plugin=app.plugins.plugins.emergence,v=app.workspace.getLeavesOfType('emergence-workspace')[0].view,main=v.controller;
+ const plugin=app.plugins.plugins.emergence,v=await plugin.open('analysis'),main=v.controller;
  if(main.abort||main.applyingIdea)throw Error('A user action is running.');
  const nativeWindow=require('@electron/remote').getCurrentWindow(),wasFocused=nativeWindow.isFocused();
  require('@electron/remote').app.focus({steal:true});nativeWindow.focus();

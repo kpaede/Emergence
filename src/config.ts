@@ -1,3 +1,4 @@
+import {defaultWorkspaceTabs,validWorkspaceTabs} from './ui/workspace-model';
 import {validateShortcuts} from './shortcuts/model';
 import {validateCodex} from './codex/model';
 import {t as tr} from './i18n';
@@ -38,7 +39,7 @@ export const defaultProfile = (): Profile => ({
  }, outputs: [output('relations', 'relations')],
 });
 export const defaults = (): Settings => ({
- uiLanguage: 'auto', citekeyFormat: 'brackets', hideCompanionBacklinks:true,
+ workspaceViews:[...defaultWorkspaceTabs],uiLanguage: 'auto', citekeyFormat: 'brackets', hideCompanionBacklinks:true,
  schemaVersion: 1, endpoint: 'http://127.0.0.1:11434', model: 'qwen3.5:9b', numCtx: 8192,
  timeoutMs: 180000, think: false, releaseModel: false, maxConcurrent: 1, rules: {},
  profiles: [defaultProfile()], activeProfile: 'strict', maxGraphNodes: 1500, maxGraphEdges: 6000, conceptFolders: [], graphHeight: 560, layout: 'elk',
@@ -50,6 +51,7 @@ export function validateSettings(s: Settings): void {
  assert(s.hideCompanionBacklinks===undefined||typeof s.hideCompanionBacklinks==='boolean',tr('settings.invalidBacklinkFilter'));
  if(s.companion!==undefined)assert(validStorage(s.companion?.storage),tr('companion.invalidStorage'));
  validateOutlinePreferences(s);
+ assert(s.workspaceViews===undefined||validWorkspaceTabs(s.workspaceViews),tr('settings.invalidWorkspaceViews'));
  validateShortcuts(s.shortcuts);
  validateCodex(s.codex);
  if(s.companion?.defaultView!==undefined)assert(validCompanionView(s.companion.defaultView),tr('companion.invalidView'));

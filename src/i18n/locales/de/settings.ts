@@ -1,5 +1,16 @@
 // German translations: settings. Preserve {{parameters}}.
 export const settings = {
+ "settings.viewUnavailable": "Die Ansicht „{{view}}“ konnte nicht geladen werden.",
+ "settings.openingViews": "Gemeinsam öffnen",
+ "settings.openingViewsHelp": "Wähle die Ansichten für den Befehl „Ausgewählte Ansichten öffnen“ in der Befehlspalette (Cmd/Ctrl+P) und für das Emergence-Symbol. Jede Ansicht hat einen eigenen Obsidian-Tab. Bereits geöffnete Ansichten werden wiederverwendet; deaktivierte Funktionen werden übersprungen.",
+ "settings.noOpeningViews": "Wähle unter Einstellungen → Emergence → Gemeinsam öffnen mindestens eine aktivierte Ansicht aus.",
+ "settings.invalidWorkspaceViews": "Ungültige Auswahl der gemeinsam zu öffnenden Ansichten.",
+ "settings.featureDisabled": "Diese Emergence-Funktion ist in den Einstellungen deaktiviert.",
+ "settings.diagramRecovered": "Das ursprüngliche Diagramm wurde verändert oder ist nicht mehr verfügbar. Dein Entwurf wurde separat wieder geöffnet; die Notiz wurde nicht überschrieben.",
+ "settings.openGraph": "Graph öffnen",
+ "settings.openAgency": "Agentur öffnen",
+ "settings.openSearch": "Suche öffnen",
+
   "settings.hideCompanionBacklinks": "Automatische Begleitdokument-Verweise ausblenden",
   "settings.hideCompanionBacklinksHelp": "Blendet automatisch erzeugte Zuordnungslinks bei den Rückverweisen im Emergence-Graph aus. Eigene inhaltliche Links bleiben sichtbar.",
   "settings.invalidBacklinkFilter": "Ungültige Einstellung für Begleitdokument-Rückverweise.",
@@ -27,7 +38,7 @@ export const settings = {
   "settings.validate_import_and_load_as_draft": "Import prüfen und als Entwurf laden",
   "settings.the_import_is_valid_save_changes_applies_the_configuration": "Import ist gültig. „Änderungen speichern“ übernimmt die Konfiguration.",
   "settings.local_session_data": "Lokale Sitzungsdaten",
-  "settings.graph_and_field_ideas_remain_in_memory_the_local_undo_journal": "Graph und Ideenvorschläge bleiben im Arbeitsspeicher. Das lokale Rücknahmejournal speichert höchstens 20 Frontmatter-Zustände; keine Notizkörper.",
+  "settings.graph_and_field_ideas_remain_in_memory_the_local_undo_journal": "Die Agentur speichert bis zu 20 Aufträge mit Antworten und Bildern lokal. Neue Aufträge verdrängen die ältesten abgeschlossenen; es gibt keine Löschfrist nach Tagen. Der Codex-Verlauf wird separat verwaltet. Das Rücknahmejournal speichert bis zu 20 Frontmatter-Stände.",
   "settings.reset_session": "Sitzung zurücksetzen",
   "settings.cancels_running_requests_and_removes_field_ideas": "Bricht laufende Anfragen ab und entfernt Ideenvorschläge.",
   "settings.clear_session": "Sitzung leeren",

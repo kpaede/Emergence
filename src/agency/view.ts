@@ -60,15 +60,20 @@ export function renderAgency(ctx:PanelContext):void {
  }
  executorPicker(choices,ctx,busy);
  const blockers=ideas?c.assignmentBlockers():[];
+ const pending=shortcut?c.shortcutRuns?.pendingShortcut():undefined;
  const feedback=host.createDiv({cls:'em-agency-feedback',attr:{role:'status','aria-live':'polite'}});
  const sync=()=>{
   const missing=codex?!c.settings().codex?.enabled:shortcut&&!c.settings().shortcuts?.some(action=>action.id===state.executor),unavailable=codex?!codexAvailable():shortcut&&!appleShortcutsAvailable();
   const empty=!ideas&&!runOnly&&draft.context==='prompt'&&!draft.text.trim();
   const previousMissing=!ideas&&!runOnly&&draft.includePrevious&&!previousAnswer(c,state.selectedRun);
   const conversationMissing=!ideas&&codex&&draft.continueConversation&&!selectedConversation(c,state.selectedRun);
-  start.disabled=busy||!!ctx.state.analysis.ideaEdit||empty||missing||unavailable||blockers.length>0||!!previousMissing||!!conversationMissing;
-  const message=state.error??(unavailable?t(codex?'codex.desktopOnly':'shortcuts.appleOnly'):missing?t('agency.chooseExecutor'):previousMissing?t('agency.choosePrevious'):conversationMissing?t('codex.chooseConversation'):blockers.map(issue=>issue.message).join('\n'));
+  start.disabled=busy||!!pending||!!ctx.state.analysis.ideaEdit||empty||missing||unavailable||blockers.length>0||!!previousMissing||!!conversationMissing;
+  const message=state.error??(pending?t('shortcuts.waitForResult'):unavailable?t(codex?'codex.desktopOnly':'shortcuts.appleOnly'):missing?t('agency.chooseExecutor'):previousMissing?t('agency.choosePrevious'):conversationMissing?t('codex.chooseConversation'):blockers.map(issue=>issue.message).join('\n'));
   feedback.setText(message);feedback.hidden=!message;feedback.toggleClass('em-error',!!state.error);
+  if(pending&&!busy){
+   const release=button(feedback,t('shortcuts.releaseStopped'),()=>{void ctx.run(async()=>{if(c.shortcutRuns!.pendingShortcut()?.id===pending.id)await c.shortcutRuns!.fail(pending,'',true);});});
+   release.title=t('shortcuts.releaseStoppedHelp');release.dataset.emFocus='agency-release-shortcut';
+  }
  };sync();
  if(prompt)resize(prompt);
  if(state.executor==='local'&&Platform?.isIosApp)feedback.createDiv({text:t('shortcuts.mobileModelHelp'),cls:'em-muted'});

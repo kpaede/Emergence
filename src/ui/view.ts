@@ -5,12 +5,11 @@ import {TetradPanel} from '../tetrad/panel';
 import {defaultTetradFormat} from '../tetrad/preferences';
 import type {TetradStore} from '../tetrad/patterns';
 import {t as tr} from '../i18n';
-import {ItemView, Notice, setIcon, type WorkspaceLeaf, type Menu} from 'obsidian';
+import {ItemView, Notice, type WorkspaceLeaf, type Menu} from 'obsidian';
 import {OperationalStatusModal} from './operational-status';
 import {settleSteps} from '../cleanup';
 import type {EmergenceController} from '../controller';
 import {GraphPanel} from './graph-panel';
-import {nameWithoutTooltip} from './accessibility';
 import {initialPanelState, type PanelContext, type Tab} from './panel';
 import {renderAnalysis} from './panels/analysis';
 import {SearchPanel} from './search-panel';
@@ -20,17 +19,11 @@ import {ArgdownPanel} from '../argdown/panel';
 import {MermaidPanel} from '../mermaid/panel';
 import type {MermaidLibrary} from '../mermaid/library';
 import {featureEnabled,featureForTab} from '../features';
+import {LEGACY_VIEW_TYPE,workspaceViewType,workspaceLabel,workspaceIcon} from './workspace-model';
+import {newViewSession,type ViewSession} from './view-session';
 
-export const VIEW_TYPE = 'emergence-workspace';
-const tabs: {id: Tab; label: string; full: string; icon: string}[] = [
- {id:'companion',get label(){return tr('companion.title');},get full(){return tr('companion.description');},icon:'notebook-pen'},
- {id:'graph',get label() {return tr("common.graph");},get full() {return tr("common.context_and_native_views");},icon:'network'},
- {id:'analysis',get label() {return tr("common.field_ideas");},get full() {return tr("common.breadcrumbs_field_ideas");},icon:'text-search'},
- {id:'mermaid',get label() {return tr("mermaid.mermaid");},get full() {return tr("common.edit_mermaid_diagrams_visually_and_in_source");},icon:'workflow'},
- {id:'argdown',get label() {return tr("argdown.argdown");},get full() {return tr("common.edit_argument_maps_visually_and_in_source");},icon:'git-fork'},
- {id:'tetrad',get label(){return tr('tetrad.title');},get full(){return tr('tetrad.description');},icon:'panels-top-left'},
- {id:'search',get label() {return tr("common.search");},get full() {return tr("common.search_notes_and_zotero_2");},icon:'search'},
-];
+export const VIEW_TYPE=LEGACY_VIEW_TYPE;
+export interface ViewOptions {tab?:Tab;type?:string;session?:ViewSession;navigate?:(tab:Tab)=>Promise<EmergenceView|undefined>}
 export class EmergenceView extends ItemView {
  private tab: Tab = 'graph';
  private empty?:HTMLElement;
@@ -42,7 +35,6 @@ export class EmergenceView extends ItemView {
  companionPanel?:CompanionPanel;
  private answerEditors?:AnswerEditors;
  private panels = new Map<Tab, HTMLElement>();
- private nav = new Map<Tab, HTMLButtonElement>();
  private operationalStatus?:OperationalStatusModal;
  private panelAbort=new AbortController();
  private unsubscribe?: () => void;
@@ -50,15 +42,18 @@ export class EmergenceView extends ItemView {
  private errors = new Map<Tab, string>();
  private renderGeneration = 0;
  private fingerprint = '';
- private tabId = crypto.randomUUID();
+ private closed=false;private ready=false;private visible?:boolean;private session:ViewSession;
  private disclosures = new Map<Tab, DisclosureState>();
  private interactionHeld = false; private dragging = false; private updatePending = false; private forcePending = false; private updateFrame?: number;
- constructor(leaf: WorkspaceLeaf, readonly controller: EmergenceController, private mermaidLibrary: MermaidLibrary, private argdownLibrary: MermaidLibrary, private tetradStore:TetradStore,private companionService:CompanionService) {super(leaf);}
+ constructor(leaf: WorkspaceLeaf, readonly controller: EmergenceController, private mermaidLibrary: MermaidLibrary, private argdownLibrary: MermaidLibrary, private tetradStore:TetradStore,private companionService:CompanionService,private options:ViewOptions={}) {super(leaf);this.tab=options.tab??'graph';this.session=options.session??newViewSession();this.state=this.session.panel;}
  onNoteRename(oldPath:string,newPath:string):void{this.graphPanel?.onNoteRename(oldPath,newPath);this.fingerprint='';}
- get usesKnowledgeGraph():boolean{return this.tab==='graph'||this.tab==='analysis'||this.tab==='search';}
- getViewType(): string {return VIEW_TYPE;}
- getDisplayText(): string {return tr("common.emergence");}
- getIcon(): string {return 'network';}
+ get usesKnowledgeGraph():boolean{return this.isVisible()&&(this.tab==='graph'||this.tab==='analysis'||this.tab==='search');}
+ private isVisible():boolean{return !this.closed&&(!this.contentEl||this.contentEl.isShown());}
+ private syncVisibility():void{if(!this.ready)return;const visible=this.isVisible(),changed=visible!==this.visible;this.visible=visible;if(changed)this.companionPanel?.setVisible(visible);if(visible&&this.panels.size){this.update(true);this.graphPanel?.resize();if(changed&&this.tab==='companion')void this.companionPanel?.activate();}}
+ getViewType(): string {return this.options?.type??workspaceViewType(this.tab??'graph');}
+ getDisplayText(): string {return workspaceLabel(this.tab??'graph');}
+ getState():Record<string,unknown>{return {tab:this.tab};}
+ getIcon(): string {return workspaceIcon(this.tab??'graph');}
  onPaneMenu(menu:Menu,source:string):void{
   super.onPaneMenu(menu,source);
   menu.addItem(item=>item.setTitle(tr('common.show_operational_status')).setIcon('bug').onClick(()=>{
@@ -66,26 +61,17 @@ export class EmergenceView extends ItemView {
   }));
  }
  async onOpen(): Promise<void> {
-  const {AnswerEditors}=await import('../agency/answer-editors');
-  this.answerEditors=this.addChild(new AnswerEditors(this.app));
-  this.contentEl.empty(); this.contentEl.addClass('em-workspace');
-  const header = this.contentEl.createDiv({cls: 'em-header'});
-  const nav = header.createDiv({cls: 'em-tabs', attr: {role: 'tablist'}});nameWithoutTooltip(nav,tr('common.emergence_views'),header);
-  const body = this.contentEl.createDiv({cls: 'em-body'});
-  for (const {id, label, icon} of tabs) {
-   const button = nav.createEl('button', {text: label, attr: {role: 'tab', id: `${this.tabId}-${id}`, 'aria-controls': `${this.tabId}-panel-${id}`, type: 'button'}});
-   setIcon(button.createSpan({cls: 'em-tab-icon', attr: {'aria-hidden': 'true'}}), icon);
-   button.onclick = () => this.switchTab(id);
-   button.onkeydown = event => {
-    const visible=tabs.filter(tab=>featureEnabled(this.controller.settings(),featureForTab(tab.id))),index = visible.findIndex(t => t.id === id);
-    const next = event.key === 'ArrowRight' ? (index + 1) % visible.length : event.key === 'ArrowLeft' ? (index + visible.length - 1) % visible.length : event.key === 'Home' ? 0 : event.key === 'End' ? visible.length - 1 : -1;
-    if (next >= 0) {event.preventDefault(); const target = visible[next]!.id; this.switchTab(target); this.nav.get(target)?.focus();}
-   };
-   this.nav.set(id, button);
-   this.panels.set(id, body.createDiv({cls: `em-panel em-panel-${id}`, attr: {role: 'tabpanel', id: `${this.tabId}-panel-${id}`, 'aria-labelledby': `${this.tabId}-${id}`, tabindex: '0'}}));
-  }
-  this.empty=body.createDiv({cls:'em-message',text:tr('settings.noFeatures')});this.applyFeatures();
-  this.registerEvent(this.app.workspace.on('layout-change',()=>{if(this.tab==='graph')this.graphPanel?.update();}));
+  await this.session.closing;this.closed=false;
+  if(this.tab==='analysis'){const {AnswerEditors}=await import('../agency/answer-editors');this.answerEditors=this.addChild(new AnswerEditors(this.app));}
+  this.contentEl.empty();this.contentEl.addClass('em-workspace');this.contentEl.dataset.emView=this.tab;
+  const body=this.contentEl.createDiv({cls:'em-body'});
+  this.panels.set(this.tab,body.createDiv({cls:'em-panel em-panel-'+this.tab,attr:{role:'region','aria-label':this.getDisplayText()}}));
+  this.empty=body.createDiv({cls:'em-message',text:tr('settings.featureDisabled')});this.applyFeatures();
+  const diagram=this.mermaidPanel??this.argdownPanel??this.tetradPanel;
+  if(diagram&&this.session.diagram)await diagram.restoreSession(this.session.diagram);
+  if(this.companionPanel&&this.session.companion)this.companionPanel.restoreSession(this.session.companion);
+  this.panels.get(this.tab)!.scrollTop=this.session.scroll??0;
+  this.registerEvent(this.app.workspace.on('layout-change',()=>this.syncVisibility()));
   const doc = this.contentEl.ownerDocument, win = doc.defaultView ?? window;
   this.registerDomEvent(this.contentEl, 'pointerdown', () => {this.interactionHeld = true;}, {capture: true});
   this.registerDomEvent(this.contentEl, 'keydown', event => {
@@ -110,35 +96,32 @@ export class EmergenceView extends ItemView {
   this.registerDomEvent(this.contentEl, 'change', release, {capture: true});
   this.registerDomEvent(win, 'blur', endDrag);
   this.register(() => {if (this.updateFrame !== undefined) win.cancelAnimationFrame(this.updateFrame);});
-  this.unsubscribe = this.controller.subscribe(() => this.update()); this.switchTab('graph');
+  this.unsubscribe = this.controller.subscribe(() => this.update());this.ready=true;this.switchTab(this.tab);
  }
- switchTab(tab: Tab): void {
-  const visible=tabs.filter(tab=>featureEnabled(this.controller.settings(),featureForTab(tab.id)));if(!visible.length)return;
-  if (!this.panels.has(tab)||!featureEnabled(this.controller.settings(),featureForTab(tab))) tab = visible[0]!.id;
-  if(this.tab==='analysis'&&tab!=='analysis')this.answerEditors?.park();
-  const previous = this.panels.get(this.tab); if (previous) this.disclosures.get(this.tab)?.capture(previous);
-  this.tab = tab;if(this.usesKnowledgeGraph)this.controller.knowledgeViewOpened?.(); this.companionPanel?.setVisible(tab==='companion'); this.fingerprint = '';
-  for (const [id, panel] of this.panels) panel.hidden = id !== tab;
-  for (const [id, button] of this.nav) {button.setAttribute('aria-selected', String(id === tab)); button.tabIndex = id === tab ? 0 : -1;}
-  const active=this.nav.get(tab),navigation=active?.parentElement;if(active&&navigation){if(active.offsetLeft<navigation.scrollLeft)navigation.scrollLeft=active.offsetLeft;else if(active.offsetLeft+active.offsetWidth>navigation.scrollLeft+navigation.clientWidth)navigation.scrollLeft=active.offsetLeft+active.offsetWidth-navigation.clientWidth;}this.update(); if (tab === 'graph') this.graphPanel?.resize(); if (tab === 'mermaid') void this.mermaidPanel?.activate(); if (tab === 'argdown') void this.argdownPanel?.activate(); if(tab==='tetrad')void this.tetradPanel?.activate();if(tab==='companion')void this.companionPanel?.activate();
+ /** Cross-feature navigation opens the corresponding native Obsidian leaf. */
+ switchTab(tab:Tab):void{
+  if(tab!==this.tab){void this.controller.run(()=>this.options.navigate?.(tab));return;}
+  if(this.usesKnowledgeGraph)this.controller.knowledgeViewOpened?.();this.fingerprint='';this.update();
+  if(tab==='graph')this.graphPanel?.resize();
+  if(tab==='mermaid')void this.mermaidPanel?.activate();if(tab==='argdown')void this.argdownPanel?.activate();if(tab==='tetrad')void this.tetradPanel?.activate();
+  if(tab==='companion')this.syncVisibility();
  }
  applyFeatures():void{
   if(!this.empty)return;const settings=this.controller.settings();
-  if(featureEnabled(settings,'graph')&&!this.graphPanel){this.graphPanel=new GraphPanel(this.controller,this.panels.get('graph')!,this.leaf);this.graphPanel.mount();}
-  if(featureEnabled(settings,'search')&&!this.searchPanel){this.searchPanel=new SearchPanel(this.controller,this.panels.get('search')!,()=>this.state.search,path=>{if(featureEnabled(this.controller.settings(),'graph')){this.switchTab('graph');this.graphPanel?.exploreNote(path);}});this.searchPanel.mount();}
-  if(featureEnabled(settings,'mermaid')&&!this.mermaidPanel)this.mermaidPanel=this.addChild(new MermaidPanel(this.app,this.panels.get('mermaid')!,()=>this.app.vault.getFileByPath(this.controller.activePath)??undefined,this.mermaidLibrary));
-  if(featureEnabled(settings,'argdown')&&!this.argdownPanel)this.argdownPanel=this.addChild(new ArgdownPanel(this.app,this.panels.get('argdown')!,()=>this.app.vault.getFileByPath(this.controller.activePath)??undefined,this.argdownLibrary));
-  if(featureEnabled(settings,'tetrad')&&!this.tetradPanel)this.tetradPanel=this.addChild(new TetradPanel(this.app,this.panels.get('tetrad')!,()=>this.app.vault.getFileByPath(this.controller.activePath)??undefined,this.tetradStore,()=>defaultTetradFormat(this.controller.settings())));
-  if(featureEnabled(settings,'companion')&&!this.companionPanel)this.companionPanel=this.addChild(new CompanionPanel(this.app,this.panels.get('companion')!,this.companionService,()=>this.controller.activePath,this.leaf));
+  if(this.tab==='graph'&&featureEnabled(settings,'graph')&&!this.graphPanel){this.graphPanel=new GraphPanel(this.controller,this.panels.get('graph')!,this.leaf);this.graphPanel.mount();}
+  if(this.tab==='search'&&featureEnabled(settings,'search')&&!this.searchPanel){this.searchPanel=new SearchPanel(this.controller,this.panels.get('search')!,()=>this.state.search,path=>{if(featureEnabled(this.controller.settings(),'graph'))void this.controller.run(async()=>{const view=await this.options.navigate?.('graph');view?.graphPanel?.exploreNote(path);});});this.searchPanel.mount();}
+  if(this.tab==='mermaid'&&featureEnabled(settings,'mermaid')&&!this.mermaidPanel)this.mermaidPanel=this.addChild(new MermaidPanel(this.app,this.panels.get('mermaid')!,()=>this.app.vault.getFileByPath(this.controller.activePath)??undefined,this.mermaidLibrary));
+  if(this.tab==='argdown'&&featureEnabled(settings,'argdown')&&!this.argdownPanel)this.argdownPanel=this.addChild(new ArgdownPanel(this.app,this.panels.get('argdown')!,()=>this.app.vault.getFileByPath(this.controller.activePath)??undefined,this.argdownLibrary));
+  if(this.tab==='tetrad'&&featureEnabled(settings,'tetrad')&&!this.tetradPanel)this.tetradPanel=this.addChild(new TetradPanel(this.app,this.panels.get('tetrad')!,()=>this.app.vault.getFileByPath(this.controller.activePath)??undefined,this.tetradStore,()=>defaultTetradFormat(this.controller.settings())));
+  if(this.tab==='companion'&&featureEnabled(settings,'companion')&&!this.companionPanel)this.companionPanel=this.addChild(new CompanionPanel(this.app,this.panels.get('companion')!,this.companionService,()=>this.controller.activePath,this.leaf));
   this.companionPanel?.setEnabled(featureEnabled(settings,'companion'));
   this.tetradPanel?.setEnabled(featureEnabled(settings,'tetrad'));
   this.graphPanel?.setEnabled(featureEnabled(settings,'graph'));this.searchPanel?.setEnabled(featureEnabled(settings,'search'));this.mermaidPanel?.setEnabled(featureEnabled(settings,'mermaid'));this.argdownPanel?.setEnabled(featureEnabled(settings,'argdown'));
-  for(const {id}of tabs)this.nav.get(id)!.hidden=!featureEnabled(settings,featureForTab(id));
-  const visible=tabs.filter(tab=>featureEnabled(settings,featureForTab(tab.id)));this.empty.hidden=visible.length>0;
-  const navigation=this.contentEl.querySelector<HTMLElement>('.em-tabs');if(navigation){navigation.hidden=!visible.length;navigation.style.setProperty('--em-tab-compact-count',String(Math.min(3,visible.length)||1));navigation.style.setProperty('--em-tab-small-count',String(Math.min(2,visible.length)||1));navigation.style.removeProperty('grid-template-columns');}
-  if(visible.length)this.switchTab(this.tab);else{for(const panel of this.panels.values())panel.hidden=true;for(const button of this.nav.values()){button.tabIndex=-1;button.setAttribute('aria-selected','false');}}
+  const enabled=featureEnabled(settings,featureForTab(this.tab));this.empty.hidden=enabled;
+  this.panels.get(this.tab)!.hidden=!enabled;if(enabled&&this.ready)this.switchTab(this.tab);
  }
  private update(force = false): void {
+  if(this.ready===false||!this.isVisible())return;
   // Never replace a pressed control between pointer/key down and its click.
   if (this.interactionHeld||this.companionPanel?.draggingEntries) {this.updatePending = true; this.forcePending ||= force; return;}
   const c = this.controller, g = c.graph.snapshot;
@@ -154,7 +137,7 @@ export class EmergenceView extends ItemView {
   const scroll = panel.scrollTop;this.answerEditors?.park(); panel.empty(); const generation = ++this.renderGeneration, tab = this.tab;
   const context: PanelContext = {host: panel, controller: c, state: this.state, navigate: next => this.switchTab(next), repaint: () => this.update(true),
    signal:this.panelAbort.signal,answers:this.answerEditors,
-   isCurrent: () => this.tab === tab && this.renderGeneration === generation,
+   isCurrent: () => !this.closed&&this.tab === tab && this.renderGeneration === generation,
    run: async action => {try {this.errors.delete(tab); await action();} catch (error) {this.errors.set(tab, errorMessage(error));} if (this.tab === tab) this.update(true);},
   };
   const error = this.errors.get(tab); if (error) panel.createDiv({text: error, cls: 'em-message em-error', attr: {role: 'alert'}});
@@ -173,24 +156,29 @@ export class EmergenceView extends ItemView {
   };
   restore();
  }
- onResize(): void {this.graphPanel?.resize();}
+ onResize(): void {this.syncVisibility();}
  refreshTheme(): void {this.graphPanel?.refreshTheme();}
  refreshBacklinks():void{this.graphPanel?.refreshBacklinks();}
  refreshLanguage():void{
-  this.empty?.setText(tr('settings.noFeatures'));
-  const navigation=this.contentEl.querySelector<HTMLElement>('[role=tablist]');if(navigation)nameWithoutTooltip(navigation,tr('common.emergence_views'));
-  for(const {id,label}of tabs){const button=this.nav.get(id);if(button){button.firstChild!.textContent=label;button.removeAttribute('aria-label');button.removeAttribute('title');}}
+  this.empty?.setText(tr('settings.featureDisabled'));
+  this.panels.get(this.tab)?.setAttribute('aria-label',this.getDisplayText());
+  void this.controller.run(()=>this.leaf.setViewState({type:this.getViewType(),state:this.getState()}));
   this.graphPanel?.refreshLanguage();this.searchPanel?.refreshLanguage();this.mermaidPanel?.refreshLanguage();this.argdownPanel?.refreshLanguage();this.tetradPanel?.refreshLanguage();this.companionPanel?.refreshLanguage();this.fingerprint='';this.update(true);
  }
  async onClose():Promise<void>{
+  this.closed=true;if(this.session){this.session.panel=this.state;this.session.scroll=this.panels.get(this.tab)?.scrollTop;}
+  const closing=this.closePanels();if(this.session)this.session.closing=closing;await closing;
+ }
+ private async closePanels():Promise<void>{
   const errors=await settleSteps([
    ()=>this.unsubscribe?.(),
    ()=>this.operationalStatus?.close(),
    ()=>this.answerEditors?.shutdown(),
    ()=>this.panelAbort?.abort(),
    ()=>{if(this.updateFrame!==undefined)this.contentEl.ownerDocument.defaultView?.cancelAnimationFrame(this.updateFrame);this.updateFrame=undefined;this.updatePending=false;this.forcePending=false;},
-   ()=>this.mermaidPanel?.run(()=>this.mermaidPanel?.flush()),()=>this.argdownPanel?.run(()=>this.argdownPanel?.flush()),()=>this.tetradPanel?.flush(),
-   ()=>this.companionPanel?.shutdown(),()=>this.searchPanel?.destroy(),()=>this.graphPanel?.destroy(),()=>this.controller.writer.invalidate(),()=>this.contentEl.empty(),
+   ()=>this.mermaidPanel?.flush(),()=>this.argdownPanel?.flush(),()=>this.tetradPanel?.flush(),
+   ()=>{if(this.session){const diagram=this.mermaidPanel??this.argdownPanel??this.tetradPanel;if(diagram)this.session.diagram=diagram.snapshotSession();if(this.companionPanel)this.session.companion=this.companionPanel.snapshotSession();}},
+   ()=>this.companionPanel?.shutdown(),()=>this.searchPanel?.destroy(),()=>this.graphPanel?.destroy(),()=>this.contentEl.empty(),
   ]);
   if(errors.length)new Notice(tr('common.workspace_close_failed',{details:errors.map(errorMessage).join(' · ')}),12000);
  }

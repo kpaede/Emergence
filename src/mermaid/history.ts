@@ -1,6 +1,9 @@
+export interface HistorySnapshot {entries:string[];index:number}
 export class MermaidHistory {
  private entries: string[]; private index = 0; private typedAt = 0;
  constructor(source: string) {this.entries = [source];}
+ snapshot():HistorySnapshot{return {entries:[...this.entries],index:this.index};}
+ restore(snapshot:HistorySnapshot):void{this.entries=[...snapshot.entries];this.index=snapshot.index;this.typedAt=0;}
  get canUndo(): boolean {return this.index > 0;}
  get canRedo(): boolean {return this.index < this.entries.length - 1;}
  push(source: string, typing = false, now = Date.now()): void {

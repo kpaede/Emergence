@@ -1,5 +1,8 @@
 // German translations: fieldIdeas. Preserve {{parameters}}.
 export const fieldIdeas = {
+ "shortcuts.waitForResult": "Ein Kurzbefehl wartet noch auf Rückmeldung. Warte, bis er beendet ist.",
+ "shortcuts.releaseStopped": "Bereits beendeten Kurzbefehl freigeben",
+ "shortcuts.releaseStoppedHelp": "Nur verwenden, wenn der Kurzbefehl in Apple bereits beendet oder abgebrochen ist. Diese Aktion stoppt ihn dort nicht.",
  "shortcuts.results": "Ergebnisse",
  "shortcuts.status.preparing": "Wird vorbereitet …",
  "shortcuts.status.running": "Gestartet · Antwort ausstehend",

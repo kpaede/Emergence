@@ -10,7 +10,7 @@
 .em-tabs > button:hover, .em-settings-nav > button:hover { background: var(--background-modifier-hover); color: var(--text-normal); }
 .em-body { flex: 1 1 auto; min-height: 0; min-width: 0; overflow: hidden; }
 .em-panel { height: 100%; min-height: 0; padding: var(--size-4-4); overflow: auto; }
-.em-panel[hidden], .em-details[hidden], .em-graph-results[hidden] { display: none; }
+.em-details[hidden], .em-graph-results[hidden] { display: none; }
 .em-panel-graph { display: flex; flex-direction: column; gap: var(--size-4-2); padding: var(--size-4-3); }
 .em-section-heading { margin: 0 0 var(--size-4-4); }
 .em-section-heading h3 { margin: 0 0 var(--size-4-1); font-size: var(--font-ui-medium); }
@@ -1409,7 +1409,7 @@ body.is-mobile .em-shortcut-settings button { min-block-size: 44px; }
 body.is-mobile .em-shortcut-context-option { min-block-size: 44px; }
 
 /* Agency owns layout only. Every color, font and control follows the active theme. */
-.em-panel.em-agency { display:flex; flex-direction:column; gap:var(--size-4-2); overflow:hidden; padding:var(--size-4-3); }
+.em-panel.em-agency:not([hidden]) { display:flex; flex-direction:column; gap:var(--size-4-2); overflow:hidden; padding:var(--size-4-3); }
 .em-agency-modes { display:flex; justify-content:flex-end; flex:none; gap:var(--size-4-1); }
 .em-agency-modes > button { flex:0 1 auto; font-size:var(--font-ui-small); inline-size:auto; min-inline-size:0; white-space:normal; height:auto; border-radius:0; border-block-end:2px solid transparent; padding:var(--size-2-1) var(--size-4-2); }
 .em-agency-modes > button[aria-pressed="true"] { border-block-end-color:var(--interactive-accent); color:var(--text-normal); }
@@ -1463,3 +1463,6 @@ body.is-mobile .em-shortcut-context-option { min-block-size: 44px; }
 .em-agency-markdown .cm-scroller { overflow:visible; }
 .em-agency-markdown .cm-sizer { min-height:0; padding-bottom:var(--size-4-3); }
 .em-agency-markdown > textarea { inline-size:100%; min-block-size:var(--input-height); }
+
+/* Inactive panels stay hidden after every view-specific display rule. */
+.em-workspace .em-panel[hidden] { display:none; }

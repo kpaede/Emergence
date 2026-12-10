@@ -19,7 +19,7 @@ import type {Message} from '../llm/provider';
 /** One process per submitted job; account authentication stays inside Codex. */
 export async function executeCodex(ctx:PanelContext,run:ShortcutRun,draft:AgencyDraft,previous?:PreviousAnswer,conversation?:CodexConversation):Promise<void>{
  const c=ctx.controller,runs=c.shortcutRuns!,settings=c.settings().codex;assert(settings?.enabled,t('codex.disabled'));assert(!c.abort,t('common.an_action_is_already_running'));
- const abort=c.abort=new AbortController(),close=()=>abort.abort();ctx.signal?.addEventListener('abort',close,{once:true});
+ const abort=c.abort=new AbortController();
  c.notify();
  let connection:Awaited<ReturnType<typeof connectCodex>>|undefined,refresh:number|undefined;
  const notify=()=>{refresh??=window.setTimeout(()=>{refresh=undefined;c.notify();},100);};
@@ -49,5 +49,5 @@ export async function executeCodex(ctx:PanelContext,run:ShortcutRun,draft:Agency
   assert(!abort.signal.aborted,t('labels.request_cancelled'));assert(run.outputs.length,t('codex.empty'));delete run.progress;
   await receiveAgencyResult(c,run);if(run.status==='error')await runs.saved();else await runs.complete(run);
  }catch(error){await runs.fail(run,error,abort.signal.aborted);}
- finally{if(refresh)window.clearTimeout(refresh);connection?.close();ctx.signal?.removeEventListener('abort',close);if(c.abort===abort)c.abort=undefined;c.notify();}
+ finally{if(refresh)window.clearTimeout(refresh);connection?.close();if(c.abort===abort)c.abort=undefined;c.notify();}
 }

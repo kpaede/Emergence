@@ -47,6 +47,25 @@ const executor=(host:HTMLElement,value:string)=>{host.querySelector<HTMLButtonEl
 const choose=(host:HTMLElement,title:string)=>{host.querySelector<HTMLButtonElement>('[data-em-focus="agency-context-menu"]')!.click();const item=menu.items.find(item=>item.title===title);expect(item,title).toBeDefined();expect(item!.disabled,title).toBe(false);item!.click?.();};
 
 describe('one native Agency composer',()=>{
+ it('blocks another Apple handoff until callback, preserves the new prompt and allows local work',async()=>{
+  const {host,ctx,c,runs}=fixture(),state=agencyState(ctx.state);state.executor='one';state.drafts.ask.text='Erste Frage';
+  await startAgency(ctx);expect(launchShortcut).toHaveBeenCalledOnce();const first=runs.items[0]!;
+  expect(first).toMatchObject({transport:'shortcut',status:'running'});
+  state.drafts.ask.text='Zweite Frage';ctx.repaint();
+  expect(host.querySelector<HTMLButtonElement>('[data-em-focus="agency-start"]')!.disabled).toBe(true);
+  await startAgency(ctx);expect(launchShortcut).toHaveBeenCalledOnce();expect(runs.items).toHaveLength(1);expect(state.drafts.ask.text).toBe('Zweite Frage');
+  state.error=undefined;state.executor='local';ctx.repaint();
+  expect(host.querySelector<HTMLButtonElement>('[data-em-focus="agency-start"]')!.disabled).toBe(false);
+  await startAgency(ctx);expect(c.ask).toHaveBeenCalledOnce();expect(runs.pendingShortcut()?.id).toBe(first.id);
+  await runs.receive({id:first.id,token:first.token,event:'success',result:'Antwort'});
+  state.executor='one';state.drafts.ask.text='Dritte Frage';await startAgency(ctx);expect(launchShortcut).toHaveBeenCalledTimes(2);
+ });
+ it('lets the user release a shortcut already stopped in Apple while retaining its history',async()=>{
+  const {host,ctx,runs}=fixture(),state=agencyState(ctx.state);state.executor='one';state.drafts.ask.text='Frage';await startAgency(ctx);
+  const run=runs.items[0]!;const release=host.querySelector<HTMLButtonElement>('[data-em-focus="agency-release-shortcut"]')!;
+  expect(release.title).toContain('stoppt ihn dort nicht');release.click();
+  await vi.waitFor(()=>expect(run.status).toBe('cancelled'));expect(runs.items).toHaveLength(1);expect(launchShortcut).toHaveBeenCalledOnce();
+ });
  it('keeps the free prompt and context when switching to the compact Ideas mode',()=>{
   const {host,ctx}=fixture();renderAgency(ctx);prompt(host,'Freie Frage');choose(host,t('shortcuts.choice.selection'));agencyState(ctx.state).drafts.ask.wikipedia=true;
   pick(host,'task','ideas');expect(host.querySelector('[data-em-focus="agency-prompt"]')).toBeNull();expect(host.querySelector('[data-em-focus="agency-profile"]')).not.toBeNull();

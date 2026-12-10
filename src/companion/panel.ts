@@ -42,6 +42,8 @@ export class CompanionPanel extends Component {
  private openingSources=new Map<string,{leaf:WorkspaceLeaf;ready:Promise<void>}>();
  private outlineSizes:OutlineSizeDisplay;
  private outlineDocument?:CompanionDocument;private filePreparation?:CompanionFilePreparation;
+ snapshotSession(){return {path:this.path,sourcePath:this.sourcePath,creationMode:this.creationMode,mode:this.mode,followCursor:this.followCursor,selected:this.selected,pinned:this.pinned};}
+ restoreSession(snapshot:ReturnType<CompanionPanel['snapshotSession']>):void{Object.assign(this,snapshot);}
  constructor(readonly app:App,host:HTMLElement,readonly service:CompanionService,private currentFile:()=>string,private ownerLeaf:WorkspaceLeaf){
   super();this.filePreparation=companionFilePreparation(app);this.root=host.createDiv({cls:'em-companion'});const header=this.root.createDiv({cls:'em-companion-header'}),tools=header.createDiv({cls:'em-companion-tools'});
   const pin=iconButton(tools,'pin',t('companion.pin'),()=>{this.pinned=!this.pinned;this.context();});pin.setAttribute('aria-pressed','false');

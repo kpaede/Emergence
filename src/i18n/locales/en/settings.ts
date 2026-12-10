@@ -1,5 +1,16 @@
 // Canonical English messages: settings. Preserve {{parameters}}.
 export const settings = {
+ "settings.viewUnavailable": "The “{{view}}” view could not be loaded.",
+ "settings.openingViews": "Open together",
+ "settings.openingViewsHelp": "Choose the views opened by “Open selected views” in the command palette (Cmd/Ctrl+P) and the Emergence ribbon icon. Each view has its own Obsidian tab. Existing views are reused; disabled features are skipped.",
+ "settings.noOpeningViews": "Select at least one enabled view under Settings → Emergence → Open together.",
+ "settings.invalidWorkspaceViews": "Invalid selection of views to open together.",
+ "settings.featureDisabled": "This Emergence feature is disabled in settings.",
+ "settings.diagramRecovered": "The original diagram has changed or is no longer available. Your draft was reopened separately; the note was not overwritten.",
+ "settings.openGraph": "Open graph",
+ "settings.openAgency": "Open Agency",
+ "settings.openSearch": "Open search",
+
   "settings.hideCompanionBacklinks": "Hide automatic companion document references",
   "settings.hideCompanionBacklinksHelp": "Hide generated document associations from backlinks in the Emergence graph. Author-written content links remain visible.",
   "settings.invalidBacklinkFilter": "Invalid companion backlink setting.",
@@ -27,7 +38,7 @@ export const settings = {
   "settings.validate_import_and_load_as_draft": "Validate import and load as draft",
   "settings.the_import_is_valid_save_changes_applies_the_configuration": "The import is valid. “Save changes” applies the configuration.",
   "settings.local_session_data": "Local session data",
-  "settings.graph_and_field_ideas_remain_in_memory_the_local_undo_journal": "Graph and field ideas remain in memory. The local undo journal stores at most 20 frontmatter states; no note bodies.",
+  "settings.graph_and_field_ideas_remain_in_memory_the_local_undo_journal": "Agency stores up to 20 jobs with answers and images locally. New jobs replace the oldest completed jobs; there is no age-based expiry. Codex manages its history separately. The undo journal stores up to 20 frontmatter states.",
   "settings.reset_session": "Reset session",
   "settings.cancels_running_requests_and_removes_field_ideas": "Cancels running requests and removes field ideas.",
   "settings.clear_session": "Clear session",

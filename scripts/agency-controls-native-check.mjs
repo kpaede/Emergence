@@ -1,7 +1,7 @@
 import {evaluate,reloadPlugin} from './obsidian-cli.mjs';
 await reloadPlugin();
 async function check(){
- const plugin=app.plugins.plugins.emergence,v=app.workspace.getLeavesOfType('emergence-workspace')[0].view,main=v.controller;
+ const plugin=app.plugins.plugins.emergence,v=await plugin.open('analysis'),main=v.controller;
  if(main.abort||main.applyingIdea)throw Error('A user action is running.');
  const saved={state:v.state,tab:v.tab,style:v.contentEl.style.cssText,settings:JSON.stringify(main.settings()),history:JSON.stringify(plugin.shortcutRuns.snapshot()),theme:app.customCss.styleEl.textContent,note:app.workspace.activeEditor?.editor?.getValue(),editor:app.workspace.activeEditor?.editor};
  const settings=JSON.parse(saved.settings),test=new main.constructor(app,()=>settings,async()=>{},[],async()=>{}),reports={};let unsubscribe;
