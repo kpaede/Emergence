@@ -23,6 +23,7 @@ class EditEdges extends WidgetType {
   // shape the text without entering CM's document height as giant widgets.
   const wrapper=(view.dom.ownerDocument.win as Window&{createSpan:typeof createSpan}).createSpan({cls:'em-tetrad-edit-edges'});
   wrapper.setAttribute('aria-hidden','true');
+  queueMicrotask(()=>{for(const buffer of [wrapper.previousElementSibling,wrapper.nextElementSibling])if(buffer?.classList.contains('cm-widgetBuffer'))buffer.classList.add('em-tetrad-edit-buffer');});
   for(const edge of this.edges){const element=wrapper.createSpan({cls:'em-tetrad-edit-edge'}),shape=editEdgeShape(edge);element.style.cssFloat=edge.side;element.style.width=shape.width+'px';element.style.height=edge.height+'px';element.style.shapeOutside=shape.polygon;}
   return wrapper;
  }

@@ -1,3 +1,18 @@
+# Prüfstand: Release 0.0.14
+
+Stand: 10. Dezember 2026. Manifest, npm-Paket, Lockdatei und Versionszuordnung: 0.0.14 / Obsidian 1.15.0.
+
+- Alle `!important`- und `:has()`-Regeln aus dem Plugin-Stylesheet entfernt. Veraltete interne Tab-Regeln gelöscht; native Obsidian-Tabs bleiben unverändert.
+- Gemeldete CSS-Deklarationen ersetzt: Grid-Abstände über `gap`, Druckschutz über `page-break-inside`, unsichtbare Strukturüberschriften ohne `clip-path`, einfache Unterstreichung/Durchstreichung ohne optionale Farb-/Dicken-Deklarationen. Die Mindestversion bleibt 1.15.0; die eingesandte Browserwarnung nennt eine ältere Prüfbasis (1.11.4).
+- Tetrader-Flügel und Kurzbefehl-Kontextauswahl verwenden explizite Zustandsklassen. CodeMirror-Geometriepuffer werden gezielt am Widget markiert. Verborgene Begleitflächen werden durch den abschließenden spezifischen Selektor versteckt.
+- Die eingebetteten Lineage-Spacer verwenden die Host-Abmessung ohne wichtige CSS-Deklaration; die feste native `100vw`-Breite wird ausschließlich innerhalb dieses Hosts entfernt. Beobachter werden beim Schließen freigegeben; Standalone-Ansichten bleiben unverändert. Lineage behält seine eigenen nativen Schaltflächengrößen.
+- Neuer CSS-Check läuft über `npm run lint:css` und als Teil von `npm run lint`. Er prüft die konkret beanstandeten Konstrukte; er ersetzt keinen erneuten Scan im Obsidian-Verzeichnis.
+- Automatisiert: 1.443 Tests erfolgreich, sechs optionale Modelltests übersprungen; Build und Lint erfolgreich.
+- Native Tetrader-Prüfung: direkte Textbearbeitung, Cursor, Zeilenumbruch, Feldwechsel, Einfügen/Abbrechen, Drag-and-drop, Undo/Redo, Konfliktschutz, helle/dunkle Ansicht und stabile Textgeometrie erfolgreich. Das geladene Stylesheet wurde auf den neuen Stand geprüft.
+- Native Agentur-Prüfung: dateiloser Markdown-Editor, Formatierung, Cursor/Teilauswahl, erhaltene Auswahl nach Aktualisierung, lokale Bearbeitung und Umschaltung Live Preview/Quelle/Lesen erfolgreich. Notizen, Benutzerverlauf und Einstellungen bleiben dabei unverändert. Ausgeblendete Begleitflächen wurden mit der geladenen CSS im Workspace- und Vollbild-Container geprüft.
+- Die weitergehende native EOME-/Lineage-Prüfung stoppt an ihrer Voraussetzung `eome024OrNewer`, die die installierte EOME-Version nicht erfüllt. Deren nachgelagerte Integrationsprüfungen sind deshalb für diesen Stand nicht bestätigt; die isolierte Lineage-Spacer-Regression besteht.
+- Die separate EOME-Kontrastprüfung meldet `dark-eome-linkContrast` im aktiven Theme sowohl mit veröffentlichter 0.0.13-CSS als auch mit der bereinigten CSS. Dieser bestehende Befund wurde durch Gegenprüfung eingegrenzt; Theme-/Linkfarben wurden dafür nicht überschrieben.
+
 # Prüfstand: Release 0.0.13
 
 Stand: 10. Dezember 2026. Manifest, npm-Paket und Versionszuordnung: 0.0.13 / Obsidian 1.15.0.

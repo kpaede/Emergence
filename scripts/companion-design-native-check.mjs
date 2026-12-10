@@ -1,10 +1,10 @@
 import {resolve} from 'node:path';
 import {command,evaluate,reloadPlugin} from './obsidian-cli.mjs';
 if(command('vault',['info=path'])!==resolve('../../..'))throw Error('Wrong vault.');
-if(!process.env.EMERGENCE_SKIP_RELOAD)reloadPlugin();
+if(!process.env.EMERGENCE_SKIP_RELOAD)await reloadPlugin();
 async function check(baseline){
- const plugin=app.plugins.plugins.emergence,view=app.workspace.getLeavesOfType('emergence-workspace')[0].view,p=view.companionPanel,service=plugin.companionService;
- const win=require('electron').remote.getCurrentWindow(),root='Emergence design check '+Date.now(),saved={tab:view.tab,path:p.path,sourcePath:p.sourcePath,creationMode:p.creationMode,selected:p.selected,pinned:p.pinned,follow:p.followCursor,active:view.controller.activePath,leaf:app.workspace.activeLeaf,dark:document.body.classList.contains('theme-dark'),light:document.body.classList.contains('theme-light'),style:p.root.style.cssText,layout:service.layoutPreferences(),background:win.webContents.getBackgroundThrottling(),lineageSettings:JSON.stringify(app.plugins.plugins.lineage.settings.getValue())};
+ const plugin=app.plugins.plugins.emergence,view=await plugin.open('companion'),p=view.companionPanel,service=plugin.companionService;
+ const win=require('@electron/remote').getCurrentWindow(),root='Emergence design check '+Date.now(),saved={tab:view.tab,path:p.path,sourcePath:p.sourcePath,creationMode:p.creationMode,selected:p.selected,pinned:p.pinned,follow:p.followCursor,active:view.controller.activePath,leaf:app.workspace.activeLeaf,dark:document.body.classList.contains('theme-dark'),light:document.body.classList.contains('theme-light'),style:p.root.style.cssText,layout:service.layoutPreferences(),background:win.webContents.getBackgroundThrottling(),lineageSettings:JSON.stringify(app.plugins.plugins.lineage.settings.getValue())};
  const checks={},samples=window.__emDesignSamples=[],wait=ms=>new Promise(r=>setTimeout(r,ms));window.__emCompanionDesignFixture={root,saved};
  const assert=(name,condition)=>{checks[name]=!!condition;if(!condition&&!baseline)throw Error(name);};
  const until=async predicate=>{for(let i=0;i<250;i++){if(await predicate())return;await wait(25);}throw Error('Timed out | '+JSON.stringify(checks)+' | '+p.nativeHost.textContent.slice(0,300));};

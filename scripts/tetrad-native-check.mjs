@@ -1,9 +1,9 @@
 import {resolve} from 'node:path';
 import {command,evaluate,reloadPlugin} from './obsidian-cli.mjs';
 if(command('vault',['info=path'])!==resolve('../../..'))throw Error('Wrong vault.');
-reloadPlugin();
+await reloadPlugin();
 async function check(){
- const plugin=app.plugins.plugins.emergence,view=app.workspace.getLeavesOfType('emergence-workspace')[0].view,p=view.tetradPanel,win=require('electron').remote.getCurrentWindow();
+ const plugin=app.plugins.plugins.emergence,view=await plugin.open('tetrad'),p=view.tetradPanel,win=require('@electron/remote').getCurrentWindow();
  const root='__Emergence tetrad check '+Date.now(),saved={tab:view.tab,source:p.source,binding:p.binding,history:p.history,showSource:p.showSource,display:structuredClone(plugin.tetradStore.display),format:plugin.settings.tetrad?structuredClone(plugin.settings.tetrad):undefined,active:view.controller.activePath,leaf:app.workspace.activeLeaf,dark:document.body.classList.contains('theme-dark'),light:document.body.classList.contains('theme-light'),background:win.webContents.getBackgroundThrottling()};
  window.__emTetradFixture={root,saved};const checks=window.__emTetradProgress={},wait=ms=>new Promise(r=>setTimeout(r,ms));
  const assert=(name,value)=>{checks[name]=!!value;if(!value)throw Error(name+' | '+p.error.textContent+' | '+p.preview.querySelector('.em-error')?.textContent+' | '+JSON.stringify(textRows('enhances')));};

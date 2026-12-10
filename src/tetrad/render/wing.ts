@@ -32,6 +32,7 @@ export function createWing(document: Document, law: LawId, source?: LawSection):
 		statement.append(missingLabel);
 	}
 	core.append(statement);
+	element.classList.toggle('has-tetrader-glosses',entries.glosses.length>0);
 	element.append(core);
 	appendGlosses(document, element, entries.glosses, law === 'enhances' || law === 'reverses');
 	return {

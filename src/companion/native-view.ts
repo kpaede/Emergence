@@ -6,7 +6,7 @@ import {projectionFromBody,splitProjection,nativeBodiesEqual,sectionOutline,vali
 import {watchEditorViewport} from './editor-viewport';
 import {applyNativeAppearance} from './native-appearance';
 import {presentationHeader} from './presentation';
-import {sizeNativeViewport} from './native-layout';
+import {sizeNativeViewport,scopeLineageBuffers} from './native-layout';
 import {adaptLineage,lineageOutline,lineageDocument,type LineageSession,type LineageDocument} from './lineage-adapter';
 import {hostedNativeView} from './hosted-view';
 import {nativeFileScope,scopedNativePlugin} from './native-sandbox';
@@ -63,7 +63,7 @@ export class NativeCompanionView extends Component{
     this.appearance=new MutationObserver(()=>{if(owns()&&view.cy&&stage.querySelector('.mindmap-overlay[data-overlay]')){this.appearance?.disconnect();applyNativeAppearance(view);sizeNativeViewport(view,stage,true);}});this.appearance.observe(stage,{childList:true,subtree:true});await view.onLoadFile?.(scope.file);if(!owns())return;watchEditorViewport(view,stage);
    }
    if(kind==='lineage'){
-    view.data=this.scopeText;view.setViewData(this.scopeText,false);for(let n=0;n<180&&!view.component&&owns();n++)await new Promise<void>(resolve=>window.setTimeout(resolve,16));if(!owns())return;if(!view.component)throw new Error(t('companion.nativeUnavailable'));await new Promise<void>(resolve=>window.setTimeout(resolve,32));if(!owns())return;stage.inert=false;sizeNativeViewport(view,stage,true);view.alignBranch?.align({type:'view/life-cycle/mount'});
+    view.data=this.scopeText;view.setViewData(this.scopeText,false);for(let n=0;n<180&&!view.component&&owns();n++)await new Promise<void>(resolve=>window.setTimeout(resolve,16));if(!owns())return;if(!view.component)throw new Error(t('companion.nativeUnavailable'));await new Promise<void>(resolve=>window.setTimeout(resolve,32));if(!owns())return;stage.inert=false;sizeNativeViewport(view,stage,true);this.appearance=new MutationObserver(records=>{if(!owns())return;const Element=stage.ownerDocument.defaultView!.HTMLElement;for(const record of records)for(const node of record.addedNodes)if(node.instanceOf(Element))scopeLineageBuffers(node);});this.appearance.observe(stage,{childList:true,subtree:true});view.alignBranch?.align({type:'view/life-cycle/mount'});
    }
    applyNativeAppearance(view);if(kind==='eome')sizeNativeViewport(view,stage,true);
    if(!stage.contains(view.containerEl))stage.append(view.containerEl);view.containerEl.dataset.type=nativePlugins[kind].type;

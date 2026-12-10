@@ -71,7 +71,7 @@ export function renderShortcutLaunchers(host:HTMLElement,ctx:PanelContext):void{
   text.closest<HTMLElement>('label')!.hidden=none;text.disabled=launch.busy;
   choices.hidden=none;runOnly.checked=none;runOnly.disabled=launch.busy;
   text.previousElementSibling?.setText(t(draft.input==='prompt'?'shortcuts.prompt':'shortcuts.additionalPrompt'));
-  for(const radio of radios){radio.checked=radio.value===(none?draft.context??'prompt':draft.input);radio.disabled=launch.busy;}
+  for(const radio of radios){radio.checked=radio.value===(none?draft.context??'prompt':draft.input);radio.disabled=launch.busy;radio.closest('label')?.classList.toggle('is-selected',radio.checked);}
   hint.setText(t(`shortcuts.inputHelp.${draft.input}`));
   for(const button of buttons){button.disabled=empty||launch.busy;button.title=t(empty?'shortcuts.enterPrompt':`shortcuts.input.${draft.input}`);}
   status.setText(launch.message);status.classList.toggle('em-error',launch.error);

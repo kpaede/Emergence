@@ -1,7 +1,15 @@
 import type {NativeView} from './native-types';
 
+/** The native spacer uses a fixed window viewport in an inline style. Let the
+ * host's stylesheet size only these embedded spacers; standalone views are untouched. */
+export function scopeLineageBuffers(stage:HTMLElement):void{
+ const selector='[aria-label="horizontal buffer"]',buffers=[...(stage.matches(selector)?[stage]:[]),...stage.querySelectorAll<HTMLElement>(selector)];
+ for(const buffer of buffers)if(buffer.style.minWidth.includes('100vw'))buffer.style.removeProperty('min-width');
+}
+
 /** Native viewport units must refer to the embedded editor, including during mount. */
 export function sizeNativeViewport(view:NativeView,stage:HTMLElement,reveal=false):void{
+ if(view.getViewType()==='lineage')scopeLineageBuffers(stage);
  stage.style.setProperty('--em-native-height',stage.clientHeight+'px');
  stage.style.setProperty('--em-native-width',stage.clientWidth+'px');
  view.cy?.resize();

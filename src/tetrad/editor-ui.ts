@@ -4,7 +4,7 @@ import {LAWS} from './render/laws';
 
 export function decorateTetrad(preview:HTMLElement):void{
  // The editor always uses the same four core and outer-text slots.
- for(const law of LAWS){const wing=preview.querySelector<HTMLElement>('.tetrader-'+law.id);if(!wing)continue;wing.hidden=false;wing.dataset.emLaw=law.id;wing.removeAttribute('tabindex');const glosses=wing.querySelector<HTMLElement>('.tetrader-glosses');if(glosses&&!glosses.querySelector('.tetrader-gloss')){const placeholder=glosses.createDiv({cls:'tetrader-gloss tetrader-placeholder',attr:{'data-em-placeholder':'true'}});placeholder.createEl('p',{text:t('tetrad.glossPlaceholder')});}}
+ for(const law of LAWS){const wing=preview.querySelector<HTMLElement>('.tetrader-'+law.id);if(!wing)continue;wing.hidden=false;wing.dataset.emLaw=law.id;wing.removeAttribute('tabindex');const glosses=wing.querySelector<HTMLElement>('.tetrader-glosses');if(glosses&&!glosses.querySelector('.tetrader-gloss')){const placeholder=glosses.createDiv({cls:'tetrader-gloss tetrader-placeholder',attr:{'data-em-placeholder':'true'}});placeholder.createEl('p',{text:t('tetrad.glossPlaceholder')});}wing.classList.toggle('has-tetrader-glosses',!!glosses?.querySelector(':scope > .tetrader-gloss'));}
 }
 
 export function tetradSplit(lifecycle:Component,root:HTMLElement,split:HTMLElement,divider:HTMLElement):void{

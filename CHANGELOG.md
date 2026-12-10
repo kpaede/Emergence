@@ -1,3 +1,16 @@
+# 0.0.14
+
+CSS-Bereinigung für den Obsidian-Plugin-Review. Benötigt **Obsidian ab 1.15.0**.
+
+- **Kompatible CSS-Regeln:** Die beanstandeten Deklarationen für Grid-Abstände, versteckte Strukturüberschriften, Druckumbrüche und Textdekorationen verwenden einfachere Alternativen.
+- **Theme-konforme Regeln:** Sämtliche `!important`- und `:has()`-Regeln entfallen. Veraltete CSS-Regeln der früheren internen Tab-Leiste wurden entfernt. Tetrader und die Kurzbefehl-Kontextauswahl verwenden gezielte Zustandsklassen.
+- **Begleitdokument:** Ausgeblendete Oberflächen bleiben auch im Vollbild verborgen. Eingebettete Lineage-Abstände richten sich nach dem Host statt der Fensterbreite; eigenständige Lineage-Ansichten bleiben unberührt. Lineage behält seine nativen Schaltflächengrößen.
+- **Vorbeugender Check:** `npm run lint` prüft zusätzlich die konkret beanstandeten CSS-Konstrukte. Die nativen Prüfscripte für Tetrader und Begleitdokument verwenden die neuen Obsidian-Ansichten.
+
+Build, Lint und **1.443 automatisierte Tests** erfolgreich; sechs optionale Modelltests übersprungen. Direkt in Obsidian geprüft: Tetrader-Bearbeitung, Drag-and-drop, Undo/Redo, helle/dunkle Ansicht sowie Markdown-Antworten der Agentur. Die weitergehende EOME-/Lineage-Prüfung ist durch die installierte EOME-Version begrenzt; Details stehen in `docs/VALIDATION.md`. Ein erneuter externer Obsidian-Review steht noch aus.
+
+Zum Installieren `main.js`, `manifest.json` und `styles.css` aus diesem Release in den Emergence-Pluginordner legen und das Plugin neu laden. `SHA256SUMS.txt` enthält die Prüfsummen.
+
 # 0.0.13 – Native Obsidian-Ansichten
 
 Die sieben Emergence-Bereiche sind eigene Obsidian-Tabs mit Lucide-Icons. Benötigt **Obsidian ab 1.15.0**; mobile Unterstützung bleibt experimentell.

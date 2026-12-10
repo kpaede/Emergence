@@ -1,6 +1,6 @@
 {
   "name": "emergence",
-  "version": "0.0.13",
+  "version": "0.0.14",
   "description": "Lokaler Multiplex-Wissensgraph und kontrollierte KI-Vorschläge für Obsidian",
   "main": "main.js",
   "type": "module",
@@ -8,7 +8,7 @@
     "dev": "node esbuild.config.mjs",
     "build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
     "version": "node version-bump.mjs && git add manifest.json versions.json",
-    "lint": "eslint .",
+    "lint": "eslint . && npm run lint:css",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "test:vault": "node scripts/inspect-vault.mjs",
@@ -70,7 +70,8 @@
     "test:codex-ideas-ui": "node scripts/codex-ideas-native-check.mjs",
     "test:agency-controls-ui": "node scripts/agency-controls-native-check.mjs",
     "test:agency-tabs-ui": "node scripts/native-workspace-views-check.mjs",
-    "test:shortcuts-transport-ui": "node scripts/shortcuts-transport-native-check.mjs"
+    "test:shortcuts-transport-ui": "node scripts/shortcuts-transport-native-check.mjs",
+    "lint:css": "node scripts/check-css.mjs"
   },
   "overrides": {
     "lodash-es": "4.18.1"

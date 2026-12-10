@@ -1,10 +1,10 @@
 import {resolve} from 'node:path';
 import {command,evaluate,reloadPlugin} from './obsidian-cli.mjs';
 if(command('vault',['info=path'])!==resolve('../../..'))throw Error('Wrong vault.');
-if(!process.env.EMERGENCE_SKIP_RELOAD)reloadPlugin();
+if(!process.env.EMERGENCE_SKIP_RELOAD)await reloadPlugin();
 async function check(){
- const plugin=app.plugins.plugins.emergence,view=app.workspace.getLeavesOfType('emergence-workspace')[0].view,p=view.companionPanel,service=plugin.companionService;
- const win=require('electron').remote.getCurrentWindow(),root='Emergence multiline check '+Date.now();
+ const plugin=app.plugins.plugins.emergence,view=await plugin.open('companion'),p=view.companionPanel,service=plugin.companionService;
+ const win=require('@electron/remote').getCurrentWindow(),root='Emergence multiline check '+Date.now();
  const saved={tab:view.tab,path:p.path,sourcePath:p.sourcePath,creationMode:p.creationMode,selected:p.selected,pinned:p.pinned,follow:p.followCursor,active:view.controller.activePath,leaf:app.workspace.activeLeaf,lineage:!!app.plugins.plugins.lineage,background:win.webContents.getBackgroundThrottling()};
  window.__emCompanionFixture={root,saved};
  const checks=window.__emCompanionProgress={},wait=ms=>new Promise(r=>setTimeout(r,ms));
