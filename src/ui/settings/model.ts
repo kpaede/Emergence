@@ -4,9 +4,12 @@ import {OllamaProvider} from '../../llm/provider';
 import {disclosure} from '../panel';
 import {errorMessage} from '../../util';
 import type {SettingsContext} from './context';
+import {geminiSettings} from '../../agency/cli/gemini';
+import {cliSettings} from '../../agency/cli/settings';
 import {codexSettings} from '../../codex/settings';
 export function modelSettings(ctx: SettingsContext): void {
- const {host, draft: s} = ctx;
+ const {draft:s}=ctx;
+ const host=disclosure(ctx.host,'Ollama',false,'ollama');
  new Setting(host).setName(tr("settings.local_model")).setHeading();
  host.createDiv({text: tr("settings.the_language_model_runs_in_your_local_ollama_optional_web_and"), cls: 'em-muted'});
  new Setting(host).setName(tr("settings.ollama_address")).setDesc(tr("settings.local_http_address_for_example_http_127_0_0_1_11434")).addText(t => t.setValue(s.endpoint).onChange(v => {s.endpoint = v; ctx.changed();}));
@@ -27,5 +30,9 @@ export function modelSettings(ctx: SettingsContext): void {
   new Setting(advanced).setName(label).setDesc(description).addText(t => {t.inputEl.type = 'number'; t.setValue(String(s[key])).onChange(v => {s[key] = Number(v); ctx.changed();});});
  new Setting(advanced).setName(tr("settings.use_thinking")).setDesc(tr("settings.only_if_the_selected_model_supports_it")).addToggle(t => t.setValue(s.think).onChange(v => {s.think = v; ctx.changed();}));
  new Setting(advanced).setName(tr("settings.unload_model_after_request")).setDesc(tr("settings.frees_memory_the_next_request_may_take_longer_to_start")).addToggle(t => t.setValue(s.releaseModel).onChange(v => {s.releaseModel = v; ctx.changed();}));
- codexSettings(ctx);
+ codexSettings({...ctx,host:disclosure(ctx.host,'Codex CLI',false,'codex')});
+ cliSettings(ctx,'antigravity-cli');
+ cliSettings(ctx,'gemini-cli');
+ geminiSettings(ctx);
+ cliSettings(ctx,'claude-cli');
 }

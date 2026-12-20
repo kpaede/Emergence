@@ -34,7 +34,7 @@ async function check(){
   const followup=find('agency-prompt');followup.value='Erkläre die Antwort genauer';followup.dispatchEvent(new Event('input',{bubbles:true}));find('agency-start').click();for(let i=0;i<80&&v.state.analysis.agency.busy;i++)await wait();
   assert('previousAnswerAttached',requests===2&&test.shortcutRuns.items[0]?.agency?.previousAnswer?.runId===previous.id&&lastMessages.some(message=>message.content.includes('Lokale Testantwort')));
   const old=await test.shortcutRuns.begin({id:'older',name:'Älterer Testauftrag',label:''},'');old.outputs=[{kind:'text',text:'Ältere Testantwort'}];await test.shortcutRuns.complete(old);v.update(true);
-  assert('oneResultVisible',panel().querySelectorAll('.em-agency-answer').length===1&&!panel().textContent.includes('Ältere Testantwort'));
+  assert('oneFeedVisible',panel().querySelectorAll('.em-agency-turn').length===2&&!panel().textContent.includes('Ältere Testantwort'));
   assert('noHistoryDropdown',!find('agency-history'));find('agency-newer').click();await wait();
   assert('historySelectable',panel().textContent.includes('Ältere Testantwort')&&!panel().textContent.includes('Lokale Testantwort'));
   reports.layouts=[];

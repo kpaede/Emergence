@@ -13,3 +13,4 @@ export function projectMarkdown(source:string):string;
 export function readWorkshop(source:string):{cards:{properties:{placement:string}}[]};
 export function setNotation(value:'de'|'en'):void;
 export function refreshLabels(text:string):string;
+export function previewWorkshop(host:HTMLElement,app:import('obsidian').App,file:import('obsidian').TFile,owner:import('obsidian').Component,source:string):void;

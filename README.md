@@ -45,6 +45,8 @@ Select a heading with a faint zero, then choose **Start a section note** to crea
 
 Both full EOME editors are also available for ordinary Markdown notes from the file menu and command palette, including embeds and exports. Emergence includes EOME. The additional **Lineage** view requires the standalone Lineage plugin. [Sharing changes with EOME](docs/EOME.md)
 
+Use **Insert argument diagram as code block** to store the diagram in the note. Hover over the `emergence-argument` block and select the pencil to open the workshop in a separate tab with a fullscreen option.
+
 [Argument workshop syntax](vendor/eome/docs/argument-workshop/notation.en.md) · [Example](vendor/eome/docs/argument-workshop/freedom.md) · [Test report and limitations (German)](docs/EOME-VALIDIERUNG.md)
 
 Entries can include thoughts, excerpts and their source references. Reordering entries preserves their subtrees. The document menu provides storage, outline and file-opening actions. File conflicts are checked before changes are saved; existing files are not silently replaced or recreated.
@@ -63,13 +65,13 @@ More: [Graph configuration and preferences](docs/PREFERENCES.md).
 
 ## Agency
 
-Choose **Send to LLM** or **Suggest ideas**. Both use the selected executor: local Ollama, an Apple Shortcut, or desktop Codex CLI signed in with your ChatGPT account. Configure connections under **Settings → Emergence → Agency → Model**. There is no automatic switch to a cloud provider.
+Choose **Send to LLM** or **Suggest ideas**. Both use your selected connection through Ollama, Apple Shortcuts, Codex, Antigravity, Gemini or Claude. Configure connections under **Settings → Emergence → Agency → Model**. There is no automatic switch to a cloud provider.
 
 ### Send to LLM
 
 Type a prompt and send it with Enter; Shift+Enter adds a line break. The **+** menu optionally attaches the selected text, the entire note or the currently displayed previous answer. The prompt accompanies the selected context automatically. Remove an attachment by selecting its label. A shortcut can also run without input through **Just run shortcut**.
 
-One answer is displayed at a time; **← / →** moves through retained jobs. Answers use Obsidian’s native Markdown editor with live preview, source and reading modes. Place the cursor, select text, copy normally or edit the answer locally. Edits are kept separately from the original response. Text answers are not automatically saved as notes; returned images have an explicit download action.
+In **Free chat**, switch models without sending history. **With context** uses only this chat. Gemini CLI can resume its own session. Use **← / →** at the top to browse feeds. At the newest feed, **→** opens a blank one. Select the model name to fetch Gemini models from Google and choose one for this feed. The latest reply uses Obsidian’s native Markdown editor with live preview, source and reading modes. Place the cursor, select text, copy normally or edit the answer locally. Edits are kept separately from the original response. Text answers are not automatically saved as notes; returned images have an explicit download action.
 
 With Codex, **Continue conversation** continues through the displayed completed Codex answer. Selecting an older answer creates a branch through that point. **Attach previous answer** instead copies only that answer’s text into a new request. These are separate, exclusive options.
 
@@ -87,6 +89,10 @@ Idea generation uses the same validation and review process for all executors. U
 | --- | --- | --- |
 | Ollama | Run Ollama locally, install a model and select it in Agency’s model settings. | Loopback connections only. |
 | Apple Shortcuts | Add the exact shortcut name under **Agency → Apple Shortcuts**. An empty display label uses that name. | macOS, iPhone and iPad. |
+| Antigravity CLI | Sign in with `agy` and check its executable path. | Desktop |
+| Gemini CLI | Configure `gemini`, optionally selecting an Obsidian secret for the API key. | Desktop |
+| Gemini API | Select an API key in Obsidian Secrets. | Desktop and mobile |
+| Claude Code | Sign in with `claude` and check its executable path. | Desktop |
 | Codex CLI | Install the official CLI, run `codex login`, enable it in model settings and check the connection. | Desktop only. |
 
 The Apple shortcut must read the prepared prompt and return its output to Emergence. Codex supports streaming text, conversation continuation and image generation when available to the account and CLI. For exact setup, the receiving shortcut’s actions and result formats, see [Agency connections](docs/AGENCY.md).
@@ -129,13 +135,14 @@ Graph, note search and diagram editing run locally. Emergence has no telemetry. 
 | --- | --- |
 | Ollama | Prepared prompt and selected context, sent to the local server. |
 | Apple Shortcut | Prepared input and return-callback metadata, passed to your shortcut. Its actions determine the external services used. |
+| Antigravity, Gemini, Claude | When you send, Google or Anthropic receives your prompt, chosen context, previous chat turns and, for ideas, fields and candidates. Charges and storage depend on the connection. |
 | Codex | Prompt, selected context and any continued conversation, sent to OpenAI under the CLI account. |
 | Wikipedia / DuckDuckGo | The chosen research query. Retrieved context can then be included in the selected model request. |
 | ZotLit / Zotero | Library and citation data through the configured integration. |
 
 Idea requests can additionally include the note title, relationship descriptions, profile instructions and candidate titles from the selected scope. Inspect your shortcut and settings before sending private material. ChatGPT’s Apple integration follows its own account and history settings; Emergence does not guarantee incognito handling.
 
-Settings, the relationship change journal and up to **20 Agency jobs** are stored locally in the plugin’s `data.json`. Jobs include submitted prompts, received text/images and review decisions. New jobs evict the oldest completed jobs; pending jobs are protected. There is no deletion period in days. Explicitly saved image files and Codex’s separate conversation history are not deleted by this limit.
+Emergence keeps the **20 most recently active chats** in memory only. Unloading the plugin or quitting Obsidian discards them. `/clear` clears the current chat. On first load, Emergence removes legacy chat records from `data.json`. Settings, the relationship change journal and up to 20 idea jobs with their review decisions remain there. External services and CLIs may keep their own history. Explicitly saved images remain.
 
 Unsent prompts and uninserted diagram drafts remain in memory for the current plugin session. Large shortcut inputs can replace the system clipboard during handoff; normal result return needs no clipboard. Notes change only through their editing or acceptance actions.
 

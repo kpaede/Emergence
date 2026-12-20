@@ -5,6 +5,7 @@ import type {PanelContext} from '../ui/panel';
 import {agencyState} from './state';
 import {previousAnswer} from './previous-answer';
 import {CODEX_EXECUTOR} from '../codex/model';
+import {isCli,isModel} from './cli/model';
 import {selectedConversation} from '../codex/conversation';
 
 /** Obsidian owns popup styling, keyboard navigation and outside-click dismissal. */
@@ -13,15 +14,16 @@ export function showContextMenu(ctx:PanelContext,event:MouseEvent):void {
  const toggleContext=(context:'selection'|'note')=>{draft.runOnly=false;draft.context=draft.context===context?'prompt':context;ctx.repaint();};
  menu.addItem(item=>item.setTitle(t('shortcuts.choice.selection')).setIcon('text-select').setChecked(draft.context==='selection').onClick(()=>toggleContext('selection')));
  menu.addItem(item=>item.setTitle(t('shortcuts.choice.note')).setIcon('file-text').setChecked(draft.context==='note').onClick(()=>toggleContext('note')));
- if(!ideas)menu.addItem(item=>item.setTitle(t('agency.includePrevious')).setIcon('messages-square').setChecked(!!draft.includePrevious).setDisabled(!previousAnswer(ctx.controller,state.selectedRun)&&!draft.includePrevious).onClick(()=>{draft.runOnly=false;draft.continueConversation=false;draft.includePrevious=!draft.includePrevious;ctx.repaint();}));
- if(!ideas&&state.executor===CODEX_EXECUTOR)menu.addItem(item=>item.setTitle(t('codex.continue')).setIcon('message-circle-more').setChecked(!!draft.continueConversation).setDisabled(!selectedConversation(ctx.controller,state.selectedRun)&&!draft.continueConversation).onClick(()=>{draft.includePrevious=false;draft.continueConversation=!draft.continueConversation;ctx.repaint();}));
+ const free=!state.chat?.context||state.chat.context==='none';
+ if(free&&!ideas&&state.executor!=='gemini-api'&&!isCli(state.executor))menu.addItem(item=>item.setTitle(t('agency.includePrevious')).setIcon('messages-square').setChecked(!!draft.includePrevious).setDisabled(!previousAnswer(ctx.controller,state.selectedRun)&&!draft.includePrevious).onClick(()=>{draft.runOnly=false;draft.continueConversation=false;draft.includePrevious=!draft.includePrevious;if(state.chat)state.chat.context='none';ctx.repaint();}));
+ if(free&&!ideas&&state.executor===CODEX_EXECUTOR)menu.addItem(item=>item.setTitle(t('codex.continue')).setIcon('message-circle-more').setChecked(!!draft.continueConversation).setDisabled(!selectedConversation(ctx.controller,state.selectedRun)&&!draft.continueConversation).onClick(()=>{draft.includePrevious=false;draft.continueConversation=!draft.continueConversation;if(state.chat)state.chat.context='none';ctx.repaint();}));
  if(ideas){
   menu.addSeparator();
   menu.addItem(item=>item.setTitle(t('agency.webMenu')).setIcon('globe').setChecked(!!draft.webSearch).onClick(()=>{draft.webSearch=!draft.webSearch;ctx.repaint();}));
   menu.addItem(item=>item.setTitle('Wikipedia').setIcon('book-open').setChecked(!!draft.wikipedia).onClick(()=>{draft.wikipedia=!draft.wikipedia;ctx.repaint();}));
   if(draft.webSearch||draft.wikipedia)menu.addItem(item=>item.setTitle(t('agency.editResearch')).setIcon('settings-2').onClick(()=>researchEditor(ctx)));
  }
- if(!ideas&&state.executor!=='local'&&state.executor!==CODEX_EXECUTOR){
+ if(!ideas&&!isModel(state.executor)&&(free||draft.runOnly)){
   menu.addSeparator();menu.addItem(item=>item.setTitle(t('shortcuts.choice.none')).setIcon('play').setChecked(draft.runOnly).onClick(()=>{draft.runOnly=!draft.runOnly;ctx.repaint();}));
  }
  const close=()=>menu.hide();ctx.signal?.addEventListener('abort',close,{once:true});menu.onHide(()=>ctx.signal?.removeEventListener('abort',close));

@@ -6,7 +6,6 @@ import {codexAvailable} from './desktop';
 
 export function codexSettings(ctx:SettingsContext):void {
  const {host,draft}=ctx;
- new Setting(host).setName('Codex CLI').setHeading();
  host.createDiv({text:t('codex.disclosure'),cls:'em-muted'});
  if(!codexAvailable()){host.createDiv({text:t('codex.desktopOnly'),cls:'em-muted'});return;}
  const current=()=>draft.codex??={enabled:false,executable:'codex',model:''};

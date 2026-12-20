@@ -180,7 +180,7 @@ describe('one native Agency composer',()=>{
  it('keeps only results above the composer and removes copy, text-save, delete and diagnostics controls',async()=>{
   const {host,ctx,runs}=fixture(),run=await runs.begin({id:'one',name:'Antwort',label:''},'');run.outputs=[{kind:'text',text:'Manuell kopierbarer Text'}];await runs.complete(run);renderAgency(ctx);
   expect(host.querySelector('.em-agency-results')!.compareDocumentPosition(host.querySelector('.em-agency-composer')!)&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  expect(host.querySelectorAll('details')).toHaveLength(0);expect(host.querySelectorAll('select')).toHaveLength(0);expect(host.querySelector('[data-em-focus="agency-executor"]')?.getAttribute('aria-haspopup')).toBe('menu');
+  expect(host.querySelectorAll('details')).toHaveLength(0);expect(host.querySelectorAll('select')).toHaveLength(1);expect(host.querySelector('.em-agency-chat-context')).not.toBeNull();expect(host.querySelector('[data-em-focus="agency-executor"]')?.getAttribute('aria-haspopup')).toBe('menu');
   for(const label of ['shortcuts.copyResult','shortcuts.saveText','shortcuts.removeResult','agency.technicalDetails'] as const)expect([...host.querySelectorAll('button')].some(button=>button.textContent===t(label))).toBe(false);
  });
  it('filters connected concepts only in the view, including incoming links, without discarding suggestions',async()=>{
@@ -224,4 +224,194 @@ describe('one native Agency composer',()=>{
   const ask=await c.shortcutRuns.begin({id:'local',name:'Frage',label:''},'');ask.agency={task:'ask',executor:'local',prompt:'Frage',context:'prompt',runOnly:false};await c.shortcutRuns.complete(ask);
   c.clearSession();expect(c.shortcutRuns.items.map(run=>run.id)).toEqual([ask.id]);expect(c.review.analysis).toBeUndefined();
  });
+});
+
+describe('Agency conversations',()=>{
+ it('uses the top arrows to create, revisit and extend feeds without a conversation selector',async()=>{
+  const {host,ctx,c}=fixture(),state=agencyState(ctx.state);
+  const move=async(direction:string)=>{
+   host.querySelector<HTMLButtonElement>('[data-em-focus="agency-'+direction+'"]')!.click();
+   await Promise.resolve();
+  };
+  state.drafts.ask.text='Einzeln';await startAgency(ctx);
+  await move('newer');
+  expect(host.textContent).not.toContain('Einzeln');
+  expect(host.querySelector<HTMLButtonElement>('[data-em-focus="agency-newer"]')!.disabled).toBe(true);
+  state.drafts.ask.text='Anfang';await startAgency(ctx);
+  state.drafts.ask.text='Fortsetzung';await startAgency(ctx);
+  const questions=()=>[...host.querySelectorAll('.em-agency-result-body .em-agency-question')].map(e=>e.textContent);
+  expect(questions()).toEqual(['Anfang','Fortsetzung']);
+  expect(c.ask.mock.calls.at(-1)?.at(0)).not.toHaveProperty('history');
+  expect(host.querySelector('.em-agency-chat-picker')).toBeNull();
+  host.querySelector<HTMLButtonElement>('[data-em-focus="agency-context-menu"]')!.click();
+  expect(menu.items.map(i=>i.title)).not.toContain(t('agency.chats'));
+  await move('older');
+  expect(questions()).toEqual(['Einzeln']);
+  state.drafts.ask.text='Nachtrag';await startAgency(ctx);
+  expect(questions()).toEqual(['Einzeln','Nachtrag']);
+  await move('older');
+  expect(questions()).toEqual(['Anfang','Fortsetzung']);
+  await move('newer');expect(questions()).toEqual(['Einzeln','Nachtrag']);
+ });
+ it('keeps the visible feed on provider changes',()=>{
+  const {host,ctx,settings}=fixture(),state=agencyState(ctx.state);
+  settings.geminiApi={enabled:true,model:'gemini-3.5-flash-lite',secretId:'gemini',tier:'free',context:'last'};
+  Object.assign(Platform,{isDesktopApp:true});
+  settings.gemini={enabled:true,model:'',executable:'gemini'};
+  ctx.repaint();
+  const select=(title:string)=>{
+   host.querySelector<HTMLButtonElement>('[data-em-focus="agency-executor"]')!.click();
+   menu.items.find(i=>i.title.startsWith(title))!.click!();
+  };
+  select('Gemini API');
+  const id=state.chat!.id;
+  expect(state.executor).toBe('gemini-api');
+  select('Gemini CLI');expect(state.chat?.id).toBe(id);
+  expect(state.executor).toBe('gemini-cli');
+  select('Eigener Kurzbefehl');expect(state.chat?.id).toBe(id);
+  expect(host.querySelector('.em-agency-chat-picker')).toBeNull();
+ });
+});
+
+it('keeps all 22 Gemini turns in memory and none in plugin storage',async()=>{
+ const {ctx,runs,host,settings}=fixture(),state=agencyState(ctx.state);
+ settings.geminiApi={enabled:true,model:'gemini-3.5-flash-lite',secretId:'gemini',tier:'free',context:'last'};
+ state.executor='gemini-api';state.chat={executor:state.executor,id:'private-session'};
+ for(let n=0;n<22;n++){
+  const run=await runs.begin({id:state.executor,name:'Test',label:''},'');
+  run.agency={task:'ask',executor:state.executor,chatId:state.chat.id,prompt:'Question '+n,context:'prompt',runOnly:false};
+  run.outputs.push({kind:'text',text:'Answer '+n});await runs.complete(run);
+ }
+ ctx.repaint();
+ expect(runs.snapshot()).toHaveLength(0);
+ expect(host.querySelectorAll('.em-agency-turn')).toHaveLength(22);
+ expect(host.querySelector('.em-agency-question')?.textContent).toBe('Question 0');
+ const mode=host.querySelector<HTMLSelectElement>('.em-agency-chat-context')!;
+ mode.value='full';mode.dispatchEvent(new Event('change'));
+ expect(state.chat.context).toBe('full');
+});
+
+it('sends only the chosen Gemini context with a header secret and preserves Markdown',async()=>{
+ const {ctx,c,runs,settings}=fixture(),state=agencyState(ctx.state);
+ settings.geminiApi={enabled:true,model:'gemini-3.5-flash-lite',secretId:'agency-test',tier:'free',context:'last'};
+ state.executor='gemini-api';state.chat={executor:state.executor,id:'test'};
+ Object.assign(c.app,{secretStorage:{getSecret:()=> 'dummy-key'}});
+ const calls:string[][]=[];
+ const request=vi.spyOn(await import('../src/llm/request'),'nativeRequest').mockImplementation(async options=>{
+  if(typeof options.body!=='string')throw Error('Missing request');
+  expect(options.headers?.['x-goog-api-key']).toBe('dummy-key');
+  expect(options.url).not.toContain('dummy-key');
+  const body=JSON.parse(options.body) as {contents:{parts:{text:string}[]}[]};
+  calls.push(body.contents.map(i=>i.parts[0]!.text));
+  return {status:200,json:{candidates:[{content:{parts:[{text:'**Answer**'}]}}]}} as import('obsidian').RequestUrlResponse;
+ });
+ try{
+  for(const mode of ['none','last','last','full','none'] as const){
+   state.chat.context=mode;state.drafts.ask.text='Q'+calls.length;await startAgency(ctx);
+   expect(runs.items[0]?.status).toBe('complete');
+  }
+  expect(calls).toEqual([['Q0'],['Q1'],['Q1','**Answer**','Q2'],['Q1','**Answer**','Q2','**Answer**','Q3'],['Q4']]);
+  expect(JSON.stringify(runs.snapshot())).not.toContain('dummy-key');
+ }finally{request.mockRestore();}
+});
+
+it('chooses a model from the live catalog per feed and keeps credentials and context isolated',async()=>{
+ const {host,ctx,c,runs,settings}=fixture(),state=agencyState(ctx.state);
+ settings.geminiApi={enabled:true,model:'gemini-3.5-flash-lite',secretId:'agency-test',tier:'free',context:'last'};
+ state.executor='gemini-api';
+ Object.assign(c.app,{secretStorage:{getSecret:()=> 'dummy-key'}});
+ const sent:string[]=[];
+ const request=vi.spyOn(await import('../src/llm/request'),'nativeRequest').mockImplementation(async options=>{
+  expect(options.headers?.['x-goog-api-key']).toBe('dummy-key');
+  if(options.method==='GET'){
+   expect(options.body).toBeUndefined();
+   return {status:200,json:{models:['gemini-3.8-flash','gemini-3.5-flash-lite'].map(name=>({name:'models/'+name,supportedGenerationMethods:['generateContent']}))}} as import('obsidian').RequestUrlResponse;
+  }
+  sent.push(options.url);
+  return {status:200,json:{candidates:[{content:{parts:[{text:'Answer'}]}}]}} as import('obsidian').RequestUrlResponse;
+ });
+ const click=(key:string)=>host.querySelector<HTMLButtonElement>('[data-em-focus="agency-'+key+'"]')!.click();
+ const send=async(text:string)=>{state.drafts.ask.text=text;await startAgency(ctx);};
+ try{
+  ctx.repaint();expect(request).not.toHaveBeenCalled();
+  click('feed-model');
+  await vi.waitFor(()=>expect(menu.items.map(i=>i.title)).toEqual(['gemini-3.5-flash-lite','gemini-3.8-flash']));
+  menu.items[1]!.click!();
+  await send('First');
+  click('newer');await Promise.resolve();
+  await send('Second');
+  click('older');await Promise.resolve();
+  await send('More');
+  expect(sent.map(url=>url.split('/models/')[1])).toEqual(['gemini-3.8-flash:generateContent','gemini-3.5-flash-lite:generateContent','gemini-3.8-flash:generateContent']);
+  expect(settings.geminiApi.model).toBe('gemini-3.5-flash-lite');
+  expect(runs.items[0]?.agency?.model).toBe('gemini-3.8-flash');
+  expect(runs.items[0]?.agency?.chatId).toBe(runs.items[2]?.agency?.chatId);
+  expect(runs.items[0]?.agency?.chatId).not.toBe(runs.items[1]?.agency?.chatId);
+  expect(host.querySelectorAll('.em-agency-turn')).toHaveLength(2);
+ }finally{request.mockRestore();}
+});
+
+it('interleaves free chats with isolated native Gemini sessions, resumes by ID and clears locally',async()=>{
+ const {ctx,host,settings,runs,c}=fixture(),state=agencyState(ctx.state);
+ Object.assign(Platform,{isDesktopApp:true});
+ settings.gemini={enabled:true,model:'',executable:'gemini'};
+ const id='a1b2c3d4-e5f6-7890-abcd-ef1234567890';
+ const calls:{prompt:string;resume?:string;step?:number}[]=[];
+ const cli=vi.spyOn(await import('../src/agency/cli/desktop'),'runCli').mockImplementation(async(_app,_id,_config,_signal,_timeout,prompt,session)=>{
+  calls.push({prompt,resume:session?.sessionId,step:session?.step});
+  if(session)session.sessionId=id;
+  return 'Antwort '+calls.length;
+ });
+ const send=async(text:string)=>{prompt(host,text);await startAgency(ctx);};
+ const move=async(direction:string)=>{host.querySelector<HTMLButtonElement>('[data-em-focus="agency-'+direction+'"]')!.click();await Promise.resolve();};
+ const mode=()=>host.querySelector<HTMLSelectElement>('.em-agency-chat-context')!;
+ try{
+  ctx.repaint();await send('Lokal ohne Kontext');
+  const free=state.chat!.id;
+  host.querySelector<HTMLButtonElement>('[data-em-focus="agency-executor"]')!.click();
+  menu.items.find(i=>i.title==='Gemini CLI')!.click!();
+  expect(mode().value).toBe('none');
+  await send('Gemini einzeln');expect(state.chat?.id).toBe(free);
+  expect(calls[0]?.step).toBeUndefined();expect(calls[0]?.prompt).not.toContain('Lokal ohne Kontext');
+  mode().value='native';mode().dispatchEvent(new Event('change'));
+  expect(host.textContent).not.toContain('Gemini einzeln');
+  await send('Erste Sitzung');const first=state.chat!.id;
+  await move('newer');await send('Zweite Sitzung');
+  expect(calls[1]?.resume).toBeUndefined();expect(calls[2]?.resume).toBeUndefined();
+  await move('older');expect(state.chat!.id).toBe(first);
+  await send('Nachfrage');
+  expect(calls[3]).toMatchObject({resume:id,step:2});
+  expect(calls[3]?.prompt).not.toContain('Erste Sitzung');
+  expect(host.textContent).toContain('Erste Sitzung');expect(host.textContent).toContain('Antwort 2');
+  expect(host.textContent).not.toContain('Zweite Sitzung');
+  await move('older');expect(host.textContent).toContain('Zweite Sitzung');
+  await move('newer');expect(state.chat!.id).toBe(first);
+  await send('/clear');
+  expect(cli).toHaveBeenCalledTimes(4);
+  expect(runs.items.some(r=>r.agency?.chatId===first)).toBe(false);
+  expect(runs.items.some(r=>r.agency?.chatId===free)).toBe(true);
+  await send('Frisch');expect(calls[4]?.resume).toBeUndefined();
+  expect(runs.snapshot()).toEqual([]);expect(c.persist).not.toHaveBeenCalled();
+ }finally{cli.mockRestore();}
+});
+
+it('keeps twenty complete chats by activity and never restores legacy chat data',async()=>{
+ const {feedsFor}=await import('../src/agency/chat');
+ const persist=vi.fn(async()=>{}),store=new ShortcutRuns(undefined,persist,()=>{});
+ const turn=async(chatId:string)=>{
+  const run=await store.begin({id:'local',name:'Test',label:''},'','prompt',undefined,{task:'ask',executor:'local',chatId,prompt:'Secret',context:'prompt',runOnly:false});
+  run.outputs.push({kind:'text',text:'Sensitive reply'});await store.complete(run);
+  return run;
+ };
+ for(let i=0;i<30;i++)await turn('long');
+ for(let i=0;i<19;i++)await turn(String(i));
+ const last=await turn('long');await turn('new');
+ const groups=feedsFor(store.items);
+ expect(groups.size).toBe(20);expect(groups.has('0')).toBe(false);
+ expect(groups.get('long')).toHaveLength(31);
+ expect([...groups.keys()].slice(-2)).toEqual(['long','new']);
+ expect(store.snapshot()).toEqual([]);expect(persist).not.toHaveBeenCalled();
+ const restored=new ShortcutRuns([last],persist,()=>{});
+ expect(restored.items).toEqual([]);
+ store.clearFeed('long');expect(store.items).toHaveLength(19);
 });

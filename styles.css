@@ -2476,6 +2476,13 @@ body:not(.mindmap-vector-printing) .mindmap-wrapper > .mindmap-overlay[data-over
   stroke-dasharray: .35px calc(var(--eome-painted-width) + max(3px, var(--eome-stroke-floor)));
 }
 .eome-arg-edge { cursor: pointer; }
+.eome-arg-workshop .eome-tool-drag:enabled { touch-action:none; cursor:grab; }
+.eome-arg-edge[data-binding=outline] .eome-outline-guide { stroke:none; }
+.eome-arg-edge[data-binding=outline]:is(:hover,:focus-visible,[aria-pressed=true]) .eome-outline-guide {
+  stroke:var(--text-muted);
+  stroke-width:1.5px;
+}
+.is-argument-dragging .eome-arg-edge[data-binding=outline] .eome-arg-edge-hit { pointer-events:none; }
 .eome-arg-edge .eome-arg-edge-hit { pointer-events: stroke; }
 .eome-arg-edge text { pointer-events: all; }
 .eome-arg-edge:is(:hover, :focus-visible, [aria-pressed="true"]) text { fill: var(--text-accent); }
@@ -3054,20 +3061,6 @@ button.eome-variant-arrow::after {
 .eome-arg-surface .eome-arg-card.is-folder[data-structure=development] { border-inline-start:3px double var(--text-muted); }
 
 .eome-member-role { max-width:55%; overflow-wrap:anywhere; }
-
-.eome-arg-card-header .eome-role-picker {
-  display:block;
-  max-width:48%;
-  min-width:0;
-  height:24px;
-  padding:1px 18px 1px 6px;
-  font-size:var(--font-ui-smaller);
-  text-overflow:ellipsis;
-  color:var(--text-accent);
-  box-shadow:none;
-  background-color:var(--background-modifier-hover);
-}
-
 
 .eome-arg-surface .eome-arg-card.is-frame-member {
   outline:1px solid color-mix(in srgb,var(--interactive-accent) 70%,transparent);
@@ -4847,7 +4840,8 @@ body.is-mobile .em-shortcut-context-option { min-block-size: 44px; }
 .em-agency-entry > .em-agency-send:hover { background:var(--interactive-accent-hover); }
 .em-agency-send > svg { color:inherit; stroke:currentColor; stroke-width:2.5; opacity:1; width:calc(var(--icon-m) * 1.25); height:calc(var(--icon-m) * 1.25); }
 .em-agency-entry-label { align-self:center; }
-.em-agency-executors { display:flex; justify-content:flex-end; gap:var(--size-4-2); margin-block-start:var(--size-4-2); min-inline-size:0; }
+.em-agency-turn + .em-agency-turn { border-block-start:1px solid var(--background-modifier-border); margin-block-start:var(--size-4-4); padding-block-start:var(--size-4-4); }
+.em-agency-executors { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:var(--size-4-2); margin-block-start:var(--size-4-2); min-inline-size:0; }
 .em-agency-executors > select { max-inline-size:60%; min-inline-size:0; }
 .em-agency-attachments { display:flex; flex-wrap:wrap; gap:var(--size-4-1); padding-block-end:var(--size-4-2); }
 .em-agency-attachments[hidden],.em-agency-feedback[hidden] { display:none; }
@@ -4885,3 +4879,9 @@ body.is-mobile .em-shortcut-context-option { min-block-size: 44px; }
 
 /* Native hidden state takes precedence over this host’s layout rules. */
 :is(.em-workspace, .em-mm-fullscreen) .em-companion [hidden] { display: none; }
+
+.em-workshop-note .eome-arg-embed-bar { display:none; }
+.em-workshop-block.view-content { padding:0; overflow:hidden; }
+.em-workshop-block-stage, .em-workshop-block-stage > .workspace-leaf-content,
+.em-workshop-block-stage .view-content { width:100%; height:100%; padding:0; overflow:hidden; }
+.em-workshop-block-stage .view-header { display:none; }

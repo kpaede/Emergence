@@ -1,5 +1,7 @@
+import {validateGemini} from './agency/cli/gemini-model';
 import {defaultWorkspaceTabs,validWorkspaceTabs} from './ui/workspace-model';
 import {validateShortcuts} from './shortcuts/model';
+import {validateCli} from './agency/cli/model';
 import {validateCodex} from './codex/model';
 import {t as tr} from './i18n';
 import {synopsisRelations} from './graph/synopsis-types';
@@ -54,7 +56,7 @@ export function validateSettings(s: Settings): void {
  validateOutlinePreferences(s);
  assert(s.workspaceViews===undefined||validWorkspaceTabs(s.workspaceViews),tr('settings.invalidWorkspaceViews'));
  validateShortcuts(s.shortcuts);
- validateCodex(s.codex);
+ validateGemini(s.geminiApi);validateCodex(s.codex);validateCli('gemini-cli',s.gemini);validateCli('antigravity-cli',s.antigravity);validateCli('claude-cli',s.claude);
  if(s.companion?.defaultView!==undefined)assert(validCompanionView(s.companion.defaultView),tr('companion.invalidView'));
  if(s.companion?.outlineSizes!==undefined)assert(validOutlineSizeMode(s.companion.outlineSizes),tr('companion.invalidOutlineSizes'));
  for(const option of [s.companion?.countWhitespace,s.companion?.countFootnotes])if(option!==undefined)assert(typeof option==='boolean',tr('companion.invalidCountOption'));

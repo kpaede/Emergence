@@ -19,6 +19,6 @@ export async function prepareAsk(c:EmergenceController,draft:AgencyDraft,signal:
  const contextText=[source?t('shortcuts.sourceContext')+'\n'+source:'',draft.includePrevious&&previous?t('agency.previousContext')+'\n'+previous.text:''].filter(Boolean).join('\n\n');
  const text=[draft.text,contextText].filter(Boolean).join('\n\n');
  assert(!signal.aborted&&(draft.context==='prompt'||path===c.activePath),t('shortcuts.sourceChanged'));
- const messages:Message[]=[{role:'system',content:t('agency.askSystem')},{role:'user',content:text}];
+ const messages:Message[]=[{role:'system',content:t('agency.askSystem')},...draft.history??[],{role:'user',content:text}];
  return {messages,contextText};
 }

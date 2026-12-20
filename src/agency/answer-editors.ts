@@ -67,8 +67,8 @@ export class AnswerEditors extends Component {
  async flush():Promise<void>{
   if(this.timer){window.clearTimeout(this.timer);this.timer=undefined;}
   if(!this.dirty){await this.pending.catch(()=>{});return;}
-  const store=this.context?.controller.shortcutRuns;if(!store)return;this.dirty=false;
-  this.pending=this.pending.catch(()=>{}).then(()=>store.saveEdits());
+  const store=this.context?.controller.shortcutRuns,run=this.run;if(!store||!run)return;this.dirty=false;
+  this.pending=this.pending.catch(()=>{}).then(()=>store.saveEdits(run));
   try{await this.pending;}catch(error){this.dirty=true;if(this.root?.isConnected)this.root.createDiv({text:errorMessage(error),cls:'em-error',attr:{role:'alert'}});}
  }
  private release():void {

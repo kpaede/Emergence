@@ -193,14 +193,7 @@ export function layoutWorkshop(snapshot: WorkshopSnapshot, expanded?: string, me
       maxY = Math.max(maxY,frame.y+frame.height+4);
     }
   }
-  for(const [id,item] of placed) {
-    if(owners.has(id) || groups.has(id)) continue;
-    const {position,offset}=item.card;
-    if(position) {item.x=position.x;item.y=position.y;}
-    else if(offset) {item.x+=offset.x;item.y+=offset.y;}
-    else continue;
-    moved.add(id);
-  }
+  // Stored coordinates are preserved by the codec. The tree controls all map positions.
   for (const id of moved) {
     const item = placed.get(id);
     if (!item) continue;

@@ -12,7 +12,7 @@ export const structures = localizedLabels(() => ({
 }));
 export type Structure = keyof typeof structures;
 export const families = localizedLabels(() => ({
-  none: t("None","Keine"), support: t("Support", "Stützung"), critique: t("Criticism", "Kritik"), definition: t("Determination", "Bestimmung"), foundation: t("Grounding", "Fundierung"),
+  none: t("Neutral line","Neutrale Linie"), support: t("Support", "Stützung"), critique: t("Criticism", "Kritik"), definition: t("Determination", "Bestimmung"), foundation: t("Grounding", "Fundierung"),
   illustration: t("Elucidation", "Erschließung"), tension: t("Tension", "Spannung"), development: t("Development", "Entwicklung"),
 }));
 export type Family = keyof typeof families;

@@ -6,7 +6,7 @@ export interface FeatureSettings {workspace?:SettingDefinitionItem[];language: S
 export function settingsDefinitions(render: (setting: Setting, section: SettingsSection) => void | (() => void), fields: readonly string[], profiles: readonly string[], features?: FeatureSettings): SettingDefinitionItem[] {
  const pages: {id: SettingsSection; name: string; desc: string; editor: string; aliases: string[]}[] = [
   {id:'model',name:tr("common.model"),desc:tr("codex.modelsDescription"),editor:tr("codex.modelsEditor"),aliases:[
-   'Codex','Codex CLI','ChatGPT',tr('codex.executable'),tr('codex.check'),
+   'Gemini','Gemini API','Antigravity CLI','agy','Google','Claude Code','Anthropic','Codex','Codex CLI','ChatGPT',tr('codex.executable'),tr('codex.check'),
    tr("settings.ollama_address"),tr("common.model"),tr("settings.test_connection"),tr("labels.context_window"),tr("labels.timeout_in_milliseconds"),tr("labels.concurrent_requests"),tr("settings.use_thinking"),tr("settings.unload_model_after_request"),
   ]},
   {id:'relations',name:tr("settings.relations"),desc:tr("settings.meaning_of_breadcrumbs_fields_and_allowed_additions"),editor:tr("settings.breadcrumbs_fields_and_assignment_criteria"),aliases:[

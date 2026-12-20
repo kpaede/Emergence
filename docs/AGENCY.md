@@ -10,6 +10,37 @@ Start Ollama and install the model you want to use. Under **Settings → Emergen
 
 Only loopback addresses are accepted. `localhost` on an iPhone does not refer to your Mac. Local operation does not silently fall back to another provider.
 
+## Feeds and context
+
+Use **← / →** at the top to browse all chats. The most recently active chat is on the right. From there, **→** opens a blank chat. Sending a message or receiving a reply moves that chat to the right. You can edit the latest reply in Markdown.
+
+- **Free chat** shows requests in order. Switch models freely. Each request includes only the prompt and explicitly selected attachments.
+- **With context** uses only this chat. **Last exchange only** and **Full conversation** send questions and text replies without old note attachments. You can switch between those two options within a chat. **Start Gemini session** uses [Gemini CLI session management](https://geminicli.com/docs/cli/session-management/). Emergence resumes only the session started here, using its ID. The CLI retains earlier attachments and original answers. Expand these in the transcript to review them.
+
+Switching between free chat, replayed history and a native session starts a fresh chat if the current one has messages. Switching providers in a contextual chat opens a free chat to prevent accidental disclosure to a different service.
+
+Emergence keeps the 20 most recently active chats in memory only. There is no fixed turn limit. Memory, model context and request limits still apply. Another chat evicts the oldest completed chat. `/clear` clears the current chat and disconnects its session. Unloading the plugin or quitting Obsidian discards all chats. Independent CLI logs remain.
+
+## Gemini API
+
+Open **Settings → Emergence → Agency → Model → Gemini API**. Create or select an Obsidian secret, enable the connection and save. Emergence stores the secret name. When sending, it authenticates through the `x-goog-api-key` header on Google's [generateContent endpoint](https://ai.google.dev/api/generate-content).
+
+Defaults are **Free Tier** and `gemini-3.5-flash-lite`. You can also choose `gemini-3.8-flash` or `gemini-helium`. Tier selection adjusts guidance only. [Google AI Studio](https://aistudio.google.com/rate-limit) lists actual project limits. RPM and TPM count requests and tokens per minute. RPD counts requests per day.
+
+Model settings provide a default. Select the model name in a feed to fetch [Google’s model list](https://ai.google.dev/api/models) with your selected secret. This sends no messages. The picker shows Gemini text models supporting `generateContent`. Daily limits, pricing and CLI account access may vary. Gemini CLI requires a secret in its own settings for this list. This choice applies to the current chat.
+
+**Conversation context** sets the default for new Gemini API chats. Idea requests use separate JSON replies.
+
+## Antigravity CLI, Gemini CLI and Claude Code
+
+Enable each desktop connection under **Agency → Model**. Enter the absolute executable path if needed. The installation check verifies the path and execution permissions without launching the program. For nvm installations enter the absolute path from `which gemini`. Use trusted installations and review their local configuration.
+
+- **Antigravity CLI** uses the `agy` login. Its macOS default path is `/opt/homebrew/bin/agy`.
+- **Gemini CLI** runs `gemini`. Choose API key authentication in the CLI. The CLI can load `GEMINI_API_KEY` from its own configuration. Optionally select an Obsidian secret to pass to this process as an environment variable. The direct API does not read `.env`.
+- **Claude Code** uses the `claude` login.
+
+When you send, Google or Anthropic receives your prompt, selected context, applicable chat history and, for ideas, fields and candidates. Charges, local CLI logs and provider storage depend on your account and configuration. Cancellation cannot recall data already sent.
+
 ## Apple Shortcuts
 
 ### Register a shortcut
@@ -80,7 +111,7 @@ Text returns are limited to 8 million characters, image envelopes to 8 images pe
 
 ### Errors and overlapping jobs
 
-Emergence does not automatically retry failed Apple requests. This plugin instance allows one outstanding Apple shortcut handoff at a time, across configured shortcuts and both Agency tasks. Progress and partial results keep it reserved; a final callback releases it. The reservation survives an Obsidian restart.
+Emergence does not automatically retry failed Apple requests. This plugin instance allows one outstanding Apple shortcut handoff at a time, across configured shortcuts and both Agency tasks. Progress and partial results keep it reserved; a final callback releases it. After a restart, only requests for ideas can still receive a pending callback.
 
 If a shortcut has finished or been cancelled in Apple but sends no callback, select **Release an already stopped shortcut** in Agency. This stops waiting in Emergence; it does not stop the shortcut in Apple. Do not release a shortcut that is still running.
 
@@ -100,7 +131,7 @@ Ordinary requests start a new conversation unless **Continue conversation** is s
 
 Text streams into the result area. Image generation uses the CLI’s native image tool when supported by the installed version, account and service. Ask for the image in the prompt; returned images are previewed and saved only on request. Failures retain already received output. Closing the Agency view does not cancel the job; use its stop control or the cancel command.
 
-For this connector’s child process, shell tools, connected apps, configured MCP services, hooks and delegation are disabled. It uses a dedicated work directory in the plugin folder and read-only sandboxing. These choices do not rewrite your own Codex configuration. Codex manages its separate conversation history outside Emergence; the plugin’s 20-job limit does not remove that history.
+For this connector’s child process, shell tools, connected apps, configured MCP services, hooks and delegation are disabled. It uses a dedicated work directory in the plugin folder and read-only sandboxing. These choices do not rewrite your own Codex configuration. Codex manages its separate conversation history outside Emergence.
 
 ## References
 

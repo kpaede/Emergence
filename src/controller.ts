@@ -260,7 +260,7 @@ export class EmergenceController {
     // Keep the user's prompt intact. Only context is condensed, using every part.
     if(!request.contextText)throw error;
     const prefix=draft.text.trim();
-    const make=(text:string):Message[]=>[messages[0]!,{role:'user',content:prefix+'\n\n'+text},...messages.slice(2)];
+    const make=(text:string):Message[]=>[...messages.slice(0,-1),{role:'user',content:prefix+'\n\n'+text}];
     const overview=await prepareLongContext(this.provider,request.contextText,prefix||tr('agency.defaultQuestion'),settings,abort.signal,
      text=>{try{ensureBudget(make(text),settings,maxTokens);return true;}catch{return false;}},
      {progress:message=>{this.status=message;this.notify();}});

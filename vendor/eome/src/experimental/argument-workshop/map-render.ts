@@ -6,8 +6,6 @@ import { acceptsBranch } from './grouping';
 import { cardPorts, connectorOffset } from './card-ports';
 import { appendZoteroBadge } from '../../view/node-overlay-controls';
 import { measureFrameText } from './frame-obstacles';
-import { frameRoles } from './frame-members';
-import type { MemberRole } from './model';
 import { edgeSvg, svgElement } from './edge-render';
 import { openPriority, priority, priorityLabels } from './comments';
 import { contentLabel, contentOf, contentTypes, structures } from './vocabulary';
@@ -106,7 +104,6 @@ export interface MapInteractions {
   field(entity:string,key:CardField,anchor:Element,fallback:string): void;
   relation: OpenRelation;
   resize(layout: MapLayout, surface: HTMLElement): void;
-  role(placement: string, key: MemberRole): void;
   expand(entity: string, placement: string): void;
 }
 
@@ -242,7 +239,6 @@ export function renderWorkshopMap(host: HTMLElement, app: App, file: TFile, comp
     return svg;
   };
   const elements = new Map<string, HTMLElement>();
-  const definitions = new Map(snapshot.document.cards.map(c=>[c.properties.placement,c.properties.definition]));
   for (const [id, { card, x, y, width, height }] of layout.cards) {
     const box = surface.createDiv({ cls: `eome-arg-card${card.draft ? ' is-draft' : ''}`, attr: {
       'data-card-placement': id, 'data-kind': card.definition?.kind ?? 'missing',
@@ -290,22 +286,6 @@ export function renderWorkshopMap(host: HTMLElement, app: App, file: TFile, comp
       select.onclick = e => {
         if (!(e.target as Element).closest('a')) actions.select(id);
       };
-      const container = definitions.get(snapshot.frames.owners.get(id) ?? '');
-      const roles = container && frameRoles(container);
-      if (roles?.length) {
-        const picker = header.createEl('select',{cls:'eome-role-picker',attr:{'aria-label':t("Role in complex", "Rolle im Komplex")}});
-        picker.createEl('option',{text:memberRole || t("Role…", "Rolle …"),value:''}).disabled = true;
-        for (const {key,label} of roles) {
-          const active = container?.memberRoles?.[key]?.includes(id);
-          picker.createEl('option',{text:(active ? '− ' : '+ ') + label,value:key});
-        }
-        picker.value = '';
-        picker.onchange = () => {
-          const role = roles.find(r=>r.key===picker.value);
-          picker.value = '';
-          if (role) actions.role(id,role.key);
-        };
-      }
       if (d) {
         appendZoteroBadge(header,{text:[card.markdown,d.citation,d.context,d.label,d.summary].filter(Boolean).join('\n')});
       }

@@ -43,3 +43,6 @@ data.json
 
 # Generated release artifacts
 /dist/
+
+# Local command-line model workspace
+.agency-cli/

@@ -57,6 +57,10 @@ export interface Profile {
 }
 export interface Settings {
  workspaceViews?:import('./ui/panel').Tab[];
+ geminiApi?:import('./agency/cli/gemini-model').GeminiConfig;
+ gemini?:import('./agency/cli/model').CliSettings;
+ antigravity?:import('./agency/cli/model').CliSettings;
+ claude?:import('./agency/cli/model').CliSettings;
  codex?:import('./codex/model').CodexSettings;
  shortcuts?:import('./shortcuts/model').ShortcutAction[];
  tetrad?:{format:import('./tetrad/preferences').TetradFormat};

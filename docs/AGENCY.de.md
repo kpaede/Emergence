@@ -10,6 +10,37 @@ Starte Ollama und installiere dein gewünschtes Modell. Unter **Einstellungen �
 
 Nur Loopback-Adressen sind erlaubt. `localhost` auf einem iPhone bezeichnet nicht deinen Mac. Ein lokaler Auftrag wechselt nicht automatisch zu einem anderen Anbieter.
 
+## Verläufe und Kontext
+
+Mit **← / →** oben blätterst du durch alle Chats. Die jüngste Aktivität steht rechts. Am neuesten Chat öffnet **→** einen leeren Chat. Eine neue Nachricht oder eine eingehende Antwort rückt den Chat ganz nach rechts. Die letzte Antwort ist in Markdown bearbeitbar.
+
+- **Freier Chat** zeigt alle Anfragen untereinander. Wechsle das Modell nach Belieben. Jede Anfrage enthält nur deine Eingabe und ausdrücklich gewählte Anhänge.
+- **Mit Kontext** verwendet ausschließlich den aktuellen Chat. **Nur letzter Austausch** und **Voller Chatverlauf** senden die entsprechenden Fragen und Textantworten ohne frühere Notizanhänge. Zwischen beiden kannst du im selben Chat wechseln. **Gemini-Sitzung starten** verwendet stattdessen die [Sitzungsverwaltung der Gemini CLI](https://geminicli.com/docs/cli/session-management/). Emergence setzt nur die hier gestartete Sitzung über ihre Kennung fort. Die CLI kennt auch frühere Anhänge und Originalantworten. Diese lassen sich im Chat aufklappen.
+
+Der Wechsel zwischen freiem Chat, mitgesendetem Verlauf und nativer Sitzung öffnet bei vorhandenem Inhalt einen neuen Chat. Auch ein Anbieterwechsel im Kontextchat öffnet einen freien Chat. So landen frühere Nachrichten nicht versehentlich bei einem anderen Dienst.
+
+Emergence hält die 20 zuletzt aktiven Chats nur im Arbeitsspeicher. Es gibt keine feste Nachrichtenanzahl pro Chat. Speicher, Modellkontext und Anfragegrenzen gelten weiterhin. Bei einem weiteren Chat entfällt der älteste abgeschlossene Chat. `/clear` leert den aktuellen Chat und trennt seine Sitzung. Beim Entladen des Plugins oder Beenden von Obsidian gehen alle Chats verloren. Eigenständige CLI-Protokolle bleiben erhalten.
+
+## Gemini API
+
+Öffne **Einstellungen → Emergence → Agentur → Modell → Gemini API**. Lege den Schlüssel mit der Obsidian-Auswahl als Secret an oder wähle ein bestehendes Secret. Aktiviere den Zugang und speichere die Einstellungen. Emergence speichert nur den Namen. Beim Senden übermittelt das Plugin den Schlüssel im Header `x-goog-api-key` an Googles [generateContent-Endpunkt](https://ai.google.dev/api/generate-content).
+
+**Free Tier** und `gemini-3.5-flash-lite` sind voreingestellt. Weitere Modelle sind `gemini-3.8-flash` und `gemini-helium`. Die Tarifauswahl steuert die Hinweise. [Google AI Studio](https://aistudio.google.com/rate-limit) zeigt die tatsächlichen Projektlimits. RPM und TPM zählen Anfragen und Tokens pro Minute, RPD Anfragen pro Tag.
+
+Die Modellwahl in den Einstellungen ist der Standard. Klicke im Verlauf auf den Modellnamen. Emergence ruft mit dem gewählten Secret die [Google-Modellliste](https://ai.google.dev/api/models) ab. Die Abfrage enthält keine Nachrichten. Die Auswahl berücksichtigt Gemini-Textmodelle mit `generateContent`. Tageskontingente, Tarif und Verfügbarkeit im CLI-Konto können abweichen. Für Gemini CLI erfordert die Liste ein im CLI-Bereich ausgewähltes Secret. Die Auswahl gilt für diesen Chat.
+
+**Gesprächskontext** legt den Standard für neue Gemini-API-Chats fest. Ideen verwenden separate JSON-Antworten.
+
+## Antigravity CLI, Gemini CLI und Claude Code
+
+Aktiviere jeden Zugang einzeln unter **Agentur → Modell**. Trage am Desktop bei Bedarf den absoluten Programmpfad ein. **Installation prüfen** kontrolliert Pfad und Ausführungsrechte ohne Programmstart. Bei einer nvm-Installation trage den vollständigen Pfad aus `which gemini` ein. Verwende ausschließlich vertrauenswürdige Installationen und prüfe auch ihre lokalen Konfigurationen.
+
+- **Antigravity CLI** nutzt die Anmeldung von `agy`. Unter macOS ist `/opt/homebrew/bin/agy` voreingestellt.
+- **Gemini CLI** nutzt `gemini`. Wähle die API-Schlüssel-Anmeldung in der CLI. Die CLI kann `GEMINI_API_KEY` aus ihrer eigenen Konfiguration laden. Optional übergibt Emergence ein ausgewähltes Obsidian-Secret als Umgebungsvariable nur an diesen Prozess. Die direkte API liest keine `.env`.
+- **Claude Code** nutzt die Anmeldung von `claude`.
+
+Google bzw. Anthropic erhalten beim Senden die Anfrage, den gewählten Kontext, im Gespräch den beschriebenen Verlauf und bei Ideen auch Felder und Kandidaten. Kosten, lokale CLI-Protokolle und Speicherung beim Anbieter hängen von Konto und Konfiguration ab. Ein Abbruch kann eine bereits übertragene Anfrage nicht zurückholen.
+
 ## Apple-Kurzbefehle
 
 ### Kurzbefehl eintragen
@@ -80,7 +111,7 @@ Text-Rückgaben sind auf acht Millionen Zeichen begrenzt, Bild-Rückgaben auf ac
 
 ### Fehler und überlappende Aufträge
 
-Emergence wiederholt fehlgeschlagene Apple-Anfragen nicht automatisch. Pro Plugin-Instanz darf ein Apple-Kurzbefehl auf Rückmeldung warten, gemeinsam über alle eingerichteten Kurzbefehle und beide Agentur-Aufgaben. Fortschritt und Teilantworten halten ihn reserviert; ein abschließender Callback gibt ihn frei. Die Reservierung bleibt nach einem Obsidian-Neustart bestehen.
+Emergence wiederholt fehlgeschlagene Apple-Anfragen nicht automatisch. Pro Plugin-Instanz darf ein Apple-Kurzbefehl auf Rückmeldung warten, gemeinsam über alle eingerichteten Kurzbefehle und beide Agentur-Aufgaben. Fortschritt und Teilantworten halten ihn reserviert; ein abschließender Callback gibt ihn frei. Nach einem Neustart nimmt Emergence nur noch ausstehende Rückmeldungen zu Ideenaufträgen an.
 
 Wenn der Kurzbefehl in Apple bereits beendet oder abgebrochen ist, aber kein Callback kommt, wähle **Bereits beendeten Kurzbefehl freigeben** in der Agentur. Das beendet nur das Warten in Emergence und stoppt keinen Kurzbefehl in Apple. Gib einen noch laufenden Kurzbefehl nicht frei.
 
@@ -100,7 +131,7 @@ Normale Anfragen starten eine neue Unterhaltung, wenn **Gespräch fortsetzen** n
 
 Text erscheint während der Generierung im Ergebnisbereich. Bildgenerierung verwendet das native Bildwerkzeug der CLI, soweit installierte Version, Konto und Dienst es unterstützen. Bitte im Prompt um das Bild; zurückgegebene Bilder werden angezeigt und nur auf Wunsch gespeichert. Bei Fehlern bleiben bereits empfangene Inhalte erhalten. Das Schließen der Agentur bricht den Auftrag nicht ab; verwende den Stopp-Schalter oder den Abbruchbefehl.
 
-Für diesen gestarteten CLI-Prozess sind Shell-Werkzeuge, verbundene Apps, konfigurierte MCP-Dienste, Hooks und Delegation deaktiviert. Er verwendet ein eigenes Arbeitsverzeichnis im Plugin-Ordner und eine schreibgeschützte Sandbox. Deine persönliche Codex-Konfiguration wird dabei nicht umgeschrieben. Codex verwaltet seinen eigenen Gesprächsverlauf außerhalb von Emergence; die Grenze von 20 Plugin-Aufträgen löscht diesen Verlauf nicht.
+Für diesen gestarteten CLI-Prozess sind Shell-Werkzeuge, verbundene Apps, konfigurierte MCP-Dienste, Hooks und Delegation deaktiviert. Er verwendet ein eigenes Arbeitsverzeichnis im Plugin-Ordner und eine schreibgeschützte Sandbox. Deine persönliche Codex-Konfiguration wird dabei nicht umgeschrieben. Codex verwaltet seinen eigenen Gesprächsverlauf außerhalb von Emergence.
 
 ## Referenzen
 

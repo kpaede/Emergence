@@ -1,3 +1,5 @@
+import {planTool} from '../src/experimental/argument-workshop/tool-drop';
+import {insertContent} from '../src/experimental/argument-workshop/landscape';
 import {describe,it,expect,vi} from 'vitest';
 import {blankWorkshop} from '../src/experimental/argument-workshop/codec';
 import {workshopSnapshot} from '../src/experimental/argument-workshop/controller';
@@ -57,5 +59,40 @@ describe('moving cards on the workshop map',()=>{
   it('does not draw a second connection when the destination is already linked',()=>{
     const text=source.replace('\t  Reason','\t  Verbindung other: [New](#^b)\n\t  Beziehungstyp: Spannung\n\t  Reason');
     expect(move(text).relations.filter(r=>r.target==='b')).toHaveLength(1);
+  });
+});
+
+describe('creating cards with the connection handle',()=>{
+  const base=workshopSnapshot(source);
+  const preset:ToolChoice={content:'concept',subtype:'Grundbegriff',predicate:{
+    family:'critique',subtype:'Bestreitet',direction:'both',pattern:'dotted',weight:'thick',sketch:false,
+  }};
+  it('creates the same connected child as a sample drop, including both subtypes',()=>{
+    const {plan}=planTool(base,{type:'tool',from:'a',fromPlacement:'a',tool:preset},{kind:'free'});
+    expect(plan?.from).toBeUndefined();
+    const after=insertContent(source,plan!,'new');
+    const sample=insertContent(source,{tool:preset,destination:{kind:'card',id:'a'}},'new');
+    const withoutGeneratedId=(text:string)=>text.replace(/Verbindung e-[a-f0-9]{24}:/,'Verbindung generated:');
+    expect(withoutGeneratedId(after)).toEqual(withoutGeneratedId(sample));
+    const snapshot=workshopSnapshot(after);
+    expect(snapshot.bindings.parent.get('new')).toBe('a');
+    expect(snapshot.document.definitions.get('new')?.properties.definition).toMatchObject({content:'concept',subtype:'Grundbegriff'});
+    expect(snapshot.relations.find(r=>r.source==='new')).toMatchObject({...preset.predicate,target:'a'});
+  });
+  it('preserves an outline-only child and never assigns a free position to a ring',()=>{
+    const tool:ToolChoice={content:'junction'};
+    const {plan}=planTool(base,{type:'tool',from:'c',tool},{kind:'free'});
+    const child=workshopSnapshot(insertContent(source,plan!,'ring'));
+    expect(child.bindings.parent.get('ring')).toBe('c');
+    expect(child.bindings.primary.has('ring')).toBe(false);
+    const root=planTool(base,{type:'tool',tool},{kind:'free'}).plan!;
+    const out=workshopSnapshot(insertContent(source,root,'ring'));
+    expect(out.bindings.parent.has('ring')).toBe(false);
+    expect(out.document.definitions.get('ring')?.properties.position).toBeUndefined();
+  });
+  it('continues to connect existing cards without inserting children',()=>{
+    const {plan}=planTool(base,{type:'tool',from:'c',tool:preset},{kind:'card',id:'d'});
+    expect(plan).toMatchObject({from:'c',destination:{kind:'card',id:'d'}});
+    expect(planTool(base,{type:'tool',from:'c',tool:preset},{kind:'card',id:'c'}).plan).toBeUndefined();
   });
 });

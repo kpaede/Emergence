@@ -26,7 +26,7 @@ function workshopControls(host: HTMLElement, options: ReturnType<typeof workshop
     .addOptions(Object.keys(contentTypes).filter(k=>k!=='junction').reduce<Record<string,string>>((o,k)=>({...o,[k]:contentTypes[k as ContentType]}),{})).setValue(options.keyboard.content)
     .onChange(value=>actions.save({keyboardCard:value as ContentType})));
   new Setting(host).setName(t("Relation to parent", "Beziehung zur Elternkarte")).addDropdown(dropdown=>dropdown
-    .addOptions({...families,off:t("No connection", "Ohne Verbindung")}).setValue(options.keyboard.predicate?.family ?? 'off')
+    .addOptions({...families,off:t("No line", "Ohne Linie")}).setValue(options.keyboard.predicate?.family ?? 'off')
     .onChange(value=>actions.save({keyboardRelation:value as Family|'off'})));
   host.createEl('h3', { text: t("Lines for new relations", "Linien für neue Beziehungen") });
   for (const family of familyKeys) {

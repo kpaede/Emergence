@@ -3,7 +3,7 @@ import { linePatterns, lineWeights, patternOf, lineStyle, type LinePattern, type
 import { showWorkshopMenu } from './workshop-actions';
 import { chooseCardType, familyButton, variantArrow, Variants } from './type-menu';
 import { deleteCards } from './delete-cards';
-import { assignMember, changeComplex } from './frame-members';
+import { assignMember } from './frame-members';
 import { Menu, Notice } from 'obsidian';
 import { WorkshopDialog, type DialogTarget } from './dialogs';
 import type { Card } from './model';
@@ -12,7 +12,7 @@ import { treeKinds } from './grouping';
 import { changeContent, leaveRelation, reviseRelation, splitRelation } from './landscape';
 import { appendCard, moveCard, reviseDefinition } from './operations';
 import { contentKeys, contentOf, contentTypes, familyKeys, gloss, type Family, type ContentType,
-  type Direction, type Relation, structures } from './vocabulary';
+  type Direction, type Relation } from './vocabulary';
 
 function run(target: DialogTarget, transform: (s: string) => string, at?: string) {
   void target.save(transform, at).catch((e: unknown) => new Notice(e instanceof Error ? e.message : t("Save failed.", "Speichern fehlgeschlagen.")));
@@ -77,11 +77,6 @@ export function showCardType(target:DialogTarget, at:string, anchor:HTMLElement,
         menu.addItem(i=>i.setTitle(fragment).setChecked(key===content && current===pick).onClick(()=>apply(pick)));
       }
       menu.addSeparator();
-    } else if (d.structure && d.structure!=='visual') {
-      for (const key of ['complex','argument','development'] as const) menu.addItem(i=>
-        i.setTitle(structures[key]).setChecked(key===d.structure).onClick(()=>{
-          if (d.structure!==key) run(target,s=>changeComplex(s,entity,key),at);
-        }));
     }
     menu.addItem(i=>i.setTitle(t("Edit label", "Bezeichnung bearbeiten")).setIcon('pencil').onClick(rename));
   });

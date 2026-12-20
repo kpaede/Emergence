@@ -1,10 +1,10 @@
+import { outlineChild } from './outline-edges';
 import { t, onLanguageChange } from '../../i18n';
 import {insertOnLine,type InsertDrop} from './insert-on-line';
 import { appendDebate, copyCards, pasteCards } from './card-clipboard';
 import { pasteExcerpt, readExcerpt, registerExcerptPaste } from './excerpt-paste';
 import { rewire, type WireDrop } from './rewire';
 import { changeNotation } from './codec';
-import { toggleRole } from './frame-members';
 import { editCaption, type CardField } from './inline-caption';
 import { gloss, contentOf } from './vocabulary';
 import { buildTools } from './tool-palette';
@@ -31,7 +31,7 @@ import { DocumentConflictError } from '../../storage/document-writer';
 import { WorkshopController, workshopSnapshot, needsOutlinePreview, type WorkshopSnapshot } from './controller';
 import { applyBranch, type BranchDrop } from './card-motion';
 import { junctionSegment } from './junction-segments';
-import { changePlacement, reviseDefinition } from './operations';
+import { reviseDefinition } from './operations';
 import { exportWorkshopSvg, defaultHeading, renderWorkshopMarkdown, iconButton, renderWorkshopMap, updateBadge } from './map-render';
 import { durableId, openCardDialog, openLinkDialog, type DialogTarget } from './dialogs';
 import { buildOutlineCopy } from './outline-panel';
@@ -43,7 +43,7 @@ import { exportReadableMarkdown } from './projection';
 import { ImportArgdown } from './exchange/dialog';
 import { exportArgdown } from './exchange/print';
 import { showWorkshopMenu } from './workshop-actions';
-import { WorkshopDrag, type PositionDrop, type CommentDrop } from './workshop-drag';
+import { WorkshopDrag, type CommentDrop } from './workshop-drag';
 import { WorkshopViewport } from './workshop-viewport';
 import { applyLink } from './workshop-drop';
 import { WorkshopOptions } from './workshop-options';
@@ -311,16 +311,24 @@ export class WorkshopView extends TextFileView {
       (ids, extend) => this.markCards(ids, extend)));
     this.drag = controls.addChild(new WorkshopDrag(root, this.map, dragStatus, (drop, snapshot) => this.commitDrop(drop, snapshot),
       () => this.tools.read(), () => this.selection));
-    this.tools = buildTools(list, heading, this.drag, () => this.placeTool(this.selected), type => {
+    this.tools = buildTools(list, heading, this.drag, () => this.placeTool(this.selected), () => {
       const snapshot = this.controller?.snapshot;
       if (!snapshot) return;
-      const id = documentIdGenerator(snapshot.document)(type, 'group');
+      const id = documentIdGenerator(snapshot.document)('complex', 'group');
       const placements = new Set(this.selection);
-      void this.apply(source => makeStructure(source, placements, type, id), undefined, snapshot).then(() => {
+      void this.apply(source => makeStructure(source, placements, 'complex', id), undefined, snapshot).then(() => {
         if (this.cards.has(id)) this.reveal(id,false);
       });
     }, item => void this.createCard({ item, at: this.selected }), (id,predicate) => {
       const current = this.controller?.snapshot;
+      const child=outlineChild(id);
+      if (current && child && this.selectedEdge===id) {
+        const parent=current.bindings.parent.get(child);
+        if (parent && !current.bindings.primary.has(child)) {
+          void this.apply(source=>attach(source,child,{content:'statement',predicate},{kind:'card',id:parent}),undefined,current);
+        }
+        return;
+      }
       const segment=junctionSegment(current,id);
       if(segment && this.selectedEdge===id) {
         void this.apply(source=>segment.change(source,predicate),undefined,current);
@@ -772,7 +780,6 @@ export class WorkshopView extends TextFileView {
         this.drag?.setSurface(current(), layout, surface,rendered.preview);
         this.renderSelection();
       },
-      role: (placement,key) => void this.apply(source => toggleRole(source,placement,key),placement,current()),
       expand: (entity, placement) => void this.apply(source => reviseDefinition(source, entity, { collapsed: undefined }), placement, current()),
     }, expanded);
     this.cards = rendered.elements;
@@ -886,12 +893,8 @@ export class WorkshopView extends TextFileView {
     void this.createCard({ tool, destination: card ? { kind: 'card', id: card.entity } : { kind: 'free' } });
   }
 
-  private commitDrop(drop: PositionDrop | CommentDrop | ToolDrop | BranchDrop | WireDrop | InsertDrop, snapshot: WorkshopSnapshot): void {
+  private commitDrop(drop: CommentDrop | ToolDrop | BranchDrop | WireDrop | InsertDrop, snapshot: WorkshopSnapshot): void {
     if (this.controller?.snapshot !== snapshot && this.inline?.edit.display !== snapshot) return;
-    if(drop.type==='position') {
-      void this.apply(source=>changePlacement(source,drop.placement,{position:drop.point}),drop.placement,snapshot);
-      return;
-    }
     if (drop.type==='insert') {
       if (drop.placement) void this.apply(source=>insertOnLine(source,snapshot,drop).source,drop.placement,snapshot);
       else void this.createCard(drop);
@@ -986,11 +989,13 @@ export class WorkshopView extends TextFileView {
     for (const id of this.selection) if (!this.cards.has(id)) this.selection.delete(id);
     if (snapshot) this.options.toolbar.outlineStats.setText(this.selection.size > 1
       ? this.selection.size + '/' + this.cards.size : String(this.cards.size));
+    const child=outlineChild(this.selectedEdge);
+    if (child) this.selectedEdge=snapshot?.bindings.primary.get(child) ?? this.selectedEdge;
     if (this.selectedEdge && !Array.from(this.map.querySelectorAll<SVGGElement>('.eome-arg-edge')).some(el=>el.dataset.edge === this.selectedEdge)) this.selectedEdge = undefined;
     const selected = snapshot?.graph.cards.find(c => c.placement === this.selected);
     const content = selected?.definition && !this.selectedEdge && contentOf(selected.definition);
     this.tools?.update(this.selection.size,junctionSegment(snapshot,this.selectedEdge)?.relation ?? snapshot?.relations.find(r=>r.id === this.selectedEdge),snapshot?.settings.directions,
-      content && selected ? {entity:selected.entity,content,subtype:selected.definition?.subtype} : undefined);
+      content && selected ? {entity:selected.entity,content,subtype:selected.definition?.subtype} : undefined,outlineChild(this.selectedEdge) ? this.selectedEdge : undefined);
     const first = snapshot?.graph.edges.find(link => link.source === selected?.entity);
     const joint = first?.kind === 'premise' && this.cards.get(selected!.placement)?.hasClass('is-premise');
     const active = this.selectedEdge ?? selected?.definition?.links?.[0]?.id ??

@@ -9,6 +9,9 @@ import {startAgency} from './execution';
 import {renderAgencyResults} from './results';
 import {previousAnswer} from './previous-answer';
 import {showContextMenu} from './context-menu';
+import {currentFeed,feedsFor} from './chat';
+import {chatPicker} from './chat-picker';
+import {cliConfig,isCli,isModel} from './cli/model';
 import {executorPicker} from './executor-picker';
 import {CODEX_EXECUTOR} from '../codex/model';
 import {codexAvailable} from '../codex/desktop';
@@ -17,12 +20,13 @@ import {selectedConversation} from '../codex/conversation';
 /** A transcript and one composer; Obsidian owns fonts, controls and popup menus. */
 export function renderAgency(ctx:PanelContext):void {
  const {host,controller:c}=ctx,state=agencyState(ctx.state),draft=state.drafts[state.task];
- const ideas=state.task==='ideas',codex=state.executor===CODEX_EXECUTOR,shortcut=state.executor!=='local'&&!codex,runOnly=shortcut&&!ideas&&draft.runOnly;
+ if(state.task==='ask'&&!state.chat)currentFeed(state,feedsFor(c.shortcutRuns?.items??[]));
+ const ideas=state.task==='ideas',codex=state.executor===CODEX_EXECUTOR,shortcut=!isModel(state.executor),runOnly=shortcut&&!ideas&&draft.runOnly;
  const busy=!!state.busy||!!c.abort||c.applyingIdea||!!c.profilePromptSave;
  host.removeClass('em-analysis-compact');host.addClass('em-agency');
  const modes=host.createDiv({cls:'em-agency-modes',attr:{'aria-label':t('agency.task')}});
  for(const task of ['ask','ideas'] as AgencyTask[]){
-  const mode=button(modes,t(task==='ask'?'agency.ask':'labels.suggest_ideas'),()=>{state.task=task;state.error=undefined;ctx.repaint();},busy);
+  const mode=button(modes,t(task==='ask'?'agency.ask':'labels.suggest_ideas'),()=>{if(task==='ask'&&state.chat)state.executor=state.chat.executor;state.task=task;state.error=undefined;ctx.repaint();},busy);
   mode.setAttribute('aria-pressed',String(state.task===task));mode.dataset.emFocus='agency-task-'+task;
  }
  c.syncAgencyReview();renderAgencyResults(host,ctx);c.syncAgencyReview();
@@ -59,16 +63,23 @@ export function renderAgency(ctx:PanelContext):void {
   });});profile.disabled=busy;profile.dataset.emFocus='agency-profile';
  }
  executorPicker(choices,ctx,busy);
+ chatPicker(choices,ctx,busy);
  const blockers=ideas?c.assignmentBlockers():[];
  const pending=shortcut?c.shortcutRuns?.pendingShortcut():undefined;
  const feedback=host.createDiv({cls:'em-agency-feedback',attr:{role:'status','aria-live':'polite'}});
  const sync=()=>{
-  const missing=codex?!c.settings().codex?.enabled:shortcut&&!c.settings().shortcuts?.some(action=>action.id===state.executor),unavailable=codex?!codexAvailable():shortcut&&!appleShortcutsAvailable();
+  if(!ideas&&draft.text.trim()==='/clear'){
+   start.disabled=busy||!!ctx.state.analysis.ideaEdit;
+   feedback.setText(t('agency.clearHint'));feedback.hidden=false;
+   return;
+  }
+  const cli=isCli(state.executor);
+  const missing=state.executor==='gemini-api'?!c.settings().geminiApi?.enabled:isCli(state.executor)?!cliConfig(c.settings(),state.executor)?.enabled:codex?!c.settings().codex?.enabled:shortcut&&!c.settings().shortcuts?.some(action=>action.id===state.executor),unavailable=codex||cli?!codexAvailable():shortcut&&!appleShortcutsAvailable();
   const empty=!ideas&&!runOnly&&draft.context==='prompt'&&!draft.text.trim();
   const previousMissing=!ideas&&!runOnly&&draft.includePrevious&&!previousAnswer(c,state.selectedRun);
   const conversationMissing=!ideas&&codex&&draft.continueConversation&&!selectedConversation(c,state.selectedRun);
   start.disabled=busy||!!pending||!!ctx.state.analysis.ideaEdit||empty||missing||unavailable||blockers.length>0||!!previousMissing||!!conversationMissing;
-  const message=state.error??(pending?t('shortcuts.waitForResult'):unavailable?t(codex?'codex.desktopOnly':'shortcuts.appleOnly'):missing?t('agency.chooseExecutor'):previousMissing?t('agency.choosePrevious'):conversationMissing?t('codex.chooseConversation'):blockers.map(issue=>issue.message).join('\n'));
+  const message=state.error??(pending?t('shortcuts.waitForResult'):unavailable?t(cli?'agency.cliDesktop':codex?'codex.desktopOnly':'shortcuts.appleOnly'):missing?t('agency.chooseExecutor'):previousMissing?t('agency.choosePrevious'):conversationMissing?t('codex.chooseConversation'):blockers.map(issue=>issue.message).join('\n'));
   feedback.setText(message);feedback.hidden=!message;feedback.toggleClass('em-error',!!state.error);
   if(pending&&!busy){
    const release=button(feedback,t('shortcuts.releaseStopped'),()=>{void ctx.run(async()=>{if(c.shortcutRuns!.pendingShortcut()?.id===pending.id)await c.shortcutRuns!.fail(pending,'',true);});});

@@ -45,6 +45,8 @@ Wähle eine Überschrift mit blasser Null und dann **Begleitnotiz anlegen**. Ers
 
 Für gewöhnliche Markdown-Notizen stehen beide vollständigen EOME-Editoren über das Dateimenü und die Befehlspalette zur Verfügung, einschließlich Einbettungen und Exporten. EOME ist in Emergence enthalten. Für die zusätzliche Ansicht **Lineage** wird das eigenständige Lineage-Plugin benötigt. [Gemeinsame Entwicklung mit EOME](docs/EOME.md)
 
+Mit **Argumentationsdiagramm als Codeblock einfügen** speicherst du ein Diagramm direkt in der Notiz. Der Stift über dem Block `emergence-argument` öffnet die Werkstatt in einem eigenen Tab mit Vollbildmodus. [Beispiel und Bearbeitung](docs/EOME.md#argumentationsdiagramme-in-notizen)
+
 [Syntax der Argumentationswerkstatt](vendor/eome/docs/argument-workshop/notation.de.md) · [Beispiel](vendor/eome/docs/argument-workshop/denklandschaft.md) · [Tests und Grenzen](docs/EOME-VALIDIERUNG.md)
 
 Einträge können Gedanken, Textauszüge und ihre Herkunft enthalten. Beim Verschieben bleiben Untereinträge zusammen. Im Dokumentmenü liegen Speicher-, Gliederungs- und Dateiaktionen. Vor dem Speichern werden Dateikonflikte geprüft; bestehende Dateien werden nicht unbemerkt ersetzt oder neu angelegt.
@@ -63,13 +65,13 @@ Mehr dazu: [Graph-Konfiguration und Einstellungen](docs/PREFERENCES.md).
 
 ## Agentur
 
-Wähle **An LLM senden** oder **Ideen vorschlagen**. Beide verwenden den gewählten Ausführungsweg: lokales Ollama, einen Apple-Kurzbefehl oder am Desktop die Codex-CLI mit deinem ChatGPT-Konto. Die Verbindungen richtest du unter **Einstellungen → Emergence → Agentur → Modell** ein. Es gibt keinen automatischen Wechsel zu einem Cloud-Anbieter.
+Wähle **An LLM senden** oder **Ideen vorschlagen**. Beide verwenden den gewählten Zugang über Ollama, Apple-Kurzbefehle, Codex, Antigravity, Gemini oder Claude. Die Verbindungen richtest du unter **Einstellungen → Emergence → Agentur → Modell** ein. Es gibt keinen automatischen Wechsel zu einem Cloud-Anbieter.
 
 ### An LLM senden
 
 Gib einen Prompt ein und sende ihn mit Enter; Umschalt+Enter fügt einen Zeilenumbruch ein. Über **+** ergänzt du optional den markierten Text, die gesamte Notiz oder die angezeigte vorherige Antwort. Der Prompt wird automatisch mit dem gewählten Kontext übergeben. Ein Klick auf das Kontext-Label entfernt den Anhang. Ein Kurzbefehl kann über **Nur Kurzbefehl ausführen** auch ohne Eingabe starten.
 
-Es ist jeweils eine Antwort sichtbar; **← / →** wechselt zwischen den gespeicherten Aufträgen. Antworten verwenden Obsidians nativen Markdown-Editor mit Live-Vorschau, Quell- und Leseansicht. Du kannst den Cursor setzen, Text auswählen, normal kopieren oder die Antwort lokal bearbeiten. Änderungen bleiben von der Originalantwort getrennt. Textantworten werden nicht automatisch als Notizen gespeichert; zurückgegebene Bilder haben eine ausdrückliche Download-Aktion.
+Im **freien Chat** kannst du Modelle ohne automatischen Verlauf wechseln. **Mit Kontext** bleibt der Verlauf auf diesen Chat begrenzt. Die Gemini CLI kann ihre eigene Sitzung fortsetzen. Mit **← / →** oben blätterst du zwischen Verläufen. **→** am neuesten Verlauf öffnet einen leeren. Über den Modellnamen rufst du die Gemini-Modelle bei Google ab und wählst eines für diesen Verlauf. Die letzte Antwort verwendet Obsidians nativen Markdown-Editor mit Live-Vorschau, Quell- und Leseansicht. Du kannst den Cursor setzen, Text auswählen, normal kopieren oder die Antwort lokal bearbeiten. Änderungen bleiben von der Originalantwort getrennt. Textantworten werden nicht automatisch als Notizen gespeichert; zurückgegebene Bilder haben eine ausdrückliche Download-Aktion.
 
 Mit Codex setzt **Gespräch fortsetzen** die Unterhaltung bis zur angezeigten abgeschlossenen Codex-Antwort fort. Bei einer älteren Antwort entsteht ein Zweig bis zu diesem Punkt. **Vorherige Antwort anhängen** kopiert dagegen nur deren Text in eine neue Anfrage. Die beiden Optionen sind getrennt und schließen sich gegenseitig aus.
 
@@ -87,6 +89,10 @@ Alle Ausführungswege verwenden dieselbe Prüfung und manuelle Übernahme. Ander
 | --- | --- | --- |
 | Ollama | Ollama lokal starten, ein Modell installieren und in den Modelleinstellungen der Agentur auswählen. | Nur Loopback-Verbindungen. |
 | Apple-Kurzbefehle | Unter **Agentur → Apple-Kurzbefehle** den genauen Namen hinzufügen. Eine leere Beschriftung übernimmt diesen Namen. | macOS, iPhone und iPad. |
+| Antigravity CLI | Im Terminal mit `agy` anmelden und den Programmpfad prüfen. | Desktop |
+| Gemini CLI | `gemini` konfigurieren, optional ein Obsidian-Secret als API-Schlüssel auswählen. | Desktop |
+| Gemini API | API-Schlüssel als Obsidian-Secret auswählen. | Desktop und Mobilgeräte |
+| Claude Code | Im Terminal mit `claude` anmelden und den Programmpfad prüfen. | Desktop |
 | Codex-CLI | Die offizielle CLI installieren, `codex login` ausführen, sie in den Modelleinstellungen aktivieren und die Verbindung prüfen. | Nur Desktop. |
 
 Der Apple-Kurzbefehl muss den vorbereiteten Prompt lesen und sein Ergebnis an Emergence zurückgeben. Codex unterstützt laufende Textausgabe, Gesprächsfortsetzung und Bildgenerierung, soweit Konto und CLI diese anbieten. Die genaue Einrichtung, die Aktionen des empfangenden Kurzbefehls und Rückgabeformate beschreibt [Agentur-Verbindungen](docs/AGENCY.de.md).
@@ -129,13 +135,14 @@ Graph, Notizsuche und Diagrammbearbeitung arbeiten lokal. Emergence hat keine Te
 | --- | --- |
 | Ollama | Vorbereiteter Prompt und gewählter Kontext an den lokalen Server. |
 | Apple-Kurzbefehl | Vorbereitete Eingabe und Rückgabe-Metadaten an deinen Kurzbefehl. Seine Aktionen bestimmen die verwendeten externen Dienste. |
+| Antigravity, Gemini, Claude | Google bzw. Anthropic erhalten beim Senden Prompt, ausgewählten Kontext, im Gespräch bisherige Fragen und Antworten sowie bei Ideen Felder und Kandidaten. Kosten und Speicherung hängen vom Zugang ab. |
 | Codex | Prompt, gewählter Kontext und gegebenenfalls fortgesetzte Unterhaltung an OpenAI unter dem CLI-Konto. |
 | Wikipedia / DuckDuckGo | Die gewählte Rechercheanfrage. Recherchekontext kann anschließend in die gewählte Modellanfrage eingehen. |
 | ZotLit / Zotero | Bibliotheks- und Zitationsdaten über die konfigurierte Integration. |
 
 Ideenanfragen können zusätzlich Notiztitel, Feldbeschreibungen, Profilhinweise und Kandidatentitel aus dem gewählten Bereich enthalten. Prüfe deinen Kurzbefehl und die Einstellungen, bevor du private Inhalte übergibst. ChatGPTs Apple-Integration folgt ihren eigenen Konto- und Verlaufseinstellungen; Emergence garantiert keine Inkognito-Verarbeitung.
 
-Einstellungen, das Änderungsjournal für Beziehungen und bis zu **20 Agentur-Aufträge** liegen lokal in der `data.json` des Plugins. Zu Aufträgen gehören abgeschickte Prompts, empfangene Texte/Bilder und Prüfentscheidungen. Neue Aufträge verdrängen die ältesten abgeschlossenen; laufende werden geschützt. Es gibt keine Löschfrist nach Tagen. Ausdrücklich gespeicherte Bilddateien und Codex’ separater Gesprächsverlauf werden dadurch nicht gelöscht.
+Emergence hält die **20 zuletzt aktiven Chats** ausschließlich im Arbeitsspeicher. Beim Entladen des Plugins oder Schließen von Obsidian gehen sie verloren. `/clear` leert den aktuellen Chat. Beim ersten Laden entfernt Emergence ältere Chat-Einträge aus `data.json`. Dort bleiben Einstellungen, das Änderungsjournal für Beziehungen und bis zu 20 Ideenaufträge mit ihren Prüfentscheidungen. Externe Dienste und CLIs können eigene Verläufe speichern. Manuell gespeicherte Bilder bleiben erhalten.
 
 Ungesendete Prompts und noch nicht eingefügte Diagrammentwürfe bleiben während der laufenden Plugin-Sitzung im Speicher. Große Kurzbefehl-Eingaben können bei der Übergabe die Zwischenablage ersetzen; die normale Ergebnisrückgabe benötigt sie nicht. Notizen ändern sich durch die jeweiligen Bearbeitungs- oder Übernahmeaktionen.
 

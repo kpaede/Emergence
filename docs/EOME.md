@@ -4,6 +4,22 @@ Emergence bündelt den Editor aus EOME 0.3.0. Der genaue Git-Stand und die über
 
 `src/eome/host.ts` registriert den Editor unter Emergence, verwendet die Sprache von Emergence und bindet beide Ansichten an den Begleitabschnitt. Die Registrierungen für ursprüngliche Markdown-Codeblöcke wechseln beim Aktivieren und Deaktivieren des eigenständigen Plugins mit dessen jeweiliger Ansicht. Emergence verwendet eigene View-IDs. Abschnittsspeicherung, Konfliktprüfung und Begleit-IDs liegen in `src/companion`. Die gemeinsame Codebasis ist im Repository enthalten und benötigt weder beim Build noch im Vault einen GitHub-Abruf.
 
+## Argumentationsdiagramme in Notizen
+
+Mit **Argumentationsdiagramm als Codeblock einfügen** entsteht eine erste Karte. Ein Beispiel mit einer zweiten Karte und einem eingerückten Grund sieht so aus.
+
+```emergence-argument
+- ID: these
+  Meine These
+	- Verbindung r1: [Meine These](#^these)
+	  Beziehungstyp: Stützung
+	  Mein Grund
+```
+
+Der Stift öffnet den gewählten Block in einem eigenen Tab. Dort kannst du ins Vollbild wechseln. Die Werkstatt schreibt Änderungen in den Block zurück. Zum Öffnen aus der Quellansicht setze den Cursor in den Block und wähle **In der Argumentationswerkstatt bearbeiten**. Bei parallelen Änderungen am gleichen Block schützt die Zuordnungsprüfung die Fassung der Notiz. Kopiere in diesem Fall eigene Änderungen vor dem erneuten Öffnen.
+
+Ein Block mit `argument-workshop-eome` und dem Pfad einer Werkstattnotiz öffnet diese separate Datei. Wenn das eigenständige EOME die Einbettung übernimmt, steuert es auch deren Bedienelemente. `emergence-argument` bleibt bei Emergence.
+
 ## Änderungen aus Emergence in EOME prüfen
 
 Im Emergence-Checkout erzeugt dieser Befehl einen Patch gegen den festgehaltenen EOME-Stand. Er erfasst auch neue Dateien und noch nicht eingecheckte Änderungen am Editor.

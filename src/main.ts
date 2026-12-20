@@ -63,6 +63,10 @@ export default class EmergencePlugin extends EomeHost {
   this.controller = new EmergenceController(this.app, () => this.settings, async entries => {this.journal = entries; await this.saveSettings();}, this.journal, () => this.saveSettings());
   const c = this.controller;
   this.shortcutRuns=new ShortcutRuns(data.shortcutRuns,()=>this.saveSettings(),()=>c.notify());c.shortcutRuns=this.shortcutRuns;
+  // Remove chat records written by older versions, including interrupted requests.
+  if(Array.isArray(data.shortcutRuns)&&data.shortcutRuns.length!==this.shortcutRuns.items.length){
+   await this.saveData({...data,shortcutRuns:this.shortcutRuns.snapshot()});
+  }
   this.shortcutRuns.resultReceived=run=>receiveAgencyResult(c,run);
   registerShortcutCallbacks(this,this.shortcutRuns,async()=>{await this.open('analysis');});
   this.registerHoverLinkSource('emergence-synopsis',{display:tr("common.emergence_context"),defaultMod:true});

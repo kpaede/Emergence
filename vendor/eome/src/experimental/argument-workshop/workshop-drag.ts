@@ -13,7 +13,6 @@ import { type MapLayout, type Point } from './map-layout';
 import type { QuickCard } from './quick-add';
 import { acceptsBranch } from './grouping';
 
-export type PositionDrop={type:'position';placement:string;point:Point};
 export type CommentDrop = {type:'comment';item:QuickCard;target:string};
 
 interface DragState {
@@ -63,7 +62,7 @@ export class WorkshopDrag extends Component {
   private mutedClick?: { element: HTMLElement; until: number };
 
   constructor(private readonly root: HTMLElement, private readonly map: HTMLElement, private readonly status: HTMLElement,
-    private readonly commit: (drop: PositionDrop | CommentDrop | ToolDrop | BranchDrop | WireDrop | InsertDrop, snapshot: WorkshopSnapshot) => void,
+    private readonly commit: (drop: CommentDrop | ToolDrop | BranchDrop | WireDrop | InsertDrop, snapshot: WorkshopSnapshot) => void,
     private readonly choice: () => ToolChoice, private readonly selection:()=>ReadonlySet<string>) {
     super();
     this.owner = root.ownerDocument;
@@ -86,7 +85,7 @@ export class WorkshopDrag extends Component {
       if (!handle || !placement || event.button !== 0 || !event.isPrimary || !this.context || this.state) return;
       if (element?.closest('.eome-connect')) {
         const from = this.context.layout.cards.get(placement)?.card.entity;
-        if (from) this.start(event,handle,{type:'tool',from,tool:this.choice()},t("Drag to connect", "Verbindung ziehen"));
+        if (from) this.start(event,handle,{type:'tool',from,fromPlacement:placement,tool:this.choice()},t("Drag to connect", "Verbindung ziehen"));
         return;
       }
       if (handle.dataset.cardPlacement) {
@@ -115,13 +114,14 @@ export class WorkshopDrag extends Component {
     }, true);
     this.registerDomEvent(this.root, 'click', event => {
       const muted = this.mutedClick;
-      if (!muted || this.win.performance.now() > muted.until || !muted.element.contains(event.target as Node)) return;
+      if (event.detail===0 || !muted || this.win.performance.now() > muted.until || !muted.element.contains(event.target as Node)) return;
       event.preventDefault();
       event.stopPropagation();
     }, true);
   }
 
   bindTool(handle: HTMLElement, choice: () => ToolChoice): void {
+    handle.addClass('eome-tool-drag');
     this.registerDomEvent(handle, 'mousedown', e => { if (e.button === 0) e.preventDefault(); });
     this.registerDomEvent(handle, 'pointerdown', e => this.start(e, handle, { type: 'tool', tool: choice() }, t("Drag onto a target", "Auf ein Ziel ziehen")));
   }
@@ -152,15 +152,14 @@ export class WorkshopDrag extends Component {
   updateConnector(tool:ToolChoice) {
     const p = tool.predicate;
     const label = p ? [t("Drag to connect", "Verbindung ziehen"),gloss(p),directionNames[p.direction],linePatterns[patternOf(p)],lineWeights[p.weight ?? 'medium']].filter(Boolean).join(' · ')
-      : t("Select relation", "Beziehung auswählen");
+      : t('Drag into empty space to add a child without a line', 'Ins Leere ziehen für eine Unterkarte ohne Linie');
     this.map.querySelectorAll<HTMLButtonElement>('.eome-connect').forEach(button=>{
       button.title = label;
-      button.dataset.preview = p ? gloss(p) + ' ' + ({forward:'→',backward:'←',both:'↔',symmetric:'—'})[p.direction] : '';
+      button.dataset.preview = p ? gloss(p) + ' ' + ({forward:'→',backward:'←',both:'↔',symmetric:'—'})[p.direction] : t('Child without a line','Unterkarte ohne Linie');
       button.setAttribute('aria-label',label);
-      button.hidden = !p;
       button.dataset.family = p?.family ?? '';
       const direction = p?.direction ?? '';
-      if (button.dataset.direction !== direction) setIcon(button,direction === 'both' ? 'move-horizontal' : direction === 'symmetric' ? 'minus' : 'move-up-right');
+      if (button.dataset.direction !== direction) setIcon(button,!p ? 'plus' : direction === 'both' ? 'move-horizontal' : direction === 'symmetric' ? 'minus' : 'move-up-right');
       button.dataset.direction = direction;
       button.dataset.pattern = patternOf(p);
     });
@@ -199,7 +198,7 @@ export class WorkshopDrag extends Component {
         });
       }
       const subject = state.subject;
-      if (subject.type==='rewire' || (subject.type==='tool' && subject.from)) {
+      if (subject.type==='rewire' || (subject.type==='tool' && subject.from && subject.tool.predicate)) {
         const svg=this.context?.surface.querySelector<SVGSVGElement>(':scope > svg');
         if (svg) this.previewLine=wirePreview(svg,state.origin,subject);
       }
@@ -225,7 +224,7 @@ export class WorkshopDrag extends Component {
     if (result?.result.plan) this.commit(result.result.plan, context.snapshot);
   };
 
-  private hit(): { mark?: HTMLElement; zone: 'center'; result: ToolPreview | {label:string;plan?:BranchDrop|WireDrop|InsertDrop|PositionDrop|CommentDrop} } | undefined {
+  private hit(): { mark?: HTMLElement; zone: 'center'; result: ToolPreview | {label:string;plan?:BranchDrop|WireDrop|InsertDrop|CommentDrop} } | undefined {
     const state = this.state;
     const context = this.context;
     if (!state || !context) return undefined;
@@ -244,12 +243,6 @@ export class WorkshopDrag extends Component {
       const card = hit.closest<HTMLElement>('[data-card-placement],.eome-arg-outline-title[data-placement]');
       const placement = card?.dataset.cardPlacement ?? card?.dataset.placement;
       const line=hit.closest<SVGElement>('.eome-arg-edge')?.dataset.edge;
-      const coords=()=>{
-        const rect=context.surface.getBoundingClientRect();
-        const scale=rect.width/context.surface.offsetWidth || 1;
-        const hub=subject.type==='tool' ? subject.tool.content==='junction' : !!context.layout.cards.get(subject.placement)?.card.definition?.junction;
-        return {x:Math.round((x-rect.left)/scale+context.layout.origin.x-(hub?16:90)),y:Math.round((y-rect.top)/scale+context.layout.origin.y-(hub?16:24))};
-      };
       if(line?.startsWith(':junction:')) {
         const id=line.split(':')[2];
         if(subject.type==='tool') return {zone,result:planTool(context.snapshot,subject,{kind:'card',id})};
@@ -260,10 +253,6 @@ export class WorkshopDrag extends Component {
         return {zone,result:insertionTarget(context.snapshot,line,tool,subject.type==='branch' ? subject.branch : undefined)};
       }
       if (subject.type==='branch') {
-        if(!card && this.map.contains(hit) && context.layout.cards.get(subject.placement)?.card.definition?.junction &&
-            !context.layout.owners.has(subject.placement)) {
-          return {zone,result:{label:t('Position junction','Verbindungsknoten positionieren'),plan:{type:'position',placement:subject.placement,point:coords()}}};
-        }
         if (!card || !placement) return {zone,result:{label:t("Drag onto a card or frame", "Auf eine Karte oder einen Rahmen ziehen")}};
         const hasChildren = !!context.snapshot.document.cards.find(c=>c.properties.placement===placement)?.node.children.length;
         const intent = getDropIntent({clientX:x,clientY:y},card,{targetHasChildren:hasChildren});
@@ -290,7 +279,7 @@ export class WorkshopDrag extends Component {
         kind: !subject.from && hit.closest('.eome-member-port') ? 'member' : 'card', id: entity,
       }) };
       if (!this.map.contains(hit)) return;
-      return { zone, result: planTool(context.snapshot, subject, {kind:'free',point:coords()}) };
+      return { zone, result: planTool(context.snapshot, subject, {kind:'free'}) };
     }
     const mark = hit.closest<HTMLElement>('[data-card-placement], .eome-arg-jump[data-placement]');
     const placement = mark?.dataset.cardPlacement ?? mark?.dataset.placement;

@@ -155,14 +155,16 @@ describe('Markdown workshop grammar v1',()=>{
     expect(layoutWorkshop(view).cards.get('hub')).toMatchObject({width:32,height:32});
     expect(workshopChecks(view).hints.some(h=>h.rule==='incomplete-junction')).toBe(false);
   });
-  it('duplicates a junction with original endpoints and draws a separate movable hub',()=>{
+  it('duplicates a junction with original endpoints and ignores stored coordinates in tree layout',()=>{
     const s=duplicateJunction(example,'j-201');
     const hubs=readWorkshop(s).cards.filter(c=>c.properties.definition?.kind==='junction');
     expect(hubs).toHaveLength(2);
     expect(hubs[1].properties.definition?.junction).toEqual(hubs[0].properties.definition?.junction);
     const snapshot=workshopSnapshot(changePlacement(s,'j-201',{position:{x:120,y:37}}));
     const layout=layoutWorkshop(snapshot);
-    expect(layout.cards.get('j-201')!.x+layout.origin.x).toBe(120);
+    const original=layoutWorkshop(workshopSnapshot(s)).cards.get('j-201')!;
+    expect(layout.cards.get('j-201')).toMatchObject({x:original.x,y:original.y});
+    expect(snapshot.document.definitions.get('j-201')?.properties.position).toEqual({x:120,y:37});
     expect(layout.relations.length-snapshot.relations.length).toBe(6);
   });
   it('checks a reproducible stateful sequence including undo and redo after each operation',async()=>{

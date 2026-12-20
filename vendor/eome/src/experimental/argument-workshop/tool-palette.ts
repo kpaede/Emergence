@@ -1,20 +1,22 @@
+import { cardSubtypes } from './card-subtypes';
 import { t } from '../../i18n';
 import { paintLine, type LineStyle } from './line-style';
 import { linePicker } from './line-picker';
 import { chooseCardType, familyButton, typeButton, Variants } from './type-menu';
 import { priorityLabels } from './comments';
 import { setIcon } from 'obsidian';
-import { directionNames, type ContentType, type DirectionSettings, contentLabel, contentKeys, contentTypes, defaultDirection, familyKeys, gloss, structures, structureKeys,
-  toolLabel, type Direction, type Family, type Predicate, type Relation, type Structure, type ToolChoice } from './vocabulary';
+import { directionNames, type ContentType, type DirectionSettings, contentLabel, contentKeys, contentTypes, defaultDirection, families, familyKeys, gloss,
+  toolLabel, type Direction, type Family, type Predicate, type Relation, type ToolChoice } from './vocabulary';
 import type { WorkshopDrag } from './workshop-drag';
 import { comments, type QuickCard } from './quick-add';
 
 export function buildTools(host: HTMLElement, heading:HTMLElement, drag: WorkshopDrag, create: () => void,
-  group: (type: Structure) => void, comment: (item: QuickCard) => void,
+  group: () => void, comment: (item: QuickCard) => void,
   revise: (id:string, predicate:Predicate) => void,
   retype:(entity:string,content:ContentType,subtype?:string)=>void, remove:()=>void) {
   let editing: {entity:string;content:ContentType;subtype?:string} | undefined;
   let selected: Relation | undefined;
+  let emptyEdge: string | undefined;
 
   let presets:DirectionSettings = {};
   let chosenDirection:Direction | undefined;
@@ -46,57 +48,66 @@ export function buildTools(host: HTMLElement, heading:HTMLElement, drag: Worksho
   }
   const cards=contentKeys.map(content=>{
     const item=typeButton(types,contentTypes[content],()=>applyCard(content,cardPick(content)),
-      content==='junction' ? undefined : anchor=>chooseCardType(anchor,content,{content,subtype:cardPick(content)},
+      !cardSubtypes[content].length ? undefined : anchor=>chooseCardType(anchor,content,{content,subtype:cardPick(content)},
         subtype=>applyCard(content,subtype)));
     item.main.dataset.content=content;
+    drag.bindTool(item.main,()=>({...currentTool(),content,subtype:cardPick(content)}));
     return item;
   });
   const relations = section(t("Relation", "Beziehung"));
   const directions = relations.createDiv({cls:'eome-directions',attr:{role:'group','aria-label':t("Relation direction", "Beziehungsrichtung")}});
   const directionButtons = (Object.keys(directionNames) as Direction[]).map(dir => {
     const b = button(directions,'',() => {
-      const p = selected ?? choice.predicate;
+      const p = currentTool().predicate;
       if (!selected) chosenDirection = dir;
       if (p) setPredicate(p.family,p.subtype,dir);
     });
     b.dataset.direction = dir;
     b.title = directionNames[dir];
     b.setAttribute('aria-label', directionNames[dir]);
+    drag.bindTool(b,()=>withPredicate({direction:dir}));
     drawDirection(b,dir);
     return b;
   });
   const lines = relations.createDiv({cls:'eome-relation-strokes'});
   const refreshLines = linePicker(lines,style=>{
-    const p = selected ?? choice.predicate;
+    const p = currentTool().predicate;
     if (p) setPredicate(p.family,p.subtype,p.direction,style);
-  });
+  },(button,style)=>drag.bindTool(button,()=>withPredicate(style())));
   const grid = relations.createDiv({ cls: 'eome-tool-grid' });
   const relationPick=(family:Family)=>{
-    const p=selected ?? choice.predicate;
+    const p=currentTool().predicate;
     return selected?.family===family ? selected.subtype : variants.get(family,p?.family===family ? p.subtype : undefined);
   };
   const choices=[...familyKeys,undefined].map(family=>{
-    if (!family) return typeButton(grid,t("No connection", "Ohne Verbindung"),()=>setPredicate());
+    if (!family) {
+      const item=typeButton(grid,t("No line", "Ohne Linie"),()=>setPredicate());
+      item.main.dataset.noLine='true';
+      drag.bindTool(item.main,()=>({...currentTool(),predicate:undefined}));
+      return item;
+    }
     const apply=(subtype?:string)=>{
       variants.set(family,subtype);
       setPredicate(family,subtype);
     };
-    return familyButton(grid,family,()=>relationPick(family),apply);
+    const item=familyButton(grid,family,()=>relationPick(family),apply);
+    drag.bindTool(item.main,()=>{
+      const active=currentTool();
+      const p=active.predicate;
+      const subtype=relationPick(family);
+      const direction=p?.direction ?? preferred(family,subtype);
+      return {...active,predicate:{...p,sketch:p?.sketch ?? false,family,subtype,direction}};
+    });
+    return item;
   });
   const preview = button(heading, '', create);
   preview.addClass('eome-tool-preview');
   drag.bindTool(preview, currentTool);
-  const grouping = section(t("Create complex", "Komplex bilden"));
-  const groups = structureKeys.filter(type=>type!=='visual').map(type => {
-    const title = type === 'argument' ? 'Argumentation' : type === 'development' ? t("Development", "Entwicklung") : t("General", "Allgemein");
-    const b = button(grouping,'',() => group(type));
-    b.dataset.structure = type;
-    b.title = structures[type];
-    const icon = {visual:'frame',complex:'network',argument:'git-merge',development:'route'}[type];
-    setIcon(b.createSpan(),icon);
-    b.appendText(title);
-    return b;
-  });
+  const grouping = host.createDiv({cls:'eome-tool-section'});
+  const complex = button(grouping,'',group);
+  complex.dataset.structure = 'complex';
+  setIcon(complex.createSpan(),'network');
+  complex.appendText(t("Create complex", "Komplex bilden"));
   const colours = section(t("Comments", "Kommentare")).createDiv({ cls: 'eome-arg-comment-colours' });
   const notes = comments.map((item,i) => {
     const b = button(colours, '', () => comment(item));
@@ -108,24 +119,38 @@ export function buildTools(host: HTMLElement, heading:HTMLElement, drag: Worksho
     drag.bindPalette(b, item, true);
     return b;
   });
+  // Dragging a control overrides just its own setting on the sample. It
+  // must never invoke the click handler and mutate the selected map item.
+  function withPredicate(change:Partial<Predicate>):ToolChoice {
+    const active=currentTool();
+    return active.predicate ? {...active,predicate:{...active.predicate,...change}} : active;
+  }
+  function directionFor(family:Family,subtype?:string) {
+    if (family==='none') return preferred(family,subtype);
+    if (selected && selected.family!=='none') return selected.direction;
+    return (family===choice.predicate?.family && chosenDirection) || preferred(family,subtype);
+  }
   function setPredicate(family?:Family,subtype?:string,dir?:Direction,style?:LineStyle) {
     if (!selected && family !== choice.predicate?.family) chosenDirection = undefined;
-    const direction = dir ?? (family==='none' ? 'symmetric' : selected?.family==='none' ? undefined : selected?.direction) ?? chosenDirection ?? (family ? preferred(family,subtype) : 'forward');
+    const direction = dir ?? (family ? directionFor(family,subtype) : 'forward');
     const {sketch=false,pattern,weight} = style ?? selected ?? choice.predicate ?? {};
     const predicate = family ? {family,subtype,direction,sketch,pattern,weight} : undefined;
-    if (selected && !predicate) return remove();
+    if (emptyEdge && !predicate) return;
     choice = { ...choice, predicate, overrideRelation:true };
+    if (selected && !predicate) return remove();
+    if (emptyEdge && predicate) revise(emptyEdge,predicate);
     if (selected && predicate && (selected.family!==family || selected.subtype!==subtype || style || dir))
       revise(selected.id,predicate);
     refresh();
   }
   function currentTool():ToolChoice {
+    if (emptyEdge) return {...choice,predicate:undefined};
     if (!selected) return editing ? {...choice,content:editing.content,subtype:editing.subtype} : choice;
     const {family,subtype,direction,sketch,pattern,weight} = selected;
     return {...choice,predicate:{family,subtype,direction,sketch,pattern,weight}};
   }
   function refresh() {
-    const p = selected ?? choice.predicate;
+    const p = currentTool().predicate;
     refreshLines(p);
     const active = editing ?? choice;
     cards.forEach((item,i)=>{
@@ -154,7 +179,7 @@ export function buildTools(host: HTMLElement, heading:HTMLElement, drag: Worksho
     preview.toggleClass('has-outgoing',p?.direction==='forward' || p?.direction==='both');
     if (p) {
       preview.dataset.family = p.family;
-      const line = preview.createDiv({ cls: 'eome-tool-gloss', attr:{'aria-label':gloss(p)} });
+      const line = preview.createDiv({ cls: 'eome-tool-gloss', attr:{'aria-label':gloss(p) || families[p.family]} });
       paintLine(drawDirection(line,p.direction),p);
     } else delete preview.dataset.family;
     preview.setAttribute('aria-label',toolLabel(currentTool()) + t(" · Drag", " ziehen"));
@@ -167,7 +192,7 @@ export function buildTools(host: HTMLElement, heading:HTMLElement, drag: Worksho
       variants.set(family,subtype);
       refresh();
     },
-    update(count:number, relation?:Relation, defaults?:DirectionSettings, card?:typeof editing) {
+    update(count:number, relation?:Relation, defaults?:DirectionSettings, card?:typeof editing, outline?:string) {
       const selectionChanged = editing?.entity!==card?.entity || editing?.content!==card?.content || editing?.subtype!==card?.subtype;
       editing = card;
       const changed = !!defaults && familyKeys.some(key=>presets[key] !== defaults[key]);
@@ -180,12 +205,12 @@ export function buildTools(host: HTMLElement, heading:HTMLElement, drag: Worksho
           choice = {...choice,predicate:{...p,direction:preferred(p.family,p.subtype)}};
         }
       }
-      if (relation !== selected || changed || selectionChanged) {
-
+      if (relation !== selected || changed || selectionChanged || outline !== emptyEdge) {
+        emptyEdge = outline;
         selected = relation;
         refresh();
       }
-      groups.forEach(b => { b.disabled = !count; });
+      complex.disabled = !count;
       notes.forEach(b => b.setAttribute('aria-disabled', String(count !== 1)));
     },
   };

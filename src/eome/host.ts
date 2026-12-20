@@ -1,3 +1,4 @@
+import {registerWorkshopBlocks,workshopProcessor} from './note-controls';
 import {Plugin,type App,type Events,type WorkspaceLeaf} from 'obsidian';
 import {constructHostedView,type HostedCallbacks} from '../companion/hosted-view';
 import type {NativePlugin,NativeRuntimeApp,NativeView} from '../companion/native-types';
@@ -34,6 +35,7 @@ export class EomeHost extends MindmapPlugin {
 
   initializeEome(language:Locale):void {
     this.setEomeLanguage(language);
+    registerWorkshopBlocks(this);
     const registry = (this.app as NativeRuntimeApp).viewRegistry as NativeRuntimeApp['viewRegistry'] & Events;
     this.registerEditor((language, handler) => {
       // Standalone EOME registers its view before its Markdown fence. Hand off
@@ -48,7 +50,7 @@ export class EomeHost extends MindmapPlugin {
           owner = undefined;
         } else if (!owner) {
           owner = this.addChild(new EmbedRegistration(this.app, this.manifest));
-          owner.registerMarkdownCodeBlockProcessor(language, handler);
+          owner.registerMarkdownCodeBlockProcessor(language,language==='argument-workshop-eome'?workshopProcessor(this,handler):handler);
         }
       };
       this.registerEvent(registry.on('view-registered', id => { if (id === type) sync(); }));

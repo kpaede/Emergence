@@ -4,8 +4,8 @@ import type {EmergenceController} from '../controller';
 export interface PreviousAnswer {runId:string;name:string;text:string}
 /** Attach exactly the answer displayed by the result pager. */
 export function previousAnswer(c:EmergenceController,selectedRun?:string):PreviousAnswer|undefined {
- const runs=c.shortcutRuns?.items??[],id=c.agencySelectedRun??selectedRun;
- const run=id?runs.find(run=>run.id===id):runs[0];
+ const runs=c.shortcutRuns?.items??[],id=selectedRun??c.agencySelectedRun;
+ const run=id?runs.find(run=>run.id===id):undefined;
  return answerText(run);
 }
 function answerText(run?:ShortcutRun):PreviousAnswer|undefined {

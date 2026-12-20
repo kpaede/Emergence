@@ -1,3 +1,16 @@
+# 0.0.16 – Chats in der Agentur und Argumentationsdiagramme in Notizen
+
+**Vor dem Update** kopiere wichtige Chatantworten in eine Notiz. Beim ersten Laden entfernt Emergence bisher gespeicherte Chats aus `data.json`. Ideenprüfungen und Einstellungen bleiben erhalten.
+
+- **Agentur** zeigt freie Chats und Gespräche mit Kontext gemeinsam nach letzter Aktivität. Mit den Pfeilen wechselst du zwischen Chats. Rechts am Ende öffnest du einen neuen Chat. Im freien Chat kannst du jederzeit das Modell wechseln.
+- **Datenschutz** bleibt pro Chat steuerbar. Emergence hält bis zu 20 Chats im Arbeitsspeicher. Beim Entladen gehen sie verloren. `/clear` leert den aktuellen Chat. Externe Dienste und CLIs können eigene Protokolle führen.
+- **Modellauswahl** bietet Gemini API mit Obsidian-Secret, Gemini CLI mit Sitzungsfortsetzung, Antigravity CLI und Claude Code. Die Gemini-Modellliste lässt sich mit einem Secret direkt im Chat abrufen. Die Installationsprüfung kontrolliert den Programmpfad und die Ausführungsrechte ohne Programmstart.
+- **Argumentationswerkstatt** öffnet Diagramme aus `emergence-argument`-Codeblöcken über das Stiftsymbol. Verbindungsknoten folgen dem festen Layout. Beim Ziehen aus der Palette werden die aktuellen Einstellungen übernommen. Unsichtbare Beziehungen bleiben auswählbar.
+
+[Agentur einrichten](https://github.com/kpaede/Emergence/blob/0.0.16/docs/AGENCY.de.md) · [Argumentationsdiagramme einfügen](https://github.com/kpaede/Emergence/blob/0.0.16/docs/EOME.md)
+
+Benötigt Obsidian ab 1.15.0. Zur manuellen Installation `main.js`, `manifest.json` und `styles.css` in den Pluginordner kopieren und Emergence neu laden.
+
 # 0.0.15 – Mindmap und Argumentationswerkstatt in Emergence
 
 Emergence enthält jetzt beide EOME-Editoren. Du kannst sie in Markdown-Notizen und im Begleitdokument ohne separate EOME-Installation verwenden. Benötigt **Obsidian ab 1.15.0**.

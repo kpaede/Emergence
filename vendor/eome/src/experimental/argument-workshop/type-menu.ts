@@ -63,7 +63,7 @@ export function typeButton(host:HTMLElement, name:string, apply:()=>void, expand
 
 export function familyButton(grid:HTMLElement, family:Family, pick:()=>string|undefined, apply:(value?:string)=>void) {
   const item=typeButton(grid,families[family],()=>apply(pick()),
-    anchor=>chooseVariant(anchor,families[family],subtypes[family],pick(),true,apply));
+    subtypes[family].length ? anchor=>chooseVariant(anchor,families[family],subtypes[family],pick(),true,apply) : undefined);
   item.main.dataset.family=family;
   item.main.parentElement!.dataset.family=family;
   return item;

@@ -7,7 +7,7 @@ import { documentIdGenerator } from './card-ids';
 import { appendCard, moveCard, reviseDefinition } from './operations';
 import { contentOf, creationDefinition, type ContentType, type Relation, type Structure, type ToolChoice } from './vocabulary';
 
-export type Destination = { kind: 'free';point?:{x:number;y:number} } |
+export type Destination = { kind: 'free' } |
   { kind: 'card' | 'relation' | 'join' | 'member'; id: string };
 export interface LandscapeCard {
   tool: ToolChoice;
@@ -93,7 +93,7 @@ function inContainer(source: string, card: Card) {
 export function insertContent(source: string, request: LandscapeCard, id: string): string {
   const { tool, destination } = request;
   const definition=creationDefinition(tool.content, tool.subtype);
-  let next = appendCard(source, '', { placement: id, entity: id, definition,position:definition.junction && destination.kind==='free' ? destination.point : undefined });
+  let next = appendCard(source, '', { placement: id, entity: id, definition });
   if (tool.predicate || destination.kind !== 'card') next = attach(next,id,tool,destination);
   // One primary target sets the initial reading order, independent of direction.
   if (destination.kind === 'card') {

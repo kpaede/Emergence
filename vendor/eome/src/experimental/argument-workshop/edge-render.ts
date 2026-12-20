@@ -1,3 +1,4 @@
+import { outlineEdges } from './outline-edges';
 import { arrowGeometry, trianglePoints } from './arrow-geometry';
 import type { Port } from './card-ports';
 import { RingRouting } from './ring-routing';
@@ -47,6 +48,7 @@ export function edgeSvg(doc: Document, layout: MapLayout, exporting = false, sel
   const colorOf = (family: keyof typeof edgeColors) => exporting ? edgeColors[family][1] : `var(${edgeColors[family][0]}, ${edgeColors[family][1]})`;
   const cards = [...layout.cards.values()].filter(c=>!layout.groups.has(c.card.placement));
   const obstacles = Array.from(layout.frameObstacles.values()).reduce((all,boxes)=>all.concat(boxes),[]);
+  if (!exporting && open) outlineEdges(svg,layout,[...cards,...obstacles],open.select);
   function connector(from:string,to:string,points:Point[]) {
     const a=layout.cards.get(from), b=layout.cards.get(to);
     if (!a || !b || layout.groups.has(from) || layout.groups.has(to)) {

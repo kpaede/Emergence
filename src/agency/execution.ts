@@ -17,6 +17,11 @@ import {previousAnswer} from './previous-answer';
 import {CODEX_EXECUTOR,codexLabel} from '../codex/model';
 import {codexAvailable} from '../codex/desktop';
 import {selectedConversation} from '../codex/conversation';
+import {historyMode,nextSession} from './session';
+import {changeMode,currentFeed,chatMessages,feedsFor} from './chat';
+import {isCli,cliConfig,cliName} from './cli/model';
+import {geminiName} from './cli/gemini-model';
+import {executeExternal} from './cli/execute';
 import {executeCodex} from '../codex/execution';
 
 export async function receiveAgencyResult(c:EmergenceController,run:ShortcutRun):Promise<void>{
@@ -38,34 +43,91 @@ export async function startAgency(ctx:PanelContext):Promise<void>{
  assert(runs,t('shortcuts.interrupted'));assert(!c.abort&&!c.applyingIdea&&!c.profilePromptSave&&!ctx.state.analysis.ideaEdit,t('common.an_action_is_already_running'));
  const task=state.task,executor=state.executor,draft=structuredClone(state.drafts[task]);
  if(task==='ideas')draft.text='';
- const codex=executor===CODEX_EXECUTOR,runOnly=task==='ask'&&executor!=='local'&&!codex&&draft.runOnly;
+ const codex=executor===CODEX_EXECUTOR,cli=isCli(executor),api=executor==='gemini-api',desktop=codex||cli,runOnly=task==='ask'&&executor!=='local'&&!desktop&&!api&&draft.runOnly;
+ const groups=feedsFor(runs.items);
+ let feed=task==='ask'?currentFeed(state,groups):undefined;
+ let turns=feed?groups.get(feed.id)??[]:[];
+ if(feed&&draft.text.trim()==='/clear'){
+  state.busy=true;
+  try{
+   await ctx.answers?.flush();
+   const clearedId=feed.id;
+   runs.clearFeed(clearedId);
+   state.feeds=state.feeds?.filter(f=>f.id!==clearedId);state.blankFeed=undefined;
+   state.chat={...feed,id:crypto.randomUUID()};
+   if(state.displayed)delete state.displayed.ask;
+   for(const turn of turns)if(state.resultScroll)delete state.resultScroll[turn.id];
+   state.selectedRun=undefined;c.agencySelectedRun=undefined;
+   state.drafts.ask={text:'',context:'prompt',runOnly:false};
+   state.error=undefined;
+  }finally{state.busy=false;ctx.repaint();}
+  return;
+ }
+ const mode=feed&&!runOnly&&!draft.includePrevious&&!draft.continueConversation?historyMode(feed,executor,c.settings()):'none';
+ if(feed&&turns.length){
+  // Also enforce the mode boundary for sends triggered outside the picker.
+  changeMode(state,mode,turns);
+  if(state.chat!==feed){feed=state.chat;turns=[];}
+ }
+ const session=mode==='native'?nextSession(turns,executor):undefined;
+ if(mode==='last'||mode==='full'){
+  const history=chatMessages(turns);
+  draft.history=mode==='last'?history.slice(-2):history;
+ }
+ if(api)draft.geminiContext=mode==='native'?'none':mode;
  const conversation=task==='ask'&&codex&&draft.continueConversation?selectedConversation(c,state.selectedRun):undefined;
  if(task==='ask'&&codex&&draft.continueConversation)assert(conversation,t('codex.chooseConversation'));
  if(conversation)draft.includePrevious=false;
- const previous=task==='ask'&&!runOnly&&draft.includePrevious?previousAnswer(c,state.selectedRun):undefined;
+ const previous=task==='ask'&&!runOnly&&draft.includePrevious&&turns.length?previousAnswer(c,turns.at(-1)?.id):undefined;
  if(task==='ask'&&!runOnly&&draft.includePrevious)assert(previous,t('agency.choosePrevious'));
- const action=executor==='local'?{id:'local',name:t('agency.local',{model:c.settings().model}),label:''}:codex&&c.settings().codex?.enabled?{id:CODEX_EXECUTOR,name:codexLabel(c.settings().codex?.model),label:''}:c.settings().shortcuts?.find(action=>action.id===executor);
- assert(action,t('agency.chooseExecutor'));assert(!codex||codexAvailable(),t('codex.desktopOnly'));assert(executor==='local'||codex||appleShortcutsAvailable(),t('shortcuts.appleOnly'));
+ if(cli)assert(cliConfig(c.settings(),executor)?.enabled,t('agency.chooseExecutor'));
+ const gemini=c.settings().geminiApi;
+ if(api)assert(gemini?.enabled,t('agency.chooseExecutor'));
+ const model=api?feed?.apiModel??gemini?.model:executor==='gemini-cli'?feed?.cliModel??c.settings().gemini?.model:undefined;
+ const action=api?{id:executor,name:geminiName({...gemini!,model:model!}),label:''}
+  :cli?{id:executor,name:cliName(c.settings(),executor,model),label:''}
+  :executor==='local'?{id:'local',name:t('agency.local',{model:c.settings().model}),label:''}
+  :codex&&c.settings().codex?.enabled?{id:CODEX_EXECUTOR,name:codexLabel(c.settings().codex?.model),label:''}
+  :c.settings().shortcuts?.find(action=>action.id===executor);
+ assert(action,t('agency.chooseExecutor'));assert(!desktop||codexAvailable(),t('agency.cliDesktop'));assert(executor==='local'||desktop||api||appleShortcutsAvailable(),t('shortcuts.appleOnly'));
  state.busy=true;state.error=undefined;c.status=t('shortcuts.status.preparing');let run:ShortcutRun|undefined,externalAbort:AbortController|undefined;
  try{
   if(!runOnly&&draft.context!=='prompt')c.captureActive();
   const path=c.activePath;
-  run=await runs.begin(action,path,runOnly?'none':task==='ideas'?'fieldIdeas':draft.context,executor==='local'||codex?undefined:'shortcut');
-  run.agency={task,executor,prompt:draft.text,context:draft.context,runOnly,...(previous?{previousAnswer:previous}:{})};state.selectedRun=run.id;(state.displayed??={})[task]=run.id;c.agencySelectedRun=run.id;
+  run=await runs.begin(action,path,runOnly?'none':task==='ideas'?'fieldIdeas':draft.context,executor==='local'||desktop||api?undefined:'shortcut',{
+   task,executor,chatId:feed?.id,model,historyMode:mode,session:session?{step:session.step,sessionId:session.sessionId}:undefined,prompt:draft.text,context:draft.context,runOnly,...(previous?{previousAnswer:previous}:{})
+  });
+  const meta=run.agency!;
+  if(feed){
+   if(state.blankFeed?.id===feed.id)state.blankFeed=undefined;
+   feed.executor=executor;
+   if(api)feed.apiModel=model;
+   feed.context=mode;
+   if(executor==='gemini-cli')feed.cliModel=model;
+  }
+  state.selectedRun=run.id;(state.displayed??={})[task]=run.id;c.agencySelectedRun=run.id;
   const research={wikipedia:wikipediaRequest(draft,path),web:webSearchRequest(draft,path)};
-  await runs.saved();if(task==='ask'&&!runOnly&&state.drafts.ask.text===draft.text)state.drafts.ask.text='';ctx.repaint();
+  await runs.saved(run);if(task==='ask'&&!runOnly&&state.drafts.ask.text===draft.text)state.drafts.ask.text='';ctx.repaint();
   if(executor==='local'){
    await runs.running(run);
    if(task==='ideas'){
     await c.analyze(research.wikipedia,research.web,{instruction:draft.text,scope:draft.context});
-    run.agency.review=c.review.snapshot();
-    const analysis=run.agency.review?.analysis;
+    meta.review=c.review.snapshot();
+    const analysis=meta.review?.analysis;
     if(!analysis||analysis.status==='cancelled')await runs.fail(run,'',true);
     else if(analysis?.status==='partial')await runs.fail(run,analysis.errors.join('\n'));
     else await runs.complete(run);
    }else{
-    const response=await (previous?c.ask(draft,previous):c.ask(draft));run.outputs.push({kind:'text',text:response.text});run.agency.wikipedia=response.wikipedia;run.agency.webSearch=response.webSearch;await runs.complete(run);
+    const response=await (previous?c.ask(draft,previous):c.ask(draft));run.outputs.push({kind:'text',text:response.text});meta.wikipedia=response.wikipedia;meta.webSearch=response.webSearch;await runs.complete(run);
    }
+  }else if(cli||api){
+   assert(!c.abort,t('common.an_action_is_already_running'));
+   externalAbort=c.abort=new AbortController();c.notify();
+   try{
+    await executeExternal(c,executor,run,draft,research,externalAbort.signal,previous);
+    await receiveAgencyResult(c,run);
+    if(run.status==='error')await runs.saved(run);else await runs.complete(run);
+   }finally{if(c.abort===externalAbort)c.abort=undefined;c.notify();}
   }else if(codex){await executeCodex(ctx,run,draft,previous,conversation);
   }else{
    assert(!c.abort,t('common.an_action_is_already_running'));
@@ -76,14 +138,14 @@ export async function startAgency(ctx:PanelContext):Promise<void>{
     if(!runOnly){
      if(task==='ideas'){
       const prepared=await prepareShortcutIdeas(c,research,externalAbort.signal,{instruction:draft.text,scope:draft.context});
-      run.agency.request=prepared.snapshot;payload=shortcutPayload({input:'fieldIdeas',text:draft.text},prepared.payload,callbacks);
+      meta.request=prepared.snapshot;payload=shortcutPayload({input:'fieldIdeas',text:draft.text},prepared.payload,callbacks);
      }else{
-      const prepared=await prepareAsk(c,draft,externalAbort.signal,previous);run.agency.wikipedia=prepared.wikipedia;run.agency.webSearch=prepared.webSearch;
+      const prepared=await prepareAsk(c,draft,externalAbort.signal,previous);meta.wikipedia=prepared.wikipedia;meta.webSearch=prepared.webSearch;
       payload=shortcutPayload({input:draft.context,text:draft.text},shortcutTextPrompt(prepared.messages),callbacks);
      }
     }
     if(payload!==undefined)payload=compactShortcutPayload(payload);
-    assert(!externalAbort.signal.aborted,t('labels.request_cancelled'));await runs.saved();await runs.running(run);
+    assert(!externalAbort.signal.aborted,t('labels.request_cancelled'));await runs.saved(run);await runs.running(run);
     const started=await launchShortcut(action,payload,externalAbort.signal,openShortcut,callbacks);
     if(!started)await runs.fail(run,'',true);
    }finally{if(c.abort===externalAbort)c.abort=undefined;c.notify();}

@@ -4,7 +4,7 @@ import {MapMode, type ChangeDesc} from '@codemirror/state';
 import {mermaidBlocks, relocateBlock, replaceBlock, type MermaidBlock} from './blocks';
 
 export function noteEditor(app: App, path: string): Editor | undefined {
- for (const leaf of app.workspace.getLeavesOfType('markdown')) if (leaf.view instanceof MarkdownView && leaf.view.file?.path === path) return leaf.view.editor;
+ for (const leaf of app.workspace.getLeavesOfType('markdown')) if (leaf.view instanceof MarkdownView && leaf.view.file?.path === path && leaf.view.getMode?.()!=='preview') return leaf.view.editor;
  return undefined;
 }
 export async function noteText(app: App, file: TFile): Promise<string> {return noteEditor(app, file.path)?.getValue() ?? await app.vault.read(file);}
