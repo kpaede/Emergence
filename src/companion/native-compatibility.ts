@@ -27,7 +27,8 @@ export function assertNativeCompatible(value:unknown,kind:NativeKind,version?:st
   const getType=view.getViewType as ()=>unknown;
   try{if(getType.call(value)!==nativePlugins[kind].type)missing.push('getViewType');}catch{missing.push('getViewType');}
  }
- if(kind==='eome')methods(view,['onLoadFile']);
+ if(kind==='workshop')methods(view,['onLoadFile','flushWorkshop','restore']);
+ else if(kind==='eome')methods(view,['onLoadFile']);
  else{
   methods(record(view.documentStore),['getValue','dispatch','set','subscribe'],'documentStore.');
   methods(record(view.viewStore),['getValue','dispatch'],'viewStore.');

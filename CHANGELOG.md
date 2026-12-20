@@ -1,3 +1,17 @@
+# 0.0.15 – Mindmap und Argumentationswerkstatt in Emergence
+
+Emergence enthält jetzt beide EOME-Editoren. Du kannst sie in Markdown-Notizen und im Begleitdokument ohne separate EOME-Installation verwenden. Benötigt **Obsidian ab 1.15.0**.
+
+- **Argumentationswerkstatt** unterstützt Beziehungen, Komplexe, Verbindungsknoten mit dynamischen Kerben, Prüfungen, Kommentare und die Essayansicht. Die neue Markdown-Syntax ersetzt den unveröffentlichten Entwurf. Eine automatische Übernahme dieses Entwurfs gibt es nicht.
+- **Beschriftungen** verwenden für Beziehungstypen, eigene Linientexte und Knotennamen dieselbe Schriftgröße und Schriftstärke. Die Linien bleiben unter dem Text ausgespart.
+- **Bearbeiten** erhält beim Verschieben die gewählte Beziehung. Linien lassen sich ändern und entfernen. Ein Klick auf die Kommentarblase hinterlegt auch ohne Eingabe eine neutrale Notiz.
+- **Begleitdokument** bietet unter bisher leeren Überschriften die Aktion **Begleitnotiz anlegen**. Sie funktioniert mit einer gemeinsamen Datei und einzelnen Kapiteldateien. Ein Klick auf die Überschrift allein legt keine Datei an.
+- **Verknüpfungen** aktualisieren ihre Anzeigenamen beim Bearbeiten. Begleitkennungen bleiben auch bei Änderungen mehrerer Linktexte in der klassischen Mindmap erhalten. Wiederverwendete Karten behalten ihre Position und ihren Entwurfsstatus beim Löschen des Originals.
+
+[Syntax und Beispiele](https://github.com/kpaede/Emergence/blob/0.0.15/vendor/eome/docs/argument-workshop/notation.de.md) · [Prüfbericht](https://github.com/kpaede/Emergence/blob/0.0.15/docs/EOME-VALIDIERUNG.md)
+
+Für die manuelle Installation die drei Dateien `main.js`, `manifest.json` und `styles.css` in den Emergence-Pluginordner kopieren und das Plugin neu laden. `SHA256SUMS.txt` enthält die Prüfsummen.
+
 # 0.0.14
 
 CSS-Bereinigung für den Obsidian-Plugin-Review. Benötigt **Obsidian ab 1.15.0**.

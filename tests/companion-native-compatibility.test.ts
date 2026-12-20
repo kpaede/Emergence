@@ -2,7 +2,7 @@ import {describe,it,expect,vi} from 'vitest';
 import {assertNativeCompatible,assertNativePluginCompatible,NativeCompatibilityError} from '../src/companion/native-compatibility';
 
 function view(kind:'eome'|'lineage'){
- const shared={getViewType:()=>kind==='eome'?'mindmap-view':'lineage',getViewData:vi.fn(()=>''),setViewData:vi.fn(),onOpen:vi.fn(),onClose:vi.fn(),load:vi.fn(),unload:vi.fn(),register:vi.fn(),registerDomEvent:vi.fn(),containerEl:{dataset:{},remove:vi.fn()}};
+ const shared={getViewType:()=>kind==='eome'?'emergence-mindmap-view':'lineage',getViewData:vi.fn(()=>''),setViewData:vi.fn(),onOpen:vi.fn(),onClose:vi.fn(),load:vi.fn(),unload:vi.fn(),register:vi.fn(),registerDomEvent:vi.fn(),containerEl:{dataset:{},remove:vi.fn()}};
  if(kind==='eome')return {...shared,onLoadFile:vi.fn()};
  class Store{getValue(){return {};}dispatch(){}set(){}subscribe(){return ()=>{};}}
  return {...shared,documentStore:new Store(),viewStore:new Store()};

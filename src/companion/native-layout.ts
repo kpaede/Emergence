@@ -1,4 +1,4 @@
-import type {NativeView} from './native-types';
+import {nativePlugins,type NativeView} from './native-types';
 
 /** The native spacer uses a fixed window viewport in an inline style. Let the
  * host's stylesheet size only these embedded spacers; standalone views are untouched. */
@@ -14,7 +14,7 @@ export function sizeNativeViewport(view:NativeView,stage:HTMLElement,reveal=fals
  stage.style.setProperty('--em-native-width',stage.clientWidth+'px');
  view.cy?.resize();
  if(!reveal)return;
- if(view.getViewType()==='mindmap-view'){const graph=view.cy,first=graph?.nodes().first();if(graph&&first?.length){graph.center(first);const bounds=first.renderedBoundingBox();if(bounds.h>stage.clientHeight-64)graph.panBy({x:0,y:32-bounds.y1});}return;}
+ if(view.getViewType()===nativePlugins.eome.type){const graph=view.cy,first=graph?.nodes().first();if(graph&&first?.length){graph.center(first);const bounds=first.renderedBoundingBox();if(bounds.h>stage.clientHeight-64)graph.panBy({x:0,y:32-bounds.y1});}return;}
  if(view.getViewType()!=='lineage')return;
  const document=view.viewStore?.getValue().document as {activeNode?:string}|undefined,id=document?.activeNode;
  if(!id)return;

@@ -10,7 +10,7 @@ import {registerTetrad} from './tetrad/register';
 import {defaultTetradFormat} from './tetrad/preferences';
 import type {TetradProcessor} from './tetrad/processor';
 import {t as tr} from './i18n';
-import {getLanguage, Notice, Plugin, setTooltip, type Command} from 'obsidian';
+import {getLanguage, Notice, setTooltip, type Command} from 'obsidian';
 import {registerActiveDocument} from './active-document';
 import type {JournalEntry, Settings} from './types';
 import {migrateSettings} from './config';
@@ -24,12 +24,13 @@ import {registerMermaidNoteControls,refreshDiagramControls} from './mermaid/note
 import {registerArgdown} from './argdown/note-controls';
 import {ARGDOWN_EXAMPLES} from './argdown/blocks';
 import {MermaidLibrary} from './mermaid/library';
-import {initializeLanguage,type TranslationKey} from './i18n';
+import {EomeHost} from './eome/host';
+import {initializeLanguage,locale,type TranslationKey} from './i18n';
 import {TemplateFolders} from './diagrams/template-folders';
 import {featureEnabled,anyFeatureEnabled,knowledgeFeaturesEnabled,type Feature} from './features';
 import {localizedCommand,refreshCommandLanguage} from './i18n/commands';
 
-export default class EmergencePlugin extends Plugin {
+export default class EmergencePlugin extends EomeHost {
  settings!: Settings;
  controller!: EmergenceController;
  mermaidLibrary!: MermaidLibrary;
@@ -49,11 +50,13 @@ export default class EmergencePlugin extends Plugin {
   const data = loaded && typeof loaded === 'object' ? loaded as {settings?: unknown; journal?: JournalEntry[]; mermaidLibrary?: unknown; argdownLibrary?: unknown; tetrader?:unknown;companion?:unknown;shortcutRuns?:unknown} : {};
   this.settings = migrateSettings(data.settings);
   initializeLanguage(this.settings.uiLanguage ?? 'auto', getLanguage());
+  this.setEomeNotation(this.settings.eomeNotation??'de');
+  this.initializeEome(locale());
   this.journal = Array.isArray(data.journal) ? data.journal : [];
   this.mermaidLibrary = new MermaidLibrary(data.mermaidLibrary, () => this.saveSettings());
   this.argdownLibrary = new MermaidLibrary(data.argdownLibrary, () => this.saveSettings(), ARGDOWN_EXAMPLES);
   this.tetradStore=new TetradStore(data.tetrader,()=>this.saveSettings());
-  this.companionService=this.addChild(new CompanionService(this.app,data.companion,()=>this.settings,()=>this.saveSettings()));
+  this.companionService=this.addChild(new CompanionService(this.app,data.companion,()=>this.settings,()=>this.saveSettings(),this));
   registerCompanionLive(this,this.companionService);
   registerCompanionCommands(this,this.companionService,()=>this.open('companion'));
   this.templateFolders=this.addChild(new TemplateFolders(this.app,()=>this.settings,{mermaid:this.mermaidLibrary,argdown:this.argdownLibrary}));
@@ -119,6 +122,8 @@ export default class EmergencePlugin extends Plugin {
  }
  applyLanguage():void{
   initializeLanguage(this.settings.uiLanguage??'auto',getLanguage());
+  this.setEomeNotation(this.settings.eomeNotation??'de');
+  this.setEomeLanguage(locale());
   refreshCommandLanguage(this);this.tetradProcessor?.update();
   if(this.ribbon)setTooltip(this.ribbon,tr('common.open_emergence'));
   for(const view of this.workspaces.views())view.refreshLanguage();

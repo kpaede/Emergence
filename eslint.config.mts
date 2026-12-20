@@ -5,6 +5,8 @@ import { globalIgnores, defineConfig } from 'eslint/config';
 export default defineConfig(
 	globalIgnores([
 		'node_modules',
+		'vendor/eome',
+		'src/eome/engine.mjs',
 		'docs',
 		'scripts',
 		'dist',

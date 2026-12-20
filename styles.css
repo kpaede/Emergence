@@ -1,3 +1,3447 @@
+/* BEGIN shared EOME styles */
+/*
+
+This CSS file will be included with your plugin, and
+available in the app when your plugin is enabled.
+
+If your plugin does not need CSS, delete this file.
+
+*/
+
+/* General Options Modal */
+.eome-delete-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+/* Mindmap Node Content Scaling */
+.mindmap-node-content {
+  overflow: hidden;
+  word-wrap: break-word;
+  hyphens: auto;
+}
+
+.mindmap-node-content.scaled {
+  transform-origin: center center;
+}
+
+/* Enhanced code block styling in nodes */
+.mindmap-node-content code {
+  font-size: 0.9em;
+  background: var(--code-background);
+  padding: 2px 4px;
+  border-radius: 3px;
+  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+  white-space: pre;
+}
+
+.mindmap-node-content pre {
+  font-size: 0.8em;
+  background: var(--code-background);
+  padding: 8px;
+  border-radius: 4px;
+  overflow-x: auto;
+  white-space: pre;
+  word-break: normal;
+  word-wrap: normal;
+  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+  line-height: 1.4;
+}
+
+.mindmap-node-content pre code {
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+  font-size: inherit;
+  white-space: pre;
+  word-break: normal;
+  word-wrap: normal;
+}
+
+/* Prevent code blocks from breaking layout */
+.mindmap-overlay .markdown-rendered pre {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.mindmap-overlay .markdown-rendered code {
+  word-break: keep-all;
+  overflow-wrap: normal;
+}
+
+/* Responsive box sizing */
+.mindmap-wrapper .mindmap-adaptive-box {
+  min-width: 150px;
+  max-width: var(--mindmap-max-box-width, 400px);
+  width: auto;
+}
+
+.mindmap-wrapper .mindmap-fixed-box {
+  width: 300px;
+  overflow: hidden;
+}
+
+/* Fixed width nodes with scaling */
+.mindmap-fixed-width {
+  overflow: hidden;
+}
+
+/* Content scaling for fixed mode */
+.mindmap-content-scaled {
+  transform-origin: top left;
+  overflow: hidden;
+}
+
+/* Node Options Menu */
+.node-options-menu {
+  position: absolute;
+  left: var(--menu-left, 0);
+  top: var(--menu-top, 0);
+  width: 320px;
+  max-width: calc(100vw - 24px);
+  background: var(--background-primary);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 8px;
+  padding: 16px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  font-size: var(--font-size-sm);
+}
+
+.node-options-menu .setting-item {
+  display: flex;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--background-modifier-border-hover);
+}
+
+.node-options-menu .setting-item:last-of-type {
+  border-bottom: none;
+}
+
+.node-options-menu .setting-item-info {
+  flex: 1;
+  margin-right: 12px;
+}
+
+.node-options-menu .setting-item-name {
+  font-weight: 500;
+  margin-bottom: 2px;
+}
+
+.node-options-menu .setting-item-description {
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
+}
+
+.node-options-menu .setting-item-control {
+  display: flex;
+  align-items: center;
+  min-width: 120px;
+}
+
+.node-options-menu input[type="range"] {
+  flex: 1;
+  margin-right: 8px;
+}
+
+.node-options-menu button {
+  background: var(--interactive-accent);
+  color: var(--text-on-accent);
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: var(--font-size-sm);
+}
+
+.node-options-menu button:hover {
+  background: var(--interactive-accent-hover);
+}
+
+/* Layout Options Menu */
+.layout-options-menu {
+  position: absolute;
+  left: var(--menu-left, 0);
+  top: var(--menu-top, 0);
+  width: min(460px, calc(100vw - 24px));
+  max-height: 70vh;
+  overflow-y: auto;
+  z-index: 1000;
+  background: var(--background-primary);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 8px;
+  padding: 16px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  font-size: var(--font-size-sm);
+}
+
+.layout-options-menu .setting-item {
+  display: grid;
+  grid-template-columns: minmax(150px, 1fr) minmax(210px, 1.25fr);
+  align-items: center;
+  gap: 14px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--background-modifier-border-hover);
+}
+
+.layout-options-menu .setting-item:last-of-type {
+  border-bottom: none;
+}
+
+.layout-options-menu .setting-item-info {
+  min-width: 0;
+}
+
+.layout-options-menu .setting-item-name {
+  font-weight: 500;
+  margin-bottom: 2px;
+  white-space: normal;
+}
+
+.layout-options-menu .setting-item-description {
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
+  line-height: 1.3;
+  white-space: normal;
+}
+
+.layout-options-menu .setting-item-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.layout-options-menu input[type="range"] {
+  flex: 1;
+  min-width: 110px;
+}
+
+.layout-options-menu .setting-item-value {
+  min-width: 42px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.layout-options-menu select {
+  background: var(--background-primary);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 4px;
+  padding: 4px 8px;
+  color: var(--text-normal);
+  font-size: var(--font-size-sm);
+  width: 100%;
+  min-width: 0;
+}
+
+.layout-options-menu button {
+  background: var(--interactive-accent);
+  color: var(--text-on-accent);
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: var(--font-size-sm);
+}
+
+.layout-options-menu button:hover {
+  background: var(--interactive-accent-hover);
+}
+
+.layout-options-menu .layout-reset-button {
+  background: var(--interactive-normal);
+  color: var(--text-normal);
+}
+
+.layout-options-menu .layout-reset-button:hover {
+  background: var(--interactive-hover);
+}
+
+.zoom-options-menu {
+  position: absolute;
+  left: var(--menu-left, 0);
+  top: var(--menu-top, 0);
+  width: 320px;
+  z-index: 1000;
+  background: var(--background-primary);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 8px;
+  padding: 16px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  font-size: var(--font-size-sm);
+}
+
+.zoom-options-menu h3 {
+  margin: 0 0 12px 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.zoom-options-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.zoom-options-actions button {
+  border: none;
+  border-radius: 4px;
+  padding: 6px 10px;
+  background: var(--interactive-accent);
+  color: var(--text-on-accent);
+  cursor: pointer;
+  font-size: var(--font-size-sm);
+}
+
+.zoom-options-actions button:hover {
+  background: var(--interactive-accent-hover);
+}
+
+.layout-options-menu-title {
+  margin: 0 0 16px 0;
+  font-size: var(--font-size-md);
+  font-weight: 600;
+}
+
+.mindmap-empty-state,
+.mindmap-warning-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  gap: 16px;
+  padding: 40px;
+  text-align: center;
+}
+
+.mindmap-empty-title,
+.mindmap-warning-title {
+  margin: 0;
+  opacity: 0.8;
+}
+
+.mindmap-warning-title {
+  color: var(--text-error);
+}
+
+.mindmap-empty-description,
+.mindmap-warning-description {
+  margin: 0;
+  opacity: 0.8;
+  max-width: 500px;
+}
+
+.mindmap-empty-button {
+  padding: 12px 24px;
+  font-size: 16px;
+  cursor: pointer;
+  border-radius: 6px;
+  border: 1px solid var(--interactive-accent);
+  background: var(--interactive-accent);
+  color: var(--text-on-accent);
+}
+
+.mindmap-warning-list {
+  text-align: left;
+  display: inline-block;
+  margin: 0;
+  padding-left: 18px;
+}
+
+.mindmap-warning-icon {
+  font-size: 48px;
+  opacity: 0.6;
+}
+
+/* Keep theme values inherited and live, including inside a host or pop-out.
+   Canvas edges resolve the same line token in theme.ts on css-change. */
+.mindmap-wrapper,
+.mindmap-eome-wrapper {
+  --mindmap-bg: var(--background-primary);
+  --mindmap-color: var(--text-normal);
+  --mindmap-border: var(--background-modifier-border-hover, var(--text-muted));
+  --mindmap-line-color: var(--text-muted);
+  --mindmap-font: var(--font-family, inherit);
+  background: var(--mindmap-bg);
+  color: var(--mindmap-color);
+}
+
+/* Mindmap wrapper container */
+.mindmap-wrapper {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  outline: none;
+}
+
+/* Delete node modal layout */
+.delete-node-modal-container {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Hidden helper class */
+.mindmap-wrapper .mm-hidden {
+  display: none;
+}
+
+/* Node editor input styling */
+.node-editor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: calc(100% - 22px);
+  font-size: 16px;
+  line-height: 1.35;
+  resize: none;
+  overflow: hidden;
+  white-space: pre-wrap;
+  word-break: normal;
+  overflow-wrap: anywhere;
+  padding: 6px 10px 0;
+}
+
+.node-editor-host {
+  min-height: calc(100% - 22px);
+  max-height: calc(100% - 6px);
+  padding: 0;
+  position: absolute;
+  overflow: hidden;
+}
+
+.node-editor-host .markdown-source-view,
+.node-editor-host .cm-editor,
+.node-editor-host .cm-scroller {
+  min-height: 100%;
+  background: transparent;
+}
+
+.node-editor-host .markdown-source-view {
+  position: relative;
+}
+
+.node-editor-host .cm-editor {
+  border: none;
+  outline: none;
+  box-shadow: none;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.node-editor-host .cm-focused {
+  outline: none;
+}
+
+.node-editor-host .cm-scroller {
+  overflow: hidden;
+  font-family: var(--mindmap-font, inherit);
+  line-height: 1.35;
+}
+
+.node-editor-host .cm-content {
+  padding: 6px 10px 0;
+  color: var(--mindmap-color, var(--text-normal));
+  caret-color: var(--mindmap-color, var(--text-normal));
+  white-space: pre-wrap;
+  word-break: normal;
+  overflow-wrap: anywhere;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.node-editor-host .cm-line {
+  padding: 0;
+}
+
+.node-editor-host .cm-gutters {
+  display: none;
+}
+
+/* Node controls (hidden by default, shown when overlay has .hovering) */
+.node-controls {
+  position: absolute;
+  bottom: 2px;
+  width: 100%;
+  text-align: center;
+  font-size: 14px;
+  display: none;
+}
+
+.mindmap-wrapper button.mindmap-node-control {
+  appearance: none;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+}
+
+.mindmap-overlay.hovering .node-controls,
+.mindmap-overlay.hovering .mindmap-node-control.delete {
+  display: block;
+}
+
+/* Delete control positioning */
+.mindmap-wrapper button.mindmap-node-delete {
+  appearance: none;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  cursor: pointer;
+  display: none;
+}
+
+.mindmap-wrapper button.mindmap-node-control:focus-visible,
+.mindmap-wrapper button.mindmap-node-delete:focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 2px;
+}
+
+.mindmap-wrapper .mindmap-overlay > button.checkbox-toggle {
+  /* Was `all: unset`, which also discards inherited theme values and leaves
+     what a button looks like up to the engine. These are the button defaults
+     that actually had to go; everything else this rule needs is set below. */
+  margin: 0;
+  font: inherit;
+  line-height: normal;
+  text-align: center;
+  outline: none;
+  position: absolute;
+  top: -10px;
+  left: -10px;
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  min-height: 24px;
+  border: none;
+  border-radius: 0;
+  background: var(--mindmap-bg, var(--background-primary));
+  color: var(--mindmap-color, var(--text-normal));
+  display: none;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  box-shadow: none;
+  appearance: none;
+  --button-shadow: none;
+  --button-shadow-hover: none;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mindmap-wrapper .mindmap-overlay > button.checkbox-toggle svg {
+  width: 20px;
+  height: 20px;
+}
+
+.mindmap-wrapper .mindmap-overlay > button.checkbox-toggle:hover,
+.mindmap-wrapper .mindmap-overlay > button.checkbox-toggle:focus,
+.mindmap-wrapper .mindmap-overlay > button.checkbox-toggle:active {
+  color: var(--mindmap-color, var(--text-normal));
+  background: var(--mindmap-bg, var(--background-primary));
+  box-shadow: none;
+}
+
+.mindmap-wrapper .mindmap-overlay.has-checkbox > button.checkbox-toggle,
+.mindmap-wrapper .mindmap-overlay.checkbox-hoverable.hovering > button.checkbox-toggle {
+  display: inline-flex;
+}
+
+.mindmap-overlay.checkbox-checked {
+  --mindmap-checked-color: var(--text-muted, #707070);
+  background: rgba(128, 128, 128, 0.12);
+  border-color: var(--mindmap-checked-color);
+  color: var(--mindmap-checked-color);
+}
+
+@supports (color: color-mix(in srgb, black 50%, white 50%)) {
+  .mindmap-overlay.checkbox-checked {
+    --mindmap-checked-color: color-mix(in srgb, var(--mindmap-color, var(--text-normal)) 52%, var(--mindmap-bg, var(--background-primary)) 48%);
+  }
+}
+
+.mindmap-overlay.checkbox-checked .markdown-rendered,
+.mindmap-overlay.checkbox-checked .markdown-rendered * {
+  color: inherit;
+  opacity: 1;
+}
+
+.mindmap-wrapper .mindmap-overlay.checkbox-checked > button.checkbox-toggle {
+  background: var(--mindmap-bg, var(--background-primary));
+  border-color: transparent;
+  color: var(--mindmap-checked-color);
+}
+
+.mindmap-wrapper .mindmap-zotero-badge {
+  position: absolute;
+  bottom: -10px;
+  right: -10px;
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  min-height: 24px;
+  border: none;
+  border-radius: 0;
+  background: var(--mindmap-bg, var(--background-primary));
+  color: var(--mindmap-color, var(--text-normal));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: none;
+  padding: 0;
+  appearance: none;
+  --button-shadow: none;
+  --button-shadow-hover: none;
+}
+
+.mindmap-wrapper .mindmap-zotero-badge:hover,
+.mindmap-wrapper .mindmap-zotero-badge:focus,
+.mindmap-wrapper .mindmap-zotero-badge:active {
+  color: var(--mindmap-color, var(--text-normal));
+  background: var(--mindmap-bg, var(--background-primary));
+  box-shadow: none;
+}
+
+.mindmap-overlay.checkbox-checked .mindmap-zotero-badge,
+.mindmap-overlay.checkbox-checked .mindmap-zotero-badge:hover,
+.mindmap-overlay.checkbox-checked .mindmap-zotero-badge:focus,
+.mindmap-overlay.checkbox-checked .mindmap-zotero-badge:active {
+  color: var(--mindmap-checked-color);
+}
+
+/* DnD and visual helpers (moved from dnd-css.ts) */
+.mindmap-wrapper [data-overlay] * {
+  -webkit-user-drag: none;
+  -khtml-user-drag: none;
+  -moz-user-drag: none;
+  -o-user-drag: none;
+  user-drag: none;
+  pointer-events: auto;
+}
+.mindmap-wrapper [data-overlay] {
+  -webkit-user-drag: element;
+  -khtml-user-drag: element;
+  -moz-user-drag: element;
+  -o-user-drag: element;
+  user-drag: element;
+}
+/* Same specificity hack as .mm-tgt below: outweighs .mindmap-overlay's border. */
+.mindmap-wrapper.mindmap-wrapper.mindmap-wrapper .mm-src {
+  border: 2px dashed #2970ff;
+  opacity: 0.4;
+  z-index: 1000;
+}
+.mindmap-wrapper[data-eome-language="de"] {
+  --eome-drag-moving: "Verschieben …";
+  --eome-drag-before: "Auf gleicher Ebene davor einfügen";
+  --eome-drag-after: "Auf gleicher Ebene danach einfügen";
+  --eome-drag-first: "Als ersten Unterknoten einfügen";
+  --eome-drag-last: "Als letzten Unterknoten einfügen";
+  --eome-drag-child: "Als Unterknoten ablegen";
+  --eome-drag-invalid: "Hier nicht möglich";
+  --eome-drag-root: "Hier als ersten Knoten ablegen";
+}
+.mindmap-wrapper .mm-src::before {
+  content: var(--eome-drag-moving, "Moving...");
+  position: absolute;
+  top: -22px;
+  right: 0;
+  font: bold 10px/18px var(--font-family, sans-serif);
+  background: linear-gradient(135deg, #2970ff, #1e5eff);
+  color: #ffffff;
+  padding: 2px 8px;
+  border-radius: 4px;
+  z-index: 1001;
+  pointer-events: none;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+/* The ".mindmap-wrapper.mindmap-wrapper.mindmap-wrapper" prefix below is a
+   specificity hack, not a typo: ".mindmap-wrapper > .mindmap-overlay[data-overlay]"
+   (three selectors) sets its own border/background/box-shadow and would
+   otherwise silently win over these two-to-three-selector rules without
+   ever needing !important - which is exactly how this drop-target styling
+   went invisible after !important was removed elsewhere. Repeating the
+   class matches the same single wrapper element but outweighs that rule. */
+.mindmap-wrapper.mindmap-wrapper.mindmap-wrapper .mm-tgt {
+  border: 2px solid #31b549;
+  background-color: transparent;
+  background-image:
+    linear-gradient(to right, rgba(41, 112, 255, 0.2) 0 50%, rgba(144, 89, 255, 0.2) 50% 100%),
+    linear-gradient(to right, rgba(49, 181, 73, 0.18) 0 50%, rgba(214, 132, 32, 0.2) 50% 100%);
+  background-position: 0 0, 0 100%;
+  background-repeat: no-repeat;
+  background-size: 100% 50%, 100% 50%;
+  z-index: 999;
+  box-shadow: 0 0 8px rgba(49, 181, 73, 0.3);
+}
+.mindmap-wrapper.mindmap-wrapper.mindmap-wrapper .mm-tgt.mm-tgt-sibling-before {
+  border-color: #2970ff;
+  box-shadow: inset 4px 4px 0 #2970ff, 0 0 8px rgba(41, 112, 255, 0.32);
+}
+.mindmap-wrapper.mindmap-wrapper.mindmap-wrapper .mm-tgt.mm-tgt-sibling-after {
+  border-color: #9059ff;
+  box-shadow: inset -4px 4px 0 #9059ff, 0 0 8px rgba(144, 89, 255, 0.32);
+}
+.mindmap-wrapper.mindmap-wrapper.mindmap-wrapper .mm-tgt.mm-tgt-first-child {
+  border-color: #31b549;
+  box-shadow: inset 4px -4px 0 #31b549, 0 0 8px rgba(49, 181, 73, 0.3);
+}
+.mindmap-wrapper.mindmap-wrapper.mindmap-wrapper .mm-tgt.mm-tgt-last-child {
+  border-color: #d68420;
+  box-shadow: inset -4px -4px 0 #d68420, 0 0 8px rgba(214, 132, 32, 0.32);
+}
+.mindmap-wrapper.mindmap-wrapper.mindmap-wrapper .mm-tgt.mm-tgt-child {
+  border-color: #31b549;
+  background-image:
+    linear-gradient(to right, rgba(41, 112, 255, 0.2) 0 50%, rgba(144, 89, 255, 0.2) 50% 100%),
+    linear-gradient(rgba(49, 181, 73, 0.2), rgba(49, 181, 73, 0.2));
+  box-shadow: inset 0 -4px 0 #31b549, 0 0 8px rgba(49, 181, 73, 0.3);
+}
+.mindmap-wrapper.mindmap-wrapper.mindmap-wrapper .mm-tgt.mm-tgt-invalid {
+  cursor: not-allowed;
+  border-color: var(--text-error, #e03131);
+  background-image: none;
+  box-shadow: 0 0 8px rgba(224, 49, 49, 0.32);
+}
+.mindmap-wrapper .mm-tgt::after {
+  position: absolute;
+  top: -20px;
+  left: 50%;
+  transform: translateX(-50%);
+  font: bold 10px/16px var(--font-family, sans-serif);
+  background: #31b549;
+  color: #ffffff;
+  padding: 2px 8px;
+  border-radius: 4px;
+  white-space: nowrap;
+  z-index: 1001;
+  pointer-events: none;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+.mindmap-wrapper .mm-tgt.mm-tgt-sibling-before::after {
+  content: var(--eome-drag-before, "Insert as sibling before");
+  background: #2970ff;
+}
+.mindmap-wrapper .mm-tgt.mm-tgt-sibling-after::after {
+  content: var(--eome-drag-after, "Insert as sibling after");
+  background: #9059ff;
+}
+.mindmap-wrapper .mm-tgt.mm-tgt-first-child::after {
+  content: var(--eome-drag-first, "Insert as first child");
+  background: #31b549;
+}
+.mindmap-wrapper .mm-tgt.mm-tgt-last-child::after {
+  content: var(--eome-drag-last, "Insert as last child");
+  background: #d68420;
+}
+.mindmap-wrapper .mm-tgt.mm-tgt-child::after {
+  content: var(--eome-drag-child, "Drop as child");
+  background: #31b549;
+}
+.mindmap-wrapper .mm-tgt.mm-tgt-invalid::after {
+  content: var(--eome-drag-invalid, "Cannot move here");
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--text-error, #e03131);
+}
+
+/* Ensure interactive elements within nodes don't interfere with drag */
+.mindmap-wrapper [data-overlay] a,
+.mindmap-wrapper [data-overlay] button,
+.mindmap-wrapper [data-overlay] iframe,
+.mindmap-wrapper [data-overlay] video,
+.mindmap-wrapper [data-overlay] img {
+  pointer-events: auto;
+  -webkit-user-drag: none;
+  -khtml-user-drag: none;
+  -moz-user-drag: none;
+  -o-user-drag: none;
+  user-drag: none;
+}
+
+/* Markdown rendering tweaks previously injected dynamically */
+.mindmap-wrapper .markdown-rendered {
+  font-size: inherit;
+  line-height: 1.4;
+}
+.mindmap-wrapper .markdown-rendered img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 4px;
+}
+.mindmap-wrapper .markdown-rendered a.internal-link {
+  color: var(--link-color);
+  text-decoration: none;
+}
+.mindmap-wrapper .markdown-rendered a.internal-link:hover {
+  color: var(--link-color-hover);
+  text-decoration: underline;
+}
+.mindmap-wrapper .markdown-rendered code {
+  background: var(--code-background);
+  padding: 2px 4px;
+  border-radius: 2px;
+  font-size: 0.9em;
+}
+.mindmap-wrapper .markdown-rendered pre {
+  background: var(--code-background);
+  padding: 8px;
+  border-radius: 4px;
+  overflow-x: auto;
+}
+.mindmap-wrapper .markdown-rendered blockquote {
+  border-left: 3px solid var(--quote-opening-modifier);
+  padding-left: 12px;
+  margin: 8px 0;
+  opacity: 0.8;
+}
+
+/* General settings menu styling */
+.general-settings-menu {
+  position: absolute;
+  left: var(--menu-left, 0);
+  top: var(--menu-top, 0);
+  width: 320px;
+  max-height: 400px;
+  overflow-y: auto;
+  z-index: 1000;
+  background: var(--background-primary);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 8px;
+  padding: 12px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+}
+
+.general-settings-menu h3,
+.node-options-menu h3 {
+  margin: 0 0 12px 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.fullwidth-button {
+  margin-top: 12px;
+  padding: 6px 12px;
+  width: 100%;
+}
+
+.slider-margin-right {
+  margin-right: 8px;
+}
+
+.vertical-toolbar button.disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.toolbar-separator {
+  height: 8px;
+}
+
+.clickable-icon {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+/* Layout modal adjustments */
+body div.layout-options-modal {
+  position: absolute;
+  left: var(--layout-options-left, 0);
+  top: var(--layout-options-top, 0);
+  transform: none;
+  max-width: 320px;
+}
+
+/* Mindmap overlay presentation using CSS variables */
+.mindmap-overlay,
+.mindmap-wrapper > .mindmap-overlay[data-overlay] {
+  position: absolute;
+  left: var(--mindmap-left, 0);
+  top: var(--mindmap-top, 0);
+  transform: translate(-50%, -50%) scale(var(--mindmap-zoom, 1));
+  transform-origin: center center;
+  width: var(--mindmap-box-width, 200px);
+  height: var(--mindmap-box-height, 60px);
+  padding: 6px 10px 22px;
+  /* The whole box is inside a scale() transform, so a plain 1px border
+     shrinks along with it and becomes sub-pixel (i.e. invisible or a broken
+     fragment) once zoomed out far enough. Counter-scale the width so the
+     border stays a crisp ~1 screen pixel at any zoom level. */
+  border: calc(1px / var(--mindmap-zoom, 1)) solid var(--mindmap-border, var(--background-modifier-border));
+  border-radius: 4px;
+  background: var(--mindmap-bg, var(--background-primary));
+  color: var(--mindmap-color, var(--text-normal));
+  font-family: var(--mindmap-font, inherit);
+  font-size: var(--mindmap-font-size, 16px);
+  white-space: normal;
+  word-wrap: break-word;
+  box-shadow: var(--mindmap-box-shadow, 0 1px 3px rgba(0,0,0,.08));
+  z-index: 10;
+  box-sizing: border-box;
+  /* The selection ring and corner controls intentionally extend outside the
+     node. Keep overflow explicit and scoped so an Obsidian theme cannot clip
+     checked, unchecked or hidden-checkbox variants. */
+  overflow: visible;
+}
+
+.mindmap-overlay .markdown-rendered {
+  /* Allow per-node scaling via variable */
+  transform: scale(var(--mindmap-scale, 1));
+  transform-origin: top left;
+  width: calc(100% / var(--mindmap-scale, 1));
+  height: 100%;
+  overflow: hidden;
+}
+
+.mindmap-overlay img {
+  max-width: 100%;
+  height: auto;
+}
+
+.mindmap-heading-frame {
+  position: absolute;
+  left: var(--heading-frame-left, 0);
+  top: var(--heading-frame-top, 0);
+  width: var(--heading-frame-width, 0);
+  height: var(--heading-frame-height, 0);
+  transform: translate(-50%, -50%) scale(var(--heading-frame-zoom, 1));
+  transform-origin: center center;
+  /* Same counter-scale as .mindmap-overlay: keeps the frame outline from
+     shrinking to sub-pixel and vanishing when zoomed out. */
+  border: calc(1px / var(--heading-frame-zoom, 1)) solid var(--mindmap-line-color, var(--text-muted));
+  border-radius: 4px;
+  background: transparent;
+  box-sizing: border-box;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.mindmap-heading-frame-title {
+  position: absolute;
+  left: 10px;
+  top: 0;
+  max-width: calc(100% - 20px);
+  transform: translateY(-50%);
+  padding: 0 6px;
+  background: var(--background-primary);
+  color: var(--text-normal);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: auto;
+}
+
+.mindmap-heading-frame-title h1,
+.mindmap-heading-frame-title h2,
+.mindmap-heading-frame-title h3,
+.mindmap-heading-frame-title h4,
+.mindmap-heading-frame-title h5,
+.mindmap-heading-frame-title h6 {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mindmap-heading-frame.editing .mindmap-heading-frame-title {
+  display: none;
+}
+
+.mindmap-heading-editor {
+  position: absolute;
+  left: 10px;
+  top: 0;
+  width: min(420px, calc(100% - 20px));
+  min-height: 30px;
+  transform: translateY(-50%);
+  padding: 2px 7px;
+  border: 1px solid var(--interactive-accent);
+  border-radius: 4px;
+  background: var(--background-primary);
+  color: var(--text-normal);
+  pointer-events: auto;
+  box-sizing: border-box;
+  z-index: 20;
+}
+
+.mindmap-wrapper button.mindmap-empty-heading-drop-target {
+  appearance: none;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  top: 52px;
+  bottom: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px dashed var(--mindmap-line-color, var(--text-muted));
+  border-radius: 4px;
+  background: var(--background-primary);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.4;
+  text-align: center;
+  pointer-events: auto;
+  box-sizing: border-box;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.mindmap-wrapper button.mindmap-empty-heading-drop-target:focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 2px;
+}
+
+.mindmap-wrapper .mindmap-empty-heading-drop-target.mm-tgt {
+  border-style: solid;
+  border-width: 2px;
+  border-color: #31b549;
+  background-image: none;
+  background-color: rgba(49, 181, 73, 0.12);
+  color: var(--text-normal);
+  box-shadow: 0 0 8px rgba(49, 181, 73, 0.3);
+}
+
+.mindmap-wrapper .mindmap-empty-heading-drop-target.mm-tgt::after {
+  content: var(--eome-drag-root, "Drop here as first node");
+  position: absolute;
+  top: -24px;
+  left: 50%;
+  transform: translateX(-50%);
+  font: bold 10px/16px var(--font-family, sans-serif);
+  background: #31b549;
+  color: #ffffff;
+  padding: 2px 8px;
+  border-radius: 4px;
+  white-space: nowrap;
+  z-index: 1001;
+  pointer-events: none;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+.mindmap-wrapper .mindmap-empty-heading-drop-target.mm-tgt.mm-tgt-child::after {
+  content: var(--eome-drag-root, "Drop here as first node");
+  background: #31b549;
+}
+
+/* Canvas container for cytoscape */
+.mindmap-canvas {
+  position: absolute;
+  inset: 0;
+}
+
+/* Full-graph vector connections share the HTML nodes' pan/zoom transform.
+   The canvas stays available for Cytoscape's public geometry calculations. */
+.mindmap-edge-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.mindmap-edge-layer polyline {
+  fill: none;
+  stroke: var(--mindmap-line-color, var(--text-muted));
+  stroke-width: 1;
+}
+
+.mindmap-has-edge-layer > .mindmap-canvas canvas {
+  visibility: hidden;
+}
+
+/* Measurement container for calculating node dimensions */
+.mindmap-measurement-container {
+  position: absolute;
+  visibility: hidden;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* Temporary measurement box for nodes */
+.mindmap-measure-box {
+  position: relative;
+  padding: 6px 10px 22px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: 16px;
+  white-space: normal;
+  word-wrap: break-word;
+  box-sizing: border-box;
+  max-width: var(--mindmap-target-width, 240px);
+}
+
+/* Match the preview's nested formatting context, while measuring natural size. */
+.mindmap-measurement-container > .mindmap-measure-box {
+  position: relative;
+  left: 0;
+  top: 0;
+  width: var(--mindmap-target-width, 240px);
+  height: auto;
+  transform: none;
+}
+
+.mindmap-measurement-container > .mindmap-measure-box > .mindmap-node-content {
+  height: auto;
+  transform: none;
+  content-visibility: visible;
+}
+
+/* Code block styling in measurement boxes */
+.mindmap-measure-box pre {
+  white-space: pre;
+  overflow: auto;
+  max-width: 100%;
+}
+
+.mindmap-measure-box pre code {
+  white-space: pre;
+}
+
+/* Image styling in measurement boxes */
+.mindmap-measure-box img {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Vertical Toolbar Styling */
+.vertical-toolbar {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: var(--background-secondary);
+  padding: 6px;
+  border-radius: 4px;
+  z-index: 999;
+}
+
+.vertical-toolbar button {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--icon-color);
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.vertical-toolbar button:hover {
+  background: var(--background-modifier-hover);
+  color: var(--icon-color-hover);
+}
+
+.vertical-toolbar button:active {
+  background: var(--background-modifier-active);
+}
+
+.vertical-toolbar .toolbar-separator {
+  width: 100%;
+  height: 1px;
+  background: var(--background-modifier-border);
+  margin: 2px 0;
+}
+
+.vertical-toolbar .mindmap-zoom-indicator {
+  width: 32px;
+  height: 20px;
+  min-height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  font-size: 10px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+  border-radius: 4px;
+  padding: 0;
+}
+
+.vertical-toolbar .mindmap-zoom-indicator:hover {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+.mindmap-wrapper [data-overlay].selected {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+  z-index: 120;
+}
+
+@supports (color: color-mix(in srgb, black 50%, white 50%)) {
+  .mindmap-wrapper [data-overlay].selected {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--interactive-accent) 22%, transparent),
+      0 2px 8px rgba(0, 0, 0, 0.18);
+  }
+}
+
+/* Selection owns a dedicated layer; drop previews can safely use pseudo-elements. */
+.mindmap-wrapper [data-overlay] > .mindmap-node-selection-ring {
+  position: absolute;
+  inset: -2px;
+  z-index: 5;
+  border: 2px solid var(--interactive-accent);
+  border-radius: inherit;
+  pointer-events: none;
+  box-sizing: border-box;
+  visibility: hidden;
+}
+
+.mindmap-wrapper [data-overlay].selected > .mindmap-node-selection-ring {
+  visibility: visible;
+}
+
+.mindmap-wrapper [data-overlay].selected .checkbox-toggle,
+.mindmap-wrapper [data-overlay].selected .mindmap-zotero-badge,
+.mindmap-wrapper [data-overlay].selected .node-controls,
+.mindmap-wrapper [data-overlay].selected .mindmap-node-delete {
+  z-index: 6;
+}
+
+.mindmap-wrapper [data-overlay].cut-pending {
+  opacity: 0.42;
+  filter: grayscale(0.35);
+}
+
+.mindmap-wrapper [data-overlay].editing {
+  border-color: var(--interactive-accent-hover);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+}
+
+@supports (color: color-mix(in srgb, black 50%, white 50%)) {
+  .mindmap-wrapper [data-overlay].editing {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--interactive-accent-hover) 18%, transparent),
+      0 2px 8px rgba(0, 0, 0, 0.18);
+  }
+}
+
+.mindmap-wrapper [data-overlay].selected .node-controls,
+.mindmap-wrapper [data-overlay].selected .mindmap-node-delete {
+  display: block;
+}
+
+.mindmap-wrapper [data-overlay] .node-editor {
+  border: none;
+  outline: none;
+  background: transparent;
+  box-shadow: none;
+  color: var(--mindmap-color, var(--text-normal));
+  font-family: var(--mindmap-font, inherit);
+}
+
+
+
+
+.mindmap-wrapper.is-box-selecting .mindmap-overlay {
+    pointer-events: none;
+}
+
+.mindmap-selection-box {
+  position: absolute;
+  background-color: rgba(66, 135, 245, 0.2);
+  border: 1px solid rgba(66, 135, 245, 0.8);
+  pointer-events: none;
+  z-index: 1000;
+  display: none;
+}
+
+.mindmap-eome-wrapper {
+  position: relative;
+  width: 100%;
+  height: 520px;
+  overflow: hidden;
+  border: none;
+  border-radius: 0;
+  background: var(--mindmap-bg);
+  margin: 0;
+}
+
+.markdown-rendered pre.mindmap-eome-codeblock,
+.markdown-preview-view pre.mindmap-eome-codeblock {
+  padding: 0;
+  border: none;
+  box-shadow: none;
+  background: transparent;
+}
+
+.mindmap-eome-host {
+  display: block;
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: transparent;
+}
+
+.mindmap-eome-canvas {
+  pointer-events: none;
+}
+
+.mindmap-eome-overlay {
+  pointer-events: none;
+}
+
+.mindmap-eome-open-button {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1500;
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 4px;
+  color: var(--icon-color);
+  background: var(--background-secondary);
+  opacity: 0;
+  transition: opacity 120ms ease, background-color 120ms ease;
+  cursor: pointer;
+}
+
+.mindmap-eome-wrapper:hover .mindmap-eome-open-button,
+.mindmap-eome-open-button:focus-visible {
+  opacity: 1;
+}
+
+.mindmap-eome-open-button:hover {
+  background: var(--background-modifier-hover);
+  color: var(--icon-color-hover);
+}
+
+.mindmap-eome-open-button svg {
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  min-height: 22px;
+  stroke-width: 2.25;
+}
+
+.mindmap-eome-error {
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 6px;
+  color: var(--text-muted);
+  background: var(--background-secondary);
+  padding: 12px;
+  margin: 0.75em 0;
+}
+
+.mindmap-eome-measurement-container {
+  position: absolute;
+  visibility: hidden;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.mindmap-touch-drag-ghost {
+  position: fixed;
+  left: var(--touch-drag-left, 0);
+  top: var(--touch-drag-top, 0);
+  transform: translate(-50%, -50%);
+  transform-origin: center center;
+  width: var(--touch-drag-width, 220px);
+  height: var(--touch-drag-height, 80px);
+  overflow: hidden;
+  padding: 6px 10px 22px;
+  border: 1px solid var(--interactive-accent);
+  border-radius: 4px;
+  background: var(--background-primary);
+  color: var(--text-normal);
+  opacity: 0.52;
+  pointer-events: none;
+  z-index: 900;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.18);
+  box-sizing: border-box;
+  font-family: var(--font-family, inherit);
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.mindmap-touch-drag-ghost-content {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  transform: none;
+}
+
+.mindmap-touch-drag-ghost.is-over-target {
+  opacity: 0.24;
+}
+
+.mindmap-wrapper.is-touch-device .mindmap-overlay {
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  transform: translate(-50%, -50%) scale(var(--mindmap-zoom, 1));
+}
+
+.mindmap-wrapper.is-touch-device .mindmap-overlay .markdown-rendered {
+  transform: scale(var(--mindmap-scale, 1));
+}
+
+/* Inline editing uses the desktop editor on every input type; only restore
+   native text interaction that the surrounding draggable node disables. */
+.mindmap-wrapper.is-touch-device [data-overlay].editing .node-editor,
+.mindmap-wrapper.is-touch-device [data-overlay].editing .cm-editor,
+.mindmap-wrapper.is-touch-device [data-overlay].editing .cm-content {
+  user-select: text;
+  -webkit-user-select: text;
+  -webkit-touch-callout: default;
+}
+
+.mindmap-wrapper.is-touch-device [data-overlay],
+.mindmap-wrapper.is-touch-device [data-overlay] * {
+  -webkit-user-drag: none;
+  -khtml-user-drag: none;
+  -moz-user-drag: none;
+  -o-user-drag: none;
+  user-drag: none;
+}
+
+.mindmap-wrapper.is-touch-device,
+.mindmap-wrapper.is-touch-device .mindmap-canvas {
+  touch-action: none;
+  overscroll-behavior: contain;
+}
+
+.mindmap-wrapper.is-touch-device .mindmap-node-control {
+  width: 32px;
+  height: 32px;
+  margin: 0 3px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--mindmap-bg, var(--background-primary)) 78%, var(--background-secondary) 22%);
+}
+
+.mindmap-wrapper.is-touch-device .mindmap-node-delete {
+  top: 2px;
+  right: 2px;
+  width: 32px;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--mindmap-bg, var(--background-primary)) 78%, var(--background-secondary) 22%);
+  font-size: 22px;
+  line-height: 1;
+}
+
+.mindmap-wrapper.is-touch-device [data-overlay].selected .mindmap-node-delete {
+  display: flex;
+}
+
+.mindmap-wrapper.is-touch-device .mindmap-zotero-badge {
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  min-height: 24px;
+}
+
+.mindmap-wrapper.is-touch-device .mindmap-zotero-badge {
+  right: -10px;
+  bottom: -10px;
+}
+
+.mindmap-wrapper.is-touch-device .mindmap-zotero-badge svg {
+  width: 20px;
+  height: 20px;
+}
+
+@media (pointer: coarse), (max-width: 700px) {
+  .fullwidth-button,
+  .zoom-options-actions button,
+  .mindmap-empty-button {
+    min-height: 42px;
+  }
+
+  .mindmap-eome-open-button {
+    opacity: 1;
+    width: 42px;
+    height: 42px;
+  }
+
+}
+
+/* Authoritative touch-toolbar layout. Keep this after older responsive rules. */
+:root.mindmap-touch-toolbar .vertical-toolbar,
+body.mindmap-touch-toolbar .vertical-toolbar {
+  position: fixed;
+  top: max(var(--mindmap-mobile-toolbar-top, 8px), env(safe-area-inset-top));
+  bottom: auto;
+  --mindmap-menu-max-width: calc(var(--mindmap-visual-width, 100vw) - 24px - env(safe-area-inset-left) - env(safe-area-inset-right));
+  box-sizing: border-box;
+  padding: 8px;
+  gap: 6px;
+  border: 1px solid var(--background-modifier-border);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+  z-index: 2000;
+}
+
+:root.mindmap-touch-toolbar .vertical-toolbar button,
+:root.mindmap-touch-toolbar .vertical-toolbar .clickable-icon,
+body.mindmap-touch-toolbar .vertical-toolbar button,
+body.mindmap-touch-toolbar .vertical-toolbar .clickable-icon {
+  width: 42px;
+  height: 42px;
+  min-width: 42px;
+  min-height: 42px;
+}
+
+:root.mindmap-touch-toolbar .vertical-toolbar .mindmap-zoom-indicator,
+body.mindmap-touch-toolbar .vertical-toolbar .mindmap-zoom-indicator {
+  height: 42px;
+  min-height: 42px;
+  font-size: 12px;
+}
+
+:root.mindmap-toolbar-top .vertical-toolbar,
+body.mindmap-toolbar-top .vertical-toolbar {
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  flex-direction: row;
+  align-items: center;
+  max-width: var(--mindmap-menu-max-width);
+  max-height: none;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+:root.mindmap-toolbar-top .vertical-toolbar .toolbar-separator,
+body.mindmap-toolbar-top .vertical-toolbar .toolbar-separator {
+  width: 1px;
+  height: 28px;
+  margin: 0 2px;
+}
+
+:root.mindmap-toolbar-top .vertical-toolbar .mindmap-zoom-indicator,
+body.mindmap-toolbar-top .vertical-toolbar .mindmap-zoom-indicator {
+  width: 54px;
+  min-width: 54px;
+}
+
+:root.mindmap-toolbar-side .vertical-toolbar,
+body.mindmap-toolbar-side .vertical-toolbar {
+  left: auto;
+  right: max(8px, env(safe-area-inset-right));
+  transform: none;
+  flex-direction: column;
+  align-items: center;
+  max-width: none;
+  max-height: calc(var(--mindmap-visual-height, 100vh) - max(var(--mindmap-mobile-toolbar-top, 8px), env(safe-area-inset-top)) - max(8px, env(safe-area-inset-bottom)));
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+:root.mindmap-toolbar-side .vertical-toolbar .toolbar-separator,
+body.mindmap-toolbar-side .vertical-toolbar .toolbar-separator {
+  width: 100%;
+  height: 1px;
+  margin: 2px 0;
+}
+
+:root.mindmap-toolbar-side .vertical-toolbar .mindmap-zoom-indicator,
+body.mindmap-toolbar-side .vertical-toolbar .mindmap-zoom-indicator {
+  width: 42px;
+  min-width: 42px;
+}
+
+:root.mindmap-touch-toolbar .layout-options-menu,
+:root.mindmap-touch-toolbar .node-options-menu,
+:root.mindmap-touch-toolbar .general-settings-menu,
+:root.mindmap-touch-toolbar .zoom-options-menu,
+body.mindmap-touch-toolbar .layout-options-menu,
+body.mindmap-touch-toolbar .node-options-menu,
+body.mindmap-touch-toolbar .general-settings-menu,
+body.mindmap-touch-toolbar .zoom-options-menu {
+  position: fixed;
+  top: max(var(--mindmap-mobile-toolbar-top, 8px), env(safe-area-inset-top));
+  right: auto;
+  --mindmap-menu-max-width: calc(var(--mindmap-visual-width, 100vw) - 24px - env(safe-area-inset-left) - env(safe-area-inset-right));
+  box-sizing: border-box;
+  max-height: calc(var(--mindmap-visual-height, 100vh) - max(var(--mindmap-mobile-toolbar-top, 8px), env(safe-area-inset-top)) - 12px - env(safe-area-inset-bottom));
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+:root.mindmap-toolbar-top .layout-options-menu,
+:root.mindmap-toolbar-top .node-options-menu,
+:root.mindmap-toolbar-top .general-settings-menu,
+:root.mindmap-toolbar-top .zoom-options-menu,
+body.mindmap-toolbar-top .layout-options-menu,
+body.mindmap-toolbar-top .node-options-menu,
+body.mindmap-toolbar-top .general-settings-menu,
+body.mindmap-toolbar-top .zoom-options-menu {
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(var(--mindmap-menu-width, 320px), var(--mindmap-menu-max-width));
+  max-width: var(--mindmap-menu-max-width);
+}
+
+:root.mindmap-toolbar-side .layout-options-menu,
+:root.mindmap-toolbar-side .node-options-menu,
+:root.mindmap-toolbar-side .general-settings-menu,
+:root.mindmap-toolbar-side .zoom-options-menu,
+body.mindmap-toolbar-side .layout-options-menu,
+body.mindmap-toolbar-side .node-options-menu,
+body.mindmap-toolbar-side .general-settings-menu,
+body.mindmap-toolbar-side .zoom-options-menu {
+  left: var(--menu-left, 0);
+  transform: none;
+  width: min(var(--mindmap-menu-width, 320px), var(--mindmap-menu-max-width));
+  max-width: var(--mindmap-menu-max-width);
+}
+
+:root.mindmap-touch-toolbar .layout-options-menu,
+body.mindmap-touch-toolbar .layout-options-menu {
+  --mindmap-menu-width: 420px;
+}
+
+:root.mindmap-touch-toolbar .node-options-menu,
+:root.mindmap-touch-toolbar .general-settings-menu,
+:root.mindmap-touch-toolbar .zoom-options-menu,
+body.mindmap-touch-toolbar .node-options-menu,
+body.mindmap-touch-toolbar .general-settings-menu,
+body.mindmap-touch-toolbar .zoom-options-menu {
+  --mindmap-menu-width: 320px;
+}
+
+:root.mindmap-touch-toolbar .layout-options-menu .setting-item,
+:root.mindmap-touch-toolbar .node-options-menu .setting-item,
+:root.mindmap-touch-toolbar .general-settings-menu .setting-item,
+:root.mindmap-touch-toolbar .zoom-options-menu .setting-item,
+body.mindmap-touch-toolbar .layout-options-menu .setting-item,
+body.mindmap-touch-toolbar .node-options-menu .setting-item,
+body.mindmap-touch-toolbar .general-settings-menu .setting-item,
+body.mindmap-touch-toolbar .zoom-options-menu .setting-item {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+:root.mindmap-touch-toolbar .layout-options-menu .setting-item-control,
+:root.mindmap-touch-toolbar .node-options-menu .setting-item-control,
+:root.mindmap-touch-toolbar .general-settings-menu .setting-item-control,
+:root.mindmap-touch-toolbar .zoom-options-menu .setting-item-control,
+body.mindmap-touch-toolbar .layout-options-menu .setting-item-control,
+body.mindmap-touch-toolbar .node-options-menu .setting-item-control,
+body.mindmap-touch-toolbar .general-settings-menu .setting-item-control,
+body.mindmap-touch-toolbar .zoom-options-menu .setting-item-control {
+  width: 100%;
+}
+
+:root.mindmap-toolbar-side .layout-options-menu .setting-item,
+body.mindmap-toolbar-side .layout-options-menu .setting-item {
+  display: grid;
+  grid-template-columns: minmax(150px, 1fr) minmax(210px, 1.25fr);
+  align-items: center;
+  gap: 14px;
+}
+
+:root.mindmap-toolbar-side .node-options-menu .setting-item,
+:root.mindmap-toolbar-side .general-settings-menu .setting-item,
+:root.mindmap-toolbar-side .zoom-options-menu .setting-item,
+body.mindmap-toolbar-side .node-options-menu .setting-item,
+body.mindmap-toolbar-side .general-settings-menu .setting-item,
+body.mindmap-toolbar-side .zoom-options-menu .setting-item {
+  flex-direction: row;
+  align-items: center;
+}
+
+:root.mindmap-toolbar-side .layout-options-menu .setting-item-control,
+:root.mindmap-toolbar-side .node-options-menu .setting-item-control,
+:root.mindmap-toolbar-side .general-settings-menu .setting-item-control,
+:root.mindmap-toolbar-side .zoom-options-menu .setting-item-control,
+body.mindmap-toolbar-side .layout-options-menu .setting-item-control,
+body.mindmap-toolbar-side .node-options-menu .setting-item-control,
+body.mindmap-toolbar-side .general-settings-menu .setting-item-control,
+body.mindmap-toolbar-side .zoom-options-menu .setting-item-control {
+  width: auto;
+}
+
+/* Lineage-style toolbar placement: local absolute controls in the view. */
+.mindmap-wrapper .vertical-toolbar {
+  right: var(--size-4-2, 8px);
+  top: var(--size-4-2, 8px);
+  left: auto;
+  bottom: auto;
+  position: absolute;
+  z-index: 2000;
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-4-2, 8px);
+  background: transparent;
+  padding: 0;
+  border: none;
+  box-shadow: none;
+  transform: none;
+  max-width: none;
+  max-height: none;
+  overflow: visible;
+}
+
+.mindmap-wrapper .vertical-toolbar .buttons-group {
+  border-radius: var(--radius-s, 4px);
+  overflow: hidden;
+  box-shadow: var(--input-shadow);
+  display: flex;
+  background-color: var(--interactive-normal);
+}
+
+.mindmap-wrapper .vertical-toolbar .buttons-group--vertical {
+  flex-direction: column;
+}
+
+.mindmap-wrapper .vertical-toolbar .controls-toggle {
+  display: none;
+}
+
+.mindmap-wrapper .vertical-toolbar button,
+.mindmap-wrapper .vertical-toolbar .clickable-icon {
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 8px;
+  border-radius: 0;
+  border: none;
+  box-shadow: none;
+  background: transparent;
+}
+
+.mindmap-wrapper .vertical-toolbar .mindmap-zoom-indicator {
+  width: 42px;
+  height: 34px;
+  min-width: 42px;
+  min-height: 34px;
+}
+
+.mindmap-wrapper .vertical-toolbar .mindmap-toolbar-toggle {
+  align-items: center;
+  justify-content: center;
+}
+
+.mindmap-wrapper .vertical-toolbar .mindmap-toolbar-menu-icon {
+  width: 18px;
+  height: 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.mindmap-wrapper .vertical-toolbar .mindmap-toolbar-menu-icon span {
+  display: block;
+  width: 100%;
+  height: 2px;
+  border-radius: 999px;
+  background: currentColor;
+}
+
+.mindmap-wrapper .vertical-toolbar .toolbar-separator {
+  width: 100%;
+  height: 1px;
+  margin: 0;
+}
+
+body.is-mobile .mindmap-wrapper .vertical-toolbar .controls-toggle,
+.is-mobile .mindmap-wrapper .vertical-toolbar .controls-toggle {
+  display: flex;
+}
+
+body.is-mobile .mindmap-wrapper .vertical-toolbar .toolbar-buttons-group[data-visible='false'],
+.is-mobile .mindmap-wrapper .vertical-toolbar .toolbar-buttons-group[data-visible='false'] {
+  display: none;
+}
+
+@media (orientation: landscape) {
+  body.is-mobile .mindmap-wrapper .vertical-toolbar,
+  .is-mobile .mindmap-wrapper .vertical-toolbar {
+    top: max(32px, calc(env(safe-area-inset-top) + 16px));
+    right: max(var(--size-4-2, 8px), env(safe-area-inset-right));
+  }
+}
+
+.layout-options-menu.mindmap-mobile-options-menu,
+.node-options-menu.mindmap-mobile-options-menu,
+.general-settings-menu.mindmap-mobile-options-menu,
+.zoom-options-menu.mindmap-mobile-options-menu {
+  z-index: 2100;
+  padding: 12px;
+  border-radius: 8px;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.mindmap-mobile-options-menu h3,
+.mindmap-mobile-options-menu .layout-options-menu-title {
+  margin: 0 0 10px;
+  font-size: 16px;
+  line-height: 1.25;
+}
+
+.mindmap-mobile-options-menu .setting-item {
+  display: grid;
+  grid-template-columns: minmax(104px, 0.85fr) minmax(150px, 1.15fr);
+  gap: 8px 12px;
+  align-items: center;
+  padding: 8px 0;
+  min-height: 0;
+}
+
+.mindmap-mobile-options-menu .setting-item-info,
+.mindmap-mobile-options-menu .setting-item-control {
+  min-width: 0;
+  width: 100%;
+}
+
+.mindmap-mobile-options-menu .setting-item-name {
+  font-size: 14px;
+  line-height: 1.25;
+}
+
+.mindmap-mobile-options-menu .setting-item-description {
+  font-size: 12px;
+  line-height: 1.25;
+}
+
+.mindmap-mobile-options-menu select,
+.mindmap-mobile-options-menu input[type='range'] {
+  width: 100%;
+  min-width: 0;
+}
+
+.mindmap-mobile-options-menu button.fullwidth-button,
+.mindmap-mobile-options-menu .fullwidth-button {
+  margin-top: 8px;
+}
+
+@media (orientation: portrait) {
+  .mindmap-mobile-options-menu .setting-item {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+
+  .mindmap-mobile-options-menu .setting-item-control {
+    justify-content: stretch;
+  }
+}
+
+/* Export-only overrides.
+   The exporter clones the rendered tree into a hidden root and reads it back
+   through getComputedStyle, so these have to outrank the node styling that
+   already applies to the clone. Each selector below is the competing one
+   plus the export class, which beats it on specificity alone; the bare class
+   covers a clone that sits outside the wrapper, where nothing competes.
+   Only the values that differ per export arrive as custom properties. */
+.mindmap-export-scaled,
+.mindmap-wrapper > .mindmap-overlay[data-overlay].mindmap-export-scaled {
+  transform: scale(var(--mindmap-export-scale, 1));
+  transform-origin: top left;
+}
+
+.mindmap-export-checked,
+.mindmap-overlay.checkbox-checked.mindmap-export-checked {
+  background: var(--mindmap-export-checked-bg);
+  background-color: var(--mindmap-export-checked-bg);
+  background-image: none;
+}
+
+/* Multiline node editing keeps the existing overlay and Markdown editor. */
+.mindmap-wrapper [data-overlay].editing {
+  z-index: 50;
+  overflow: visible;
+}
+.mindmap-wrapper [data-overlay] .node-editor-host {
+  max-height: 640px;
+  overflow: hidden;
+  min-width: 280px;
+}
+.node-editor-host .cm-scroller {
+  overflow: auto;
+  max-height: 600px;
+}
+.eome-migration-preview {
+  width: 100%;
+  height: 55vh;
+  white-space: pre;
+  font-family: var(--font-monospace);
+}
+
+.mindmap-outline-stats {
+  text-align: center;
+  font-size: var(--font-smallest);
+  color: var(--text-muted);
+}
+.mindmap-wrapper [data-overlay] .node-editor-host {
+  background: var(--background-primary);
+}
+
+/* The editing surface owns its border and height; empty nodes stay small in
+   the graph while their editor remains a complete, scrollable rectangle. */
+.mindmap-wrapper [data-overlay].editing {
+  border-color: transparent;
+  box-shadow: none;
+}
+.mindmap-wrapper [data-overlay] .node-editor-host {
+  display: flex;
+  flex-direction: column;
+  min-height: 48px;
+  padding: 6px;
+  border: 1px solid var(--interactive-accent);
+  border-radius: 6px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, .18);
+}
+.mindmap-wrapper [data-overlay] .node-editor-host .markdown-source-view {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+.mindmap-wrapper [data-overlay] .node-editor-host .cm-editor {
+  height: 100%;
+  min-height: 0;
+}
+.mindmap-wrapper [data-overlay] .node-editor-host .cm-scroller {
+  min-height: 0;
+  max-height: none;
+  overflow: auto;
+}
+
+/* Checked thoughts retain their existing muted presentation, including against
+   the more specific overlay geometry rule and Markdown's own text color. */
+.mindmap-wrapper > .mindmap-overlay[data-overlay].checkbox-checked {
+  background: rgba(128, 128, 128, 0.12);
+  color: var(--mindmap-checked-color);
+  border-color: var(--mindmap-checked-color);
+}
+.mindmap-wrapper > .mindmap-overlay[data-overlay].checkbox-checked > .markdown-rendered {
+  color: var(--mindmap-checked-color);
+}
+
+/* Keep every thought and its measured height; skip offscreen preview work.
+   Editors, controls, measuring surfaces and full-document exports remain live. */
+body:not(.mindmap-vector-printing) .mindmap-wrapper > .mindmap-overlay[data-overlay] > .mindmap-node-content {
+  content-visibility: auto;
+}
+/* Argument workshop */
+.eome-arg-workshop {
+  --eome-arg-line: var(--background-modifier-border);
+  --eome-arg-surface: var(--background-primary-alt);
+  --eome-arg-panel-bg: var(--background-primary);
+  container-type: inline-size;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-4-2);
+}
+.eome-arg-tabs, .eome-arg-inline-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--size-4-2);
+}
+.eome-arg-status { color: var(--text-muted); overflow-wrap: anywhere; }
+.eome-arg-status:empty, .eome-arg-map-empty[hidden], .eome-arg-minimap[hidden] { display: none; }
+.eome-arg-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+  margin: -1px;
+}
+.eome-arg-columns {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+}
+.eome-arg-columns > .eome-arg-map-frame { flex: 1 0 clamp(145px, 100% - 450px, 260px); }
+.eome-arg-columns > .eome-arg-palette {
+  flex: 0 1 var(--pane-width, 288px);
+  min-width: 198px;
+}
+.eome-arg-columns > .eome-arg-side {
+  flex: 0 1 var(--pane-width, clamp(266px,28%,340px));
+  min-width: 226px;
+}
+.eome-arg-columns > .is-pane-closed {
+  flex: 0 0 34px;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  border: none;
+  background: transparent;
+}
+.eome-arg-columns > .is-pane-closed > :not(.eome-arg-tabs,.eome-arg-palette-heading),
+.eome-arg-columns > .is-pane-closed .eome-arg-tabs > :not(.eome-pane-toggle) { display:none; }
+.eome-arg-columns > .is-pane-closed :is(.eome-arg-palette-heading,.eome-arg-tabs) {
+  padding: 0;
+  background: transparent;
+  border: none;
+  justify-content: center;
+  font-size: 0;
+}
+.eome-arg-columns .is-pane-closed .eome-pane-toggle { margin: 0; }
+.eome-pane-grip {
+  flex: 0 0 8px;
+  cursor: col-resize;
+  touch-action: none;
+  position: relative;
+}
+.eome-pane-grip[hidden] { display: none; }
+.eome-pane-grip:is(:hover,:focus-visible,.is-resizing)::after {
+  content: "";
+  position: absolute;
+  inset: 0 3px;
+  background: var(--interactive-accent);
+  border-radius: 2px;
+}
+.eome-arg-workshop .eome-pane-toggle {
+  margin-inline-start: auto;
+  padding: 4px;
+  flex: none;
+  --icon-size: 16px;
+}
+.eome-arg-palette, .eome-arg-side, .eome-arg-map-frame, .eome-arg-embed-map {
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid var(--eome-arg-line, var(--background-modifier-border));
+  border-radius: var(--radius-m);
+}
+.eome-arg-palette {
+  overflow: hidden;
+  display:flex;
+  flex-direction:column;
+  background: var(--eome-arg-surface);
+  font-size: var(--font-ui-small);
+}
+.eome-arg-palette[hidden] { display: none; }
+.eome-arg-palette-heading {
+  display: flex;
+  align-items: center;
+  flex:none;
+  flex-wrap:wrap;
+  gap:4px;
+  padding: var(--size-4-2) var(--size-4-3);
+  z-index: 1;
+  background: var(--eome-arg-surface);
+  color: var(--text-normal);
+  font-weight: var(--font-semibold);
+}
+.eome-arg-palette-list { min-height:0; overflow:auto; flex:1; display: grid; grid-template-columns: minmax(0,1fr); gap: var(--size-4-2); padding: 0 var(--size-4-2) var(--size-4-2); }
+.eome-arg-palette-list button {
+  min-width: 0;
+  min-height: var(--input-height);
+  height: auto;
+  justify-content: flex-start;
+  box-shadow: none;
+  background: transparent;
+  white-space: normal;
+  text-align: start;
+}
+.eome-arg-palette-list button:hover { background: var(--background-modifier-hover); }
+.eome-arg-quick-action span { display: flex; flex: none; color: var(--text-muted); }
+.eome-arg-map-frame { position: relative; overflow: hidden; }
+.eome-arg-map {
+  overflow: auto;
+  background-color: var(--background-primary);
+}
+.eome-arg-map-frame > .eome-arg-map { position: absolute; inset: 0; cursor: crosshair; }
+.eome-arg-map.is-panning, .is-argument-dragging .eome-arg-map { cursor: grabbing; }
+.cm-preview-code-block .eome-arg-embed-bar { padding-inline-end:calc(var(--icon-size, 18px) + 2 * var(--size-4-3)); }
+.eome-arg-embed-bar {
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  min-height:var(--input-height);
+  margin-bottom:var(--size-4-1);
+}
+.eome-arg-embed-bar button {
+  font-size:var(--font-ui-smaller);
+  color:var(--text-muted);
+  background:transparent;
+  box-shadow:none;
+  padding-inline:var(--size-4-2);
+}
+.eome-arg-embed-bar button:hover { color:var(--text-normal); background:var(--background-modifier-hover); }
+.eome-arg-embed-map { width:100%; overflow:auto; }
+.eome-arg-embed-stage { position:relative; margin-inline:auto; overflow:clip; }
+.eome-arg-embed-stage > .eome-arg-surface {
+  position:absolute;
+  inset:0 auto auto 0;
+  transform-origin:top left;
+  transform:scale(var(--eome-embed-scale,1));
+}
+.eome-arg-map-empty { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); }
+.eome-arg-surface { isolation: isolate; position: relative; margin-inline: auto; zoom: var(--eome-arg-map-scale, 1); }
+.eome-arg-surface > svg { position: absolute; inset: 0; pointer-events: none; }
+.eome-arg-card {
+  --eome-arg-card-accent: var(--text-muted);
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  overflow: visible;
+  padding: var(--size-4-2) var(--size-4-3);
+  border-radius: var(--radius-m);
+  background: var(--background-primary);
+  border: 1px solid var(--background-modifier-border-hover);
+
+  color: var(--text-normal);
+  cursor: default;
+  box-shadow: none;
+}
+.eome-arg-card[data-role="thesis"], .eome-arg-card[data-kind="argument"] { --eome-arg-card-accent: var(--interactive-accent); }
+.eome-arg-card[data-role="objection"] { --eome-arg-card-accent: var(--color-red); }
+.eome-arg-card[data-role="reply"] { --eome-arg-card-accent: var(--color-green); }
+.eome-arg-card[data-kind="inference"] { --eome-arg-card-accent: var(--color-blue); }
+.eome-arg-card[data-kind="source"], .eome-arg-card[data-kind="comment"] { --eome-arg-card-accent: var(--color-purple); }
+.eome-arg-card[data-role="thesis"] {
+  background: color-mix(in srgb, var(--interactive-accent) 9%, var(--background-primary));
+}
+.eome-arg-card.is-draft {
+  --eome-arg-card-accent: var(--color-orange);
+  border-style: dashed;
+  background: var(--background-primary-alt);
+}
+.eome-arg-card.is-selected { outline: 2px solid var(--interactive-accent); outline-offset: 3px; z-index: 1; }
+.eome-arg-card-header { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.eome-arg-card-header strong, .eome-arg-card-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.eome-arg-card-header button.eome-arg-card-title {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  min-height: 24px;
+  height: auto;
+  justify-content: start;
+  padding: 2px 4px;
+  color: var(--text-normal);
+  font-weight: var(--font-semibold);
+  font-size: var(--font-ui-small);
+  cursor: grab;
+  background: transparent;
+  box-shadow: none;
+  touch-action: none;
+}
+.eome-arg-card-header button.eome-arg-card-title:hover { background: var(--background-modifier-hover); }
+.eome-arg-card-header .clickable-icon { padding: 3px; height: auto; }
+.eome-arg-card-details { color: var(--text-muted); font-size: var(--font-ui-smaller); overflow-wrap: anywhere; }
+.eome-arg-card-body { overflow: auto; min-height: 0; font-size: var(--font-ui-small); line-height: 1.45; }
+.eome-arg-card-body p:first-child { margin-top: var(--size-4-1); }
+.eome-arg-card-body p:last-child { margin-bottom: var(--size-4-1); }
+.eome-arg-card[data-argument-drop="center"], .eome-arg-jump[data-argument-drop="center"],
+.eome-arg-map[data-argument-drop="center"] { outline: 2px solid var(--interactive-accent); outline-offset: -2px; }
+.eome-arg-card[data-argument-drop="invalid"], .eome-arg-jump[data-argument-drop="invalid"] {
+  outline: 2px solid var(--color-red); outline-offset: 2px;
+}
+.eome-arg-card[data-argument-drop="before"], .eome-arg-jump[data-argument-drop="before"] {
+  box-shadow: 0 -4px 0 var(--interactive-accent);
+}
+.eome-arg-card[data-argument-drop="after"], .eome-arg-jump[data-argument-drop="after"] {
+  box-shadow: 0 4px 0 var(--interactive-accent);
+}
+.eome-arg-drag-hint {
+  position: fixed;
+  z-index: var(--layer-popover, 1000);
+  pointer-events: none;
+  padding: var(--size-4-1) var(--size-4-2);
+  background: var(--background-secondary);
+  color: var(--text-normal);
+  border: 1px solid var(--interactive-accent);
+  border-radius: var(--radius-s);
+  box-shadow: var(--shadow-s);
+  max-width: min(280px, 70vw);
+  font-size: var(--font-ui-small);
+}
+.eome-arg-drag-hint.is-invalid { border-color: var(--color-red); }
+.eome-arg-minimap {
+  position: absolute;
+  right: var(--size-4-3);
+  bottom: var(--size-4-3);
+  z-index: 2;
+  width: 116px;
+  height: 76px;
+  padding: 4px;
+  background: var(--background-primary);
+  border: 1px solid var(--background-modifier-border-hover);
+  border-radius: var(--radius-s);
+  box-shadow: var(--shadow-s);
+  touch-action: none;
+  cursor: crosshair;
+}
+.eome-arg-minimap svg { width: 100%; height: 100%; opacity: .8; }
+.eome-arg-mini-frame { fill: none; stroke: var(--text-normal); stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
+.eome-arg-side {
+  display: flex;
+  flex-direction: column;
+  padding: var(--size-4-2);
+  gap: var(--size-4-2);
+  background: var(--eome-arg-panel-bg);
+  overflow: hidden;
+}
+.eome-arg-side .eome-arg-panel { overflow: auto; min-height: 0; flex: 1; }
+.eome-arg-tabs {
+  flex: none;
+  gap: var(--size-4-1);
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+.eome-arg-tabs button {
+  background: transparent;
+  box-shadow: none;
+  border-radius: var(--radius-s) var(--radius-s) 0 0;
+  color: var(--text-muted);
+}
+.eome-arg-tabs [aria-pressed="true"] { color: var(--text-normal); box-shadow: inset 0 -2px var(--interactive-accent); }
+.eome-arg-text-item {
+  padding: var(--size-4-2) var(--size-4-1);
+  border-bottom: 1px solid var(--background-modifier-border);
+  overflow-wrap: anywhere;
+}
+.eome-arg-panel button.eome-arg-jump {
+  white-space: normal;
+  text-align: start;
+  min-height: 24px;
+  height: auto;
+  padding: 2px 5px;
+  background: transparent;
+  box-shadow: none;
+  border-radius: var(--radius-s);
+}
+.eome-arg-panel button.eome-arg-jump[aria-current="true"] { color: var(--text-accent); background: var(--background-modifier-hover); }
+.eome-arg-multiple { display: flex; flex-direction: column; max-height: 155px; overflow: auto; margin: var(--size-4-2) 0; }
+.eome-arg-dialog .mod-cta { margin: var(--size-4-2) var(--size-4-2) 0 0; }
+@container (max-width: 620px) {
+  .eome-arg-columns { flex-direction:column; }
+  .eome-arg-columns > .eome-arg-map-frame { flex-basis:110px; }
+  .eome-arg-columns > :is(.eome-arg-palette,.eome-arg-side):not(.is-pane-closed) {
+    min-width:0;
+    min-height:105px;
+    flex-basis:var(--pane-height, 35%);
+  }
+  .eome-arg-columns > .is-pane-closed { flex-basis: 28px; }
+  .eome-pane-grip { cursor: row-resize; }
+  .eome-pane-grip:is(:hover,:focus-visible,.is-resizing)::after { inset:3px 0; }
+  .eome-arg-palette-list { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(224px,100%),1fr)); align-items:start; }
+  .eome-arg-palette-list > * { flex: none; }
+  .eome-arg-minimap { width: 78px; height: 55px; }
+}
+.eome-arg-source-preview {
+  max-height: 40vh;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+  padding: var(--size-4-3);
+  background: var(--background-secondary);
+  font-size: var(--font-ui-small);
+}
+.eome-arg-workshop .eome-arg-outline-title { cursor: grab; touch-action: none; }
+.eome-arg-card[data-relation="support"] { --eome-arg-card-accent: var(--color-green); }
+.eome-arg-card[data-relation="attack"] { --eome-arg-card-accent: var(--color-red); }
+.eome-arg-card[data-relation="undercut"] { --eome-arg-card-accent: var(--color-orange); }
+.eome-arg-card[data-relation][data-role="reply"] { --eome-arg-card-accent: var(--color-orange); }
+.eome-arg-text-item .eome-arg-jump { max-width: 100%; justify-content: flex-start; }
+.eome-arg-text-item .eome-arg-jump + .eome-arg-card-details { padding-inline-start: 5px; }
+.eome-arg-card-header .clickable-icon { opacity: .7; }
+.eome-arg-card:is(.is-selected, :hover, :focus-within) .clickable-icon { opacity: 1; }
+.eome-arg-panel button.eome-arg-jump:hover { background: var(--background-modifier-hover); }
+.eome-arg-card-header .eome-arg-card-title { text-align: start; }
+.eome-arg-card[data-relation="support"], .eome-arg-card[data-relation="attack"], .eome-arg-card[data-relation="undercut"] {
+  background: color-mix(in srgb, var(--eome-arg-card-accent) 7%, var(--background-primary));
+}
+
+/* Embedded Markdown stays inside the selected workshop card. */
+.eome-arg-card.is-argument-editing:not(.is-joint) {
+  z-index: 3;
+  min-height: 120px;
+
+  background: var(--background-primary);
+  box-shadow: var(--shadow-s);
+}
+.eome-arg-card.is-argument-editing .eome-arg-card-body,
+.eome-arg-card.is-argument-editing:not(.is-joint) .eome-arg-card-header > :not(.eome-arg-card-title) { display: none; }
+.eome-arg-card.is-argument-editing .eome-arg-card-title { pointer-events: none; color: var(--text-accent); }
+.eome-arg-edit-tools {
+  display: flex;
+  position: absolute;
+  right: var(--size-4-2);
+  top: var(--size-4-2);
+  gap: var(--size-4-1);
+  background: var(--background-primary);
+}
+.eome-arg-edit-tools .clickable-icon { padding: var(--size-4-1); }
+.eome-arg-edit-tools .clickable-icon:last-child { color: var(--text-accent); }
+.eome-arg-card-body.is-argument-empty { color: var(--text-muted); cursor: text; flex: 1; }
+.eome-arg-inline-input {
+  margin-top: var(--size-4-1);
+  min-height: 50px;
+
+  overflow: auto;
+  font-size: var(--font-ui-small);
+  cursor: text;
+}
+.eome-arg-inline-input .markdown-source-view,
+.eome-arg-inline-input .cm-editor,
+.eome-arg-inline-input .cm-scroller {
+  position: relative;
+  min-height: 50px;
+  padding: 0;
+  background: transparent;
+  font-family: var(--font-text);
+  font-size: inherit;
+  line-height: 1.45;
+}
+.eome-arg-inline-input .cm-content,
+.eome-arg-inline-input .cm-line {
+  padding: 0;
+  min-width: 0;
+  user-select: text;
+  -webkit-user-select: text;
+  overflow-wrap: anywhere;
+}
+.eome-arg-inline-input .cm-gutters { display: none; }
+.eome-arg-inline-input textarea, .eome-arg-retained textarea { width: 100%; min-height: 70px; resize: vertical; }
+.eome-arg-side-form:not([hidden]), .eome-arg-retained {
+  display: grid;
+  gap: var(--size-4-2);
+  min-height: 0;
+  overflow: auto;
+  padding: var(--size-4-2);
+  font-size: var(--font-ui-small);
+}
+.eome-arg-side.is-reviewing > :not(.eome-arg-side-form) { display: none; }
+.eome-arg-side-form > * { min-width: 0; max-width: 100%; }
+.eome-arg-side-form .eome-arg-inline-actions { flex-wrap: wrap; }
+.eome-arg-side-form .eome-arg-source-preview { margin: 0; }
+
+/* Workshop outline */
+.eome-arg-tabs .clickable-icon { margin-inline-start: auto; }
+.eome-arg-tabs button[hidden] { display: none; }
+.eome-arg-outline-row {
+  --eome-arg-card-accent: var(--text-faint);
+  font-size: var(--font-ui-small);
+  padding-inline-start: var(--eome-arg-indent);
+  min-width: 0;
+}
+.eome-arg-outline-row[data-relation="support"] { --eome-arg-card-accent: var(--color-green); }
+.eome-arg-outline-row[data-relation="attack"] { --eome-arg-card-accent: var(--color-red); }
+.eome-arg-outline-row[data-relation="undercut"], .eome-arg-outline-row[data-role="reply"] { --eome-arg-card-accent: var(--color-orange); }
+.eome-arg-outline-row[data-role="thesis"] { --eome-arg-card-accent: var(--text-normal); }
+.eome-arg-outline-row .eome-arg-outline-title,
+.eome-arg-panel .eome-arg-outline-row button.eome-arg-jump {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 5px;
+  width: 100%;
+  min-width: 0;
+  padding: 3px 4px;
+  font-size: inherit;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.eome-arg-outline-title::before {
+  content: "";
+  background: var(--eome-arg-card-accent);
+  width: 3px;
+  align-self: stretch;
+  flex: none;
+  border-radius: var(--radius-s);
+}
+.eome-arg-outline-number, .eome-arg-outline-role {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  max-width: 38%;
+}
+.eome-arg-outline-text, .eome-arg-outline-number, .eome-arg-outline-role {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.eome-arg-outline-text { flex: 1; min-width: 2em; }
+.eome-arg-panel .eome-arg-outline-row button.eome-arg-jump:not(.eome-arg-outline-title) {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+  padding-inline-start: 14px;
+}
+.eome-arg-panel .eome-arg-outline-row .eome-arg-outline-title[aria-current="true"] {
+  background: color-mix(in srgb, var(--interactive-accent) 18%, var(--background-primary));
+  color: var(--text-normal);
+}
+.eome-arg-hide-numbers .eome-arg-outline-number, .eome-arg-hide-labels .eome-arg-outline-role { display: none; }
+.eome-arg-hide-indent .eome-arg-outline-row { padding-inline-start: 0; }
+.eome-arg-hide-colour .eome-arg-outline-title::before { display: none; }
+.eome-arg-quick-action[data-kind="support"] span { color: var(--color-green); }
+.eome-arg-quick-action[data-kind="objection"] span { color: var(--color-red); }
+.eome-arg-quick-action[data-kind="reply"] span, .eome-arg-quick-action[data-kind="undercut"] span { color: var(--color-orange); }
+.eome-arg-quick-action[data-kind="evidence"] span { color: var(--color-purple); }
+.eome-arg-panel .eome-arg-outline-title[aria-current="true"] .eome-arg-outline-text {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+
+.eome-arg-search:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: var(--size-4-1);
+  padding-inline: var(--size-4-1);
+  font-size: var(--font-ui-small);
+  color: var(--text-muted);
+}
+.eome-arg-search input[type="search"] { flex: 1; min-width: 0; }
+.eome-arg-search button { flex: none; }
+.eome-arg-finding { display: grid; gap: var(--size-4-1); border-inline-start: 2px solid var(--color-orange); }
+.eome-arg-finding > * { min-width: 0; max-width: 100%; }
+.eome-arg-finding select { width: 100%; text-overflow: ellipsis; }
+
+/* Workshop relations and the selection panel */
+/* Keep fine lines and round dots legible under both CSS zoom and embed transforms. */
+.eome-arg-surface > svg {
+  --eome-stroke-floor: clamp(1px, calc(1px / var(--eome-embed-scale, var(--eome-arg-map-scale, 1))), 5px);
+}
+.eome-arg-surface > svg path[data-weight] {
+  --eome-painted-width: max(var(--eome-weight, 1.8px), var(--eome-stroke-floor));
+  stroke-width: var(--eome-painted-width);
+}
+.eome-arg-surface > svg path[data-weight=thin] { --eome-weight:1px; }
+.eome-arg-surface > svg path[data-weight=thick] { --eome-weight:3px; }
+.eome-arg-surface > svg path[data-weight=heavy] { --eome-weight:4.5px; }
+.eome-arg-surface > svg path[data-pattern=dotted] {
+  stroke-dasharray: .35px calc(var(--eome-painted-width) + max(3px, var(--eome-stroke-floor)));
+}
+.eome-arg-edge { cursor: pointer; }
+.eome-arg-edge .eome-arg-edge-hit { pointer-events: stroke; }
+.eome-arg-edge text { pointer-events: all; }
+.eome-arg-edge:is(:hover, :focus-visible, [aria-pressed="true"]) text { fill: var(--text-accent); }
+.eome-arg-card.is-joint { padding: 5px 10px; }
+.eome-arg-card.is-joint.is-selected { z-index: auto; }
+.eome-arg-card.is-premise { background: var(--background-primary); border-top-width: 1px; }
+.eome-arg-joint-description { overflow: auto; }
+.eome-arg-card.is-joint.is-argument-editing {
+  z-index: auto;
+  min-height: 0;
+  max-height: none;
+}
+.eome-arg-card.is-joint.is-argument-editing .eome-arg-joint-description { display: none; }
+.eome-arg-card.is-joint.is-argument-editing .eome-arg-inline-input { max-height: 105px; overflow: auto; }
+.eome-arg-card[data-role="thesis"] button.eome-arg-card-title,
+.eome-arg-outline-row[data-role="thesis"] .eome-arg-outline-title { cursor: pointer; }
+.eome-arg-card[data-kind="source"] { border: 1px solid var(--eome-arg-card-accent); }
+.eome-arg-card[data-kind="source"] .eome-arg-card-title span { margin-inline-end: 6px; vertical-align: middle; }
+.eome-arg-card[data-kind="source"] .eome-arg-card-title svg { width: 15px; height: 15px; }
+.eome-arg-card[data-kind="note"] { background: color-mix(in srgb, var(--color-yellow) 16%, var(--background-primary)); border-top-color: var(--color-yellow); }
+.eome-arg-quick-action[aria-disabled="true"] { color: var(--text-faint); }
+.eome-arg-quick-action { touch-action:none; cursor:grab; }
+/* EOME view controls and the single, contextual building palette */
+.eome-arg-map-frame .vertical-toolbar {
+  max-height: calc(100% - 16px);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.eome-arg-map-frame .vertical-toolbar .buttons-group { flex: none; }
+.eome-arg-map-frame .eome-arg-map { right: 54px; }
+.eome-arg-map-frame .eome-arg-minimap { right: 60px; }
+
+.eome-arg-workshop [data-verdict="positive"] { --eome-feedback: var(--color-green); }
+.eome-arg-workshop [data-verdict="needs-work"] { --eome-feedback: var(--color-orange); }
+.eome-arg-workshop [data-verdict="problem"] { --eome-feedback: var(--color-red); }
+.eome-arg-quick-action[data-verdict] span,
+.eome-arg-card-header button.eome-arg-comment-count { color: var(--eome-feedback, var(--text-muted)); }
+.eome-arg-card-header button.eome-arg-comment-count {
+  display: flex;
+  gap: 3px;
+  border: 1px solid currentColor;
+  font-size: var(--font-ui-smaller);
+  border-radius: var(--radius-s);
+  padding: 1px 5px;
+  --icon-size: 13px;
+}
+.eome-arg-comments { display: grid; grid-template-columns: minmax(0,1fr); gap: var(--size-4-2); overflow-wrap: anywhere; }
+.eome-arg-side .eome-arg-tabs button { font-size: var(--font-ui-smaller); padding-inline: 4px; }
+.eome-arg-side { container: eome-review / inline-size; }
+@container eome-review (max-width: 244px) {
+  .eome-arg-side .eome-arg-tabs button { padding-inline: 2px; min-width: 0; --icon-size: 15px; }
+  .eome-arg-side .eome-arg-tabs .clickable-icon { width:20px; }
+  .eome-arg-side .eome-arg-tabs .clickable-icon:not([hidden]) + .eome-pane-toggle { margin-inline-start: 1px; }
+}
+.eome-arg-comment-colours {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--size-4-1);
+}
+.eome-arg-comment-colours button.eome-arg-quick-action {
+  cursor: grab;
+  justify-content: center;
+  padding: 4px;
+  background: color-mix(in srgb, var(--eome-feedback, var(--text-muted)) 10%, transparent);
+}
+.eome-arg-comment-colours button:hover { box-shadow: inset 0 0 0 1px var(--eome-feedback, var(--text-muted)); }
+.eome-arg-comment-colours .svg-icon { width: 18px; height: 18px; }
+.eome-arg-comments[hidden] { display: none; }
+.eome-arg-comments { margin-bottom: var(--size-4-2); }
+.eome-arg-comments details[hidden], .eome-arg-compose:empty { display: none; }
+.eome-arg-compose { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px; align-items: center; }
+.eome-arg-compose .eome-arg-status {
+  min-width: 0;
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  overflow-wrap: anywhere;
+}
+.eome-arg-compose .eome-arg-status { grid-row: 3; grid-column: 1; }
+.eome-arg-compose button.mod-cta { grid-row: 3; grid-column: 2; font-size: var(--font-ui-small); }
+.eome-arg-comments details[open]:not([hidden]) { display: flex; flex-direction: column; }
+.eome-arg-comments details[open] > summary { order: -2; }
+/* Review is independent of the map selection. Leave the normal outline visible. */
+.eome-arg-workshop .eome-arg-surface .eome-arg-card.is-check-target {
+  box-shadow: 0 0 0 clamp(3px, calc(3px / var(--eome-arg-map-scale, 1)), 8px) var(--color-yellow);
+}
+.eome-arg-workshop .eome-arg-surface .eome-arg-card.is-check-target.is-selected {
+  outline-offset: clamp(5px, calc(5px / var(--eome-arg-map-scale, 1)), 10px);
+}
+.eome-arg-comment.is-check-current {
+  outline: 2px solid var(--color-yellow);
+  outline-offset: -1px;
+  background: color-mix(in srgb,var(--color-yellow) 9%,var(--background-secondary));
+}
+.eome-arg-compose > :is(textarea,.eome-panel-field) {
+  grid-column: 1 / -1;
+  width: 100%;
+  resize: vertical;
+  min-height: 48px;
+  font: inherit;
+  border-inline-start: 3px solid var(--eome-feedback, var(--text-muted));
+}
+.eome-arg-comments button.clickable-icon { box-shadow: none; background: transparent; padding: 5px; }
+.eome-arg-comments .eome-arg-comment-text {
+  display: block;
+  width: 100%;
+  height: auto;
+  padding: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-align: start;
+  box-shadow: none;
+  background: transparent;
+  font: inherit;
+}
+.eome-arg-comment {
+  border-inline-start: 3px solid var(--eome-feedback, var(--text-muted));
+  position: relative;
+  padding: 5px 30px 5px 8px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin-bottom: 6px;
+  background: var(--background-secondary);
+}
+.eome-arg-comment .clickable-icon { position: absolute; top: 2px; right: 2px; }
+
+/* Writing and checking stay in the text pane, independent of the canvas zoom. */
+.eome-arg-tabs { flex-wrap: wrap; gap: 8px 1px; }
+.eome-arg-panel { font-size: var(--font-ui-small); scrollbar-gutter: stable; }
+.eome-arg-panel .eome-arg-jump { max-width: 100%; overflow-wrap: anywhere; justify-content: flex-start; }
+.eome-arg-panel .eome-arg-jump:hover { background: var(--background-modifier-hover); }
+.eome-arg-essay-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--size-4-1);
+  margin-block: var(--size-4-3);
+}
+.eome-arg-essay-section > strong, .eome-arg-ratings label, .eome-arg-hint .eome-arg-inline-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--size-4-1);
+}
+.eome-arg-essay-section small, .eome-arg-hint > div:last-child {
+  color: var(--text-muted);
+  font-weight: var(--font-normal);
+}
+.eome-panel-field {
+  box-sizing: border-box;
+  min-width: 0;
+  max-height: 40vh;
+  overflow: auto;
+  padding: 8px;
+  cursor: text;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--input-radius);
+  background: var(--background-primary);
+}
+.eome-panel-field:focus-within { outline: 1px solid var(--interactive-accent); }
+.eome-panel-placeholder { color: var(--text-faint); }
+.eome-panel-field :is(.markdown-source-view,.cm-editor,.cm-scroller,.cm-content) {
+  padding: 0;
+  min-width: 0;
+  font-size: inherit;
+  background: transparent;
+}
+.eome-panel-field .cm-gutters { display:none; }
+.eome-panel-field textarea { width:100%; min-height:5lh; }
+.eome-panel-field .markdown-rendered > :first-child, .eome-arg-comment-text > :first-child { margin-top:0; }
+.eome-panel-field .markdown-rendered > :last-child, .eome-arg-comment-text > :last-child { margin-bottom:0; }
+.eome-arg-essay-section .eome-panel-field {
+  width: 100%;
+  min-height: 5lh;
+  max-height: 40vh;
+  field-sizing: content;
+  resize: vertical;
+  font: inherit;
+  line-height: 1.5;
+}
+.eome-arg-panel summary {
+  cursor: pointer;
+  font-weight: var(--font-medium);
+  padding-block: var(--size-4-2);
+}
+.eome-arg-ratings label { margin-block: var(--size-4-1); }
+.eome-arg-ratings select { max-width: 100%; font-size: var(--font-ui-smaller); }
+.eome-arg-hint .eome-arg-inline-actions strong { flex: 1; }
+.eome-arg-panel .eome-arg-inline-actions .clickable-icon { box-shadow: none; background: transparent; padding: 4px; }
+.eome-arg-panel .eome-arg-inline-actions .clickable-icon:hover { background: var(--background-modifier-hover); }
+
+.eome-arg-workshop .eome-arg-hint { cursor: pointer; }
+.eome-arg-workshop .eome-arg-hint:hover { background: var(--background-modifier-hover); }
+
+.eome-essay-actions { flex-wrap:wrap; gap:4px; }
+.eome-essay-actions button { font-size:var(--font-ui-smaller); padding-inline:6px; flex:1; }
+.eome-essay-actions small:empty { display:none; }
+
+.eome-arg-map-frame > .mindmap-selection-box {
+  border-color: var(--interactive-accent);
+  background: color-mix(in srgb, var(--interactive-accent) 15%, transparent);
+}
+/* The frame sits behind the SVG. Arrows to a member remain visible through the gutter. */
+.eome-arg-surface .eome-arg-card.is-joint {
+  background: transparent;
+  border: 1px solid var(--eome-arg-card-accent);
+}
+.eome-arg-card.is-joint::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: color-mix(in srgb, var(--eome-arg-card-accent) 9%, var(--background-primary));
+  border-radius: inherit;
+}
+.eome-arg-card.is-premise {
+  box-shadow: none;
+  padding: 6px 10px;
+}
+.eome-arg-card.is-premise .eome-arg-card-title {
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+}
+.eome-arg-card.is-premise.is-additional::after {
+  content: '+';
+  position: absolute;
+  pointer-events: none;
+  top: -21px;
+  left: calc(50% - 10px);
+  width: 20px;
+  line-height: 20px;
+  font-size: var(--font-ui-medium);
+  text-align: center;
+  color: var(--text-muted);
+}
+.eome-arg-card.is-premise.is-additional.is-side-by-side::after {
+  top: calc(50% - 10px);
+  left: -21px;
+}
+.eome-arg-card[data-kind="category"] {
+  --eome-arg-card-accent: var(--text-accent);
+  background: var(--background-secondary);
+  border-width: 1px;
+  border-inline-start: 3px solid var(--eome-arg-card-accent);
+  padding: 5px 10px;
+  box-shadow: none;
+}
+.eome-arg-card[data-kind="category"] .eome-arg-card-title { color: var(--text-accent); }
+.eome-arg-card:is(.is-joint, [data-kind="category"]) .eome-arg-card-title svg {
+  width: 15px;
+  height: 15px;
+  margin-inline-end: 6px;
+  vertical-align: middle;
+}
+.eome-arg-panel > button[hidden] { display: none; }
+
+.eome-arg-surface .eome-arg-card.is-folder {
+  border: 1px dashed var(--text-muted);
+  padding: 6px 12px;
+}
+.eome-arg-card.is-folder::before {
+  background: color-mix(in srgb, var(--interactive-accent) 4%, var(--background-primary));
+}
+.eome-arg-card.is-folder .eome-arg-card-body { font-weight: var(--font-normal); }
+.eome-arg-card.is-folder .eome-arg-card-title { font-size: var(--font-ui-smaller); }
+
+/* Philosophical workshop. Meaning lives on the connections. */
+:is(.eome-arg-workshop,.eome-arg-embed) [data-family="support"] { --eome-family: var(--color-green); }
+:is(.eome-arg-workshop,.eome-arg-embed) [data-family="critique"] { --eome-family: var(--color-red); }
+:is(.eome-arg-workshop,.eome-arg-embed) [data-family="definition"] { --eome-family: var(--color-blue); }
+:is(.eome-arg-workshop,.eome-arg-embed) [data-family="foundation"] { --eome-family: var(--color-purple); }
+:is(.eome-arg-workshop,.eome-arg-embed) [data-family="illustration"] { --eome-family: color-mix(in srgb,var(--color-yellow) 62%,var(--text-muted)); }
+:is(.eome-arg-workshop,.eome-arg-embed) [data-family="tension"] { --eome-family: var(--color-orange); }
+:is(.eome-arg-workshop,.eome-arg-embed) [data-family="development"] { --eome-family: var(--color-orange); }
+.eome-tool-section { border-top: 1px solid var(--background-modifier-border); padding-top: 7px; min-width: 0; }
+.eome-tool-section-heading { display:flex; align-items:center; gap:4px; }
+.eome-tool-section-heading h4 { flex:1; }
+.eome-tool-section-heading button.clickable-icon { flex:none; padding:2px; min-height:20px; height:20px; --icon-size:14px; }
+.eome-tool-section h4 {
+  margin: 0 0 5px 4px;
+  color: var(--text-muted);
+  font: var(--font-semibold) var(--font-ui-smaller) var(--font-interface);
+}
+.eome-tool-section > button { width: 100%; }
+.eome-stroke-row { display:flex; gap:3px; margin-block:3px; }
+.eome-arg-palette-list .eome-stroke-row button {
+  flex:1 1 0;
+  justify-content:center;
+  min-height:24px;
+  padding:3px;
+  color:var(--text-muted);
+}
+.eome-stroke-row svg { width:100%; max-width:42px; height:14px; }
+.eome-arg-palette-list .eome-stroke-row button[aria-pressed=true] {
+  color:var(--text-normal);
+  background:var(--background-modifier-hover);
+  box-shadow:inset 0 0 0 1px var(--background-modifier-border-hover);
+}
+.eome-tool-grid { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px; }
+
+.eome-tool-section button, .eome-tool-section select { font-size: var(--font-ui-smaller); padding: 5px 6px; }
+.eome-tool-section select { display: block; width: 100%; margin-top: 6px; padding-right: 22px; text-overflow: ellipsis; }
+.eome-tool-section [hidden] { display: none; }
+.eome-arg-dialog .eome-type-choice button {
+  white-space: normal;
+  min-width: 0;
+  height: auto;
+  min-height: var(--input-height);
+  background: transparent;
+  box-shadow: none;
+}
+.eome-arg-dialog .eome-type-choice button:hover { background:var(--background-modifier-hover); }
+.eome-type-choice { display:flex; flex: 0 1 auto; min-width:0; max-width:100%; border:1px solid var(--background-modifier-border); border-radius:var(--button-radius); align-items:stretch; }
+.eome-type-choice button:first-child { flex:0 1 auto; padding-inline:5px 2px; overflow-wrap:normal; word-break:normal; hyphens:auto; }
+.eome-variant-label { display:flex; align-items:center; justify-content:space-between; gap:var(--size-4-3); }
+:is(.eome-type-choice,.eome-variant-label) button.eome-variant-arrow {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex:0 0 17px;
+  min-height:24px;
+  padding:0;
+  background:transparent;
+  box-shadow:none;
+}
+:is(.eome-type-choice,.eome-variant-label) button.eome-variant-arrow:hover { background:var(--background-modifier-hover); }
+button.eome-variant-arrow::after {
+  content:"";
+  flex:none;
+  width:5px;
+  height:5px;
+  transform:translateY(-1px) rotate(45deg);
+  border-right:1px solid var(--text-muted);
+  border-bottom:1px solid var(--text-muted);
+}
+.eome-relation-strokes { margin-bottom:6px; }
+.eome-tool-grid button[data-family]::before {
+  content: "";
+  flex: none;
+  width: 9px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--eome-family);
+  margin-right: 5px;
+}
+.eome-type-choice.is-active {
+  box-shadow: inset 0 0 0 1px var(--eome-family,var(--interactive-accent));
+  background: color-mix(in srgb,var(--eome-family,var(--interactive-accent)) 12%,var(--background-primary));
+  color: var(--text-normal);
+}
+
+.eome-arg-palette-heading button.eome-tool-preview {
+  display:flex;
+  align-items:center;
+  gap:3px;
+  min-width:0;
+  max-width:130px;
+  margin-inline-start:4px;
+  padding:3px 6px;
+  height:28px;
+  border:1px solid var(--background-modifier-border-hover);
+  background:var(--background-primary);
+  border-radius:var(--radius-s);
+  touch-action:none;
+  cursor:grab;
+  font:inherit;
+}
+.eome-arg-palette-heading .eome-tool-sample {
+  min-height:0;
+  min-width:0;
+  border:0;
+  font-size:var(--font-ui-smaller);
+  overflow:hidden;
+}
+.eome-arg-palette-heading .eome-tool-sample span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.eome-arg-palette-heading .eome-tool-gloss svg { width:32px; }
+.eome-arg-columns > .is-pane-closed .eome-tool-preview { display:none; }
+
+.eome-tool-sample {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  min-height:30px;
+  font-size:var(--font-ui-smaller);
+  font-weight:var(--font-semibold);
+  color:var(--text-muted);
+  border-bottom:1px solid var(--background-modifier-border);
+  --icon-size:16px;
+}
+.eome-tool-gloss { display:flex; justify-content:center; color:var(--eome-family); }
+.eome-arg-surface .eome-arg-card:not(.is-joint) { min-height: 96px; }
+.eome-arg-surface .eome-arg-card-header { cursor: grab; touch-action: none; user-select: none; min-height: 30px; }
+:is(.eome-arg-surface,.eome-arg-essay-section) .eome-arg-card-header :is(button.eome-arg-card-title,strong) {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+  font-weight: var(--font-semibold);
+  padding: 0;
+  flex: 1;
+}
+.eome-arg-surface .eome-arg-card-header button.eome-arg-comment-count {
+  opacity: 1;
+  border: 0;
+  --icon-size: 16px;
+  min-height: 26px;
+}
+:is(.eome-arg-surface,.eome-arg-essay-section) .eome-arg-card-body {
+  padding: 5px 0;
+  overflow: visible;
+  font: var(--font-text-size, 15px)/1.5 var(--font-text);
+  cursor: grab;
+  user-select: text;
+  -webkit-user-select: text;
+  overflow-wrap: anywhere;
+}
+.eome-arg-card-body :is(img,video,iframe) { max-width: 100%; }
+.eome-arg-card .eome-citation { font-size: var(--font-ui-small); color: var(--text-muted); overflow-wrap: anywhere; }
+.eome-arg-card .eome-citation p { margin-block: 6px; }
+.eome-arg-card .eome-expand { align-self: start; color: var(--text-accent); box-shadow: none; background: transparent; padding-left: 0; }
+.eome-arg-card.is-argument-editing :is(.eome-expand,.eome-arg-preview,.eome-citation,.eome-connect) { display:none; }
+.eome-arg-card .eome-arg-preview { overflow-wrap: anywhere; }
+.eome-arg-surface .eome-arg-card.is-joint { background: transparent; }
+.eome-arg-surface .eome-arg-card.is-joint::before { background: color-mix(in srgb,var(--background-secondary) 25%, transparent); pointer-events: none; }
+.eome-arg-surface .eome-arg-card.is-joint .eome-arg-joint-description { overflow: visible; }
+.eome-arg-surface > svg { z-index: 1; }
+.eome-arg-surface .eome-arg-card:not(.is-joint) { z-index: 2; }
+.eome-arg-surface .eome-arg-card.is-argument-editing:not(.is-joint) { z-index: 4; }
+.eome-arg-card .eome-connect, .eome-member-port {
+  position: absolute;
+  visibility: hidden;
+  right: -13px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: var(--background-primary);
+  border: 1px solid var(--interactive-accent);
+  color: var(--text-accent);
+  z-index: 3;
+  cursor: crosshair;
+  touch-action: none;
+}
+.eome-arg-card .eome-connect { top:auto; bottom:-13px; left:calc(50% + var(--eome-connect-offset,0px)); right:auto; transform:translateX(-50%); padding: 4px; height: 26px; width: 26px; border-radius: 50%; }
+.eome-arg-card.is-connector-inset .eome-connect { bottom:2px; }
+.eome-arg-card .eome-connect svg { width: 15px; }
+.eome-arg-card:is(:hover,:focus-within) .eome-connect { visibility:visible; }
+.eome-arg-workshop .eome-arg-card button.eome-connect {
+  background:var(--background-primary);
+  box-shadow:var(--shadow-s);
+  border:1px solid currentColor;
+  color:var(--eome-family,var(--interactive-accent));
+  z-index:4;
+}
+.eome-arg-workshop .eome-arg-card button.eome-connect:hover { background:var(--background-secondary); }
+.eome-arg-workshop .eome-arg-card button.eome-connect[data-pattern=dashed] { border-style:dashed; }
+.eome-arg-workshop .eome-arg-card button.eome-connect[data-pattern=dotted] { border-style:dotted; }
+.eome-arg-workshop .eome-arg-card.is-joint > .eome-arg-card-header { position:relative; z-index:2; height:30px; }
+.eome-arg-card-header .eome-inline-markdown p { overflow:hidden; text-overflow:ellipsis; }
+.eome-arg-card-header .eome-inline-markdown :is(h1,h2,h3,h4,h5,h6) { margin:0; font:inherit; }
+/* Automatic labels, Markdown captions and junction names share one type scale. */
+.eome-arg-surface .eome-arg-edge text,
+.eome-arg-surface .eome-arg-edge .eome-edge-caption,
+.eome-arg-surface .eome-arg-edge .eome-edge-caption :is(p,span,a),
+.eome-arg-surface [data-content="junction"] .eome-junction-label,
+.eome-arg-surface input.eome-caption-input {
+  font-family:var(--font-interface);
+  font-size:var(--font-ui-smaller);
+  font-weight:400;
+  font-style:normal;
+  letter-spacing:normal;
+  line-height:1.3;
+}
+
+.eome-member-port { right: 12px; top: 50px; border-radius: var(--radius-s); padding: 4px; font-size: var(--font-ui-smaller); }
+.is-argument-dragging .eome-member-port { visibility: visible; }
+.eome-arg-workshop.is-linking-cards .eome-member-port { visibility: hidden; }
+.eome-rail-port { visibility: hidden; pointer-events: none; }
+.eome-arg-workshop.is-linking-cards .eome-rail-port { visibility: visible; pointer-events: all; }
+.eome-short-gloss,.eome-short-gloss-background,.is-overview .eome-full-gloss,.is-overview .eome-full-gloss-background { display: none; }
+.is-overview .eome-short-gloss,.is-overview .eome-short-gloss-background { display: block; }
+.eome-priorities, .eome-priority-options { display:flex; gap:3px; align-items:center; }
+.eome-priority-options[hidden] { display:none; }
+.eome-priority-options { border-inline-start:1px solid var(--background-modifier-border); padding-inline-start:4px; }
+.eome-arg-comment { min-height:60px; }
+.eome-arg-compose .eome-priorities { grid-row:2; grid-column:1/-1; }
+.eome-priorities button {
+  width: 21px;
+  height: 21px;
+  padding: 3px;
+  box-shadow: none;
+  border-radius: 50%;
+  background: var(--eome-feedback,var(--text-muted));
+  border: 4px solid var(--background-primary);
+}
+.eome-priorities button[data-verdict=""] { --eome-feedback: var(--text-muted); }
+.eome-priorities button:is(:hover,[aria-expanded=true]) { outline: 1px solid var(--eome-feedback,var(--text-muted)); }
+.eome-arg-comment .clickable-icon:not(:last-child) { top: 30px; }
+.eome-arg-comment[data-done="true"] .eome-arg-comment-text { color: var(--text-muted); text-decoration: line-through; }
+.eome-arg-compose .eome-arg-status, .eome-arg-compose button.mod-cta { grid-row: 4; }
+@container (max-width: 620px) {
+  .eome-arg-palette-list .eome-tool-section { width: 100%; }
+}
+
+.eome-arg-outline-row[data-family] { --eome-arg-card-accent: var(--eome-family); }
+:is(.eome-arg-surface,.eome-arg-essay-section) .eome-arg-card-header { border-bottom: 1px solid var(--background-modifier-border); margin-bottom: 4px; }
+.eome-arg-workshop .eome-arg-outline-row > .eome-arg-jump:not(.eome-arg-outline-title) {
+  display: block;
+  width: 100%;
+  height: auto;
+  padding: 2px 6px 5px calc(var(--eome-arg-indent) + 10px);
+  text-align: left;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+}
+
+.eome-arg-embed [data-verdict="positive"] { --eome-feedback: var(--color-green); }
+.eome-arg-embed [data-verdict="needs-work"] { --eome-feedback: var(--color-orange); }
+.eome-arg-embed [data-verdict="problem"] { --eome-feedback: var(--color-red); }
+.eome-arg-embed .eome-arg-comment-count { color:var(--eome-feedback,var(--text-muted)); --icon-size:16px; }
+
+.eome-directions {
+  display:grid;
+  grid-template-columns: repeat(4, minmax(0,1fr));
+  border:1px solid var(--background-modifier-border);
+  background:var(--background-primary);
+  padding:2px;
+  margin-bottom:6px;
+  border-radius:var(--radius-m);
+}
+.eome-arg-palette-list .eome-directions button { padding:3px; justify-content:center; min-height:28px; }
+.eome-directions svg, .eome-tool-gloss svg { width:40px; height:18px; flex:none; }
+.eome-tool-gloss svg { color:var(--eome-family); }
+.eome-arg-palette-list .eome-directions button[aria-pressed=true] {
+  color:var(--text-normal);
+  background:color-mix(in srgb,var(--eome-family) 18%,var(--background-primary));
+  box-shadow:inset 0 0 0 1px var(--eome-family);
+}
+.eome-tool-section > button[data-structure] { gap:8px; }
+.eome-tool-section > button[data-structure] > span { display:flex; color:var(--text-muted); --icon-size:16px; }
+.eome-tool-section > button[data-structure=visual] { border:1px dashed var(--background-modifier-border-hover); margin-bottom:10px; }
+.eome-tool-section > button[data-structure]:not([data-structure=visual]) { border-inline-start:2px solid var(--interactive-accent); border-radius:0; }
+.eome-arg-dialog .eome-classification:not([hidden]) { display:flex; align-items:center; gap:6px; padding-block:4px; }
+.eome-arg-dialog .setting-item-control select { max-width:100%; }
+.eome-arg-surface .eome-arg-card-header button.eome-arg-card-title { white-space:normal; overflow-wrap:anywhere; }
+
+.eome-arg-surface .eome-arg-card.is-folder[data-structure] {
+  border:1px solid var(--background-modifier-border-hover);
+  box-shadow:none;
+  padding:5px 10px;
+}
+.eome-arg-surface .eome-arg-card.is-folder[data-structure=visual] { border-style:dashed; }
+.eome-arg-surface .eome-arg-card.is-folder[data-structure=visual]::before { background:transparent; }
+.eome-arg-surface .eome-arg-card.is-folder[data-structure] .eome-arg-card-header {
+  background:var(--background-primary-alt);
+  padding:0 6px;
+  border-radius:var(--radius-s);
+}
+.eome-arg-surface .eome-arg-card[data-structure] .eome-member-port {
+  top:48px;
+  right:16px;
+  padding:3px;
+  line-height:1;
+  background:var(--background-primary);
+  --icon-size:14px;
+}
+.eome-arg-card[data-structure] button.eome-arg-comment-count { min-width:28px; }
+.eome-arg-compose .eome-arg-status { grid-column:1/-1; }
+
+.eome-member-role {
+  font-size:var(--font-ui-smaller);
+  background:var(--background-modifier-hover);
+  color:var(--text-accent);
+  padding:2px 6px;
+  border-radius:var(--radius-s);
+}
+.eome-arg-surface .eome-arg-card.is-folder[data-structure=argument] { border-block-start:3px double var(--text-muted); }
+.eome-arg-surface .eome-arg-card.is-folder[data-structure=development] { border-inline-start:3px double var(--text-muted); }
+
+.eome-member-role { max-width:55%; overflow-wrap:anywhere; }
+
+.eome-arg-card-header .eome-role-picker {
+  display:block;
+  max-width:48%;
+  min-width:0;
+  height:24px;
+  padding:1px 18px 1px 6px;
+  font-size:var(--font-ui-smaller);
+  text-overflow:ellipsis;
+  color:var(--text-accent);
+  box-shadow:none;
+  background-color:var(--background-modifier-hover);
+}
+
+
+.eome-arg-surface .eome-arg-card.is-frame-member {
+  outline:1px solid color-mix(in srgb,var(--interactive-accent) 70%,transparent);
+  outline-offset:2px;
+}
+
+.eome-arg-surface .eome-arg-card.is-moving {
+  opacity: .65;
+  pointer-events:none;
+  translate:var(--eome-move-x,0) var(--eome-move-y,0);
+  box-shadow: none;
+}
+.eome-arg-surface .eome-arg-card .eome-arg-card-title { cursor: grab; }
+
+.eome-arg-surface input.eome-caption-input {
+  position: absolute;
+  height: 32px;
+  z-index: 8;
+  box-shadow: var(--shadow-s);
+  background: var(--background-primary);
+  border: 2px solid var(--interactive-accent);
+  color: var(--text-normal);
+}
+.eome-arg-surface .eome-inline-markdown p, .eome-arg-edge .eome-edge-caption p { margin: 0; }
+.eome-arg-edge.has-caption .eome-full-gloss:is(foreignObject) {
+  display:block;
+  overflow:visible;
+  pointer-events:none;
+}
+.eome-arg-edge .eome-edge-caption {
+  pointer-events:auto;
+  cursor:pointer;
+  max-width:100%;
+  width:fit-content;
+  margin:auto;
+  padding:1px 5px;
+  position:relative;
+  top:50%;
+  transform:translateY(-50%);
+  color:var(--text-normal);
+  background:var(--background-primary);
+  border-radius:var(--radius-s);
+  text-align:center;
+  overflow-wrap:anywhere;
+}
+.eome-arg-edge[aria-pressed=true] .eome-edge-caption { color:var(--text-accent); }
+.eome-arg-edge[aria-pressed=true] .eome-arg-edge-hit { stroke:var(--background-modifier-hover); }
+.eome-arg-palette-heading button.eome-tool-preview[hidden] { display:none; }
+
+.eome-arg-surface .is-joint > :is(.eome-arg-card-header,.eome-arg-joint-description) { flex-shrink:0; }
+.eome-arg-surface .is-joint .eome-arg-joint-description { display:flow-root; overflow-wrap:anywhere; }
+.eome-arg-surface .is-joint.is-argument-editing .eome-arg-joint-description { display:none; }
+.eome-arg-surface .is-joint .eome-arg-card-body:empty { padding:0; }
+
+.eome-arg-panel .eome-inline-markdown p { margin:0; }
+.eome-arg-outline-row .eome-inline-markdown p { display:inline; }
+
+.eome-arg-surface .is-joint .eome-arg-card-header button.eome-arg-card-title {
+  flex:1;
+  white-space:nowrap;
+  line-height:var(--line-height-tight);
+  max-height:26px;
+  text-overflow:ellipsis;
+}
+
+
+.eome-arg-surface .is-joint.is-argument-editing > .eome-arg-inline-input {
+  position:absolute;
+  top:40px;
+  left:10px;
+  right:10px;
+  width:auto;
+  z-index:5;
+  background:var(--background-primary);
+  box-shadow:var(--shadow-s);
+}
+.eome-arg-surface .is-joint.is-argument-editing > .eome-arg-edit-tools { z-index:4; }
+.eome-arg-workshop .mm-tgt::after { display:none; }
+.eome-arg-workshop .eome-connect[hidden] { display:none; }
+.eome-arg-workshop .eome-connect[data-direction=backward] svg { transform:rotate(180deg); }
+
+.eome-arg-workshop:not(.is-argument-dragging) .eome-connect:is(:hover,:focus-visible)::after {
+  content:attr(data-preview);
+  position:absolute;
+  right:calc(100% + 6px);
+  white-space:nowrap;
+  pointer-events:none;
+  font-size:var(--font-ui-smaller);
+  padding:4px 8px;
+  border-radius:var(--radius-s);
+  background:var(--background-primary);
+  border:1px solid currentColor;
+  box-shadow:var(--shadow-s);
+}
+/* Keep the drop target the same size throughout the gesture. */
+.eome-arg-workshop .mindmap-wrapper .eome-arg-card.mm-tgt {
+  border-width: 1px;
+  background-color: var(--background-primary);
+}
+.eome-arg-workshop .eome-arg-panel .eome-arg-outline-row button.eome-arg-outline-title.mm-tgt {
+  background: linear-gradient(color-mix(in srgb, var(--interactive-accent) 26%, transparent) 0 100%)
+    var(--drop-x, left) var(--drop-y, top) / var(--drop-width, 50%) 50% no-repeat;
+  outline: 1px solid var(--interactive-accent);
+}
+.eome-arg-outline-title:is(.mm-tgt-sibling-after,.mm-tgt-last-child) { --drop-x: right; }
+.eome-arg-outline-title:is(.mm-tgt-first-child,.mm-tgt-last-child,.mm-tgt-child) { --drop-y: bottom; }
+.eome-arg-outline-title.mm-tgt-child { --drop-width: 100%; }
+
+/* Workshop link style picker in the shared layout menu */
+.eome-line-options { padding-block: var(--size-4-3); border-block: 1px solid var(--background-modifier-border); }
+.eome-line-options [role=group] { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; margin-block:8px; }
+.eome-line-options button {
+  display:flex;
+  flex-direction:column;
+  background:var(--background-secondary);
+  box-shadow:none;
+  color:var(--text-muted);
+  font-size:var(--font-ui-smaller);
+  padding:6px 2px;
+  height:auto;
+}
+.eome-line-options button svg { width:48px; height:26px; }
+.eome-line-options button:hover { background:var(--background-modifier-hover); }
+.eome-line-options button[aria-pressed=true] {
+  background:var(--background-modifier-active-hover);
+  color:var(--text-accent);
+  box-shadow:inset 0 0 0 1px var(--interactive-accent);
+}
+.eome-line-options label { display:grid; grid-template-columns:1fr 40% 4em; gap:8px; align-items:center; min-height:34px; }
+.eome-line-options input[type=range] { width:100%; min-width:0; }
+.eome-line-options label span:last-child { color:var(--text-muted); text-align:end; font-variant-numeric:tabular-nums; }
+.mindmap-wrapper .eome-arg-card-header .mindmap-zotero-badge {
+  position:static; flex:none; margin:0; min-width:20px; width:20px;
+  border-radius:var(--radius-s); background:transparent; color:var(--color-red);
+}
+.mindmap-wrapper .eome-arg-card-header .mindmap-zotero-badge:hover { background:var(--background-modifier-hover); }
+.eome-arg-workshop .eome-arg-card.is-excerpt-target { outline:2px solid var(--interactive-accent); outline-offset:3px; }
+.eome-arg-edge[data-binding=free] .eome-arg-edge-hit { cursor:grab; touch-action:none; }
+.eome-wire-end { visibility:hidden; pointer-events:none; }
+.eome-arg-workshop:not(.is-argument-dragging) .eome-arg-edge:is([aria-pressed=true],:focus-visible,:hover) .eome-wire-end {
+  visibility:visible; pointer-events:all; cursor:grab; touch-action:none;
+}
+.eome-arg-edge.is-rewiring { opacity:.42; }
+.eome-arg-workshop.is-rewiring .eome-rail-port { visibility:hidden; pointer-events:none; }
+
+.eome-arg-edge.is-insert-target .eome-arg-edge-hit { stroke:var(--background-modifier-hover); }
+
+/* Allow panning past the outside cards, even when the map fits on screen. */
+.eome-arg-map-frame > .eome-arg-map {
+  display:flex;
+  align-items:flex-start;
+  scrollbar-width:none;
+  overscroll-behavior:contain;
+  overflow-anchor:none;
+}
+.eome-arg-map-frame .eome-arg-map > .eome-arg-surface {
+  flex:none;
+  margin:calc(1800px / var(--eome-arg-map-scale,1));
+}
+.eome-arg-map.is-grab-ready, .eome-arg-map.is-grab-ready * { cursor:grab; }
+.eome-arg-map.is-panning, .eome-arg-map.is-panning * { cursor:grabbing; }
+
+.eome-arg-embed { min-height:var(--size-4-4); }
+.eome-arg-embed-map .eome-arg-card-body { cursor:default; }
+.eome-arg-embed-map .eome-arg-card-header { cursor:default; }
+.eome-arg-surface .eome-arg-card.is-folder .eome-arg-card-title { text-align:start; }
+.eome-arg-surface .eome-arg-card-header .eome-arg-card-title[aria-haspopup=menu] { cursor:pointer; }
+
+/* Workshop content cards. Share one frame between map, embed and palette.
+   Keep the rectangular hit area and the bottom connector outside paint effects. */
+:is(.eome-arg-card,button.eome-tool-preview):not(.is-joint)[data-content] {
+  box-sizing: border-box;
+  --card-rule: var(--background-modifier-border);
+  /* Chromium rounds scaled borders down to full pixels. Keep paired rules distinct. */
+  --card-emphasis: clamp(2px, calc(2.05px / var(--eome-arg-map-scale, 1)), 3px);
+  --card-ink: color-mix(in srgb, var(--text-normal) 56%, var(--background-primary));
+  --card-paper: var(--background-primary);
+  --card-radius: 4px;
+  color: var(--text-normal);
+  background-color: var(--card-paper);
+  border: 1px solid var(--card-rule);
+  border-radius: var(--card-radius);
+  box-shadow: none;
+}
+:is(.eome-arg-card,button.eome-tool-preview):not(.is-joint)[data-content=statement] {
+  border: 1px solid var(--card-rule);
+  border-left: clamp(3px, calc(2.05px / var(--eome-arg-map-scale, 1)), 6px) solid var(--card-ink);
+}
+:is(.eome-arg-card,button.eome-tool-preview):not(.is-joint)[data-content=concept] {
+  --card-paper: color-mix(in srgb, var(--background-primary) 87%, black);
+  border: var(--card-emphasis) solid var(--card-ink);
+}
+.theme-dark :is(.eome-arg-card,.eome-tool-preview)[data-content=concept]:not(.is-joint) {
+  --card-paper: color-mix(in srgb, var(--background-primary) 68%, black);
+}
+:is(.eome-arg-surface,.eome-arg-palette-list,.eome-arg-essay-section) [data-content=concept] > :is(.eome-arg-card-header,.eome-tool-sample) {
+  border-bottom-color: var(--card-ink);
+  color: var(--text-normal);
+}
+:is(.eome-arg-card,button.eome-tool-preview):not(.is-joint)[data-content=example] {
+  --card-radius: 5px;
+  border: 1px dashed var(--card-ink);
+}
+:is(.eome-arg-card,button.eome-tool-preview):not(.is-joint)[data-content=circumstance] {
+  --card-paper: var(--background-secondary);
+  --card-radius: 2px;
+  border-block: var(--card-emphasis) solid var(--card-ink);
+}
+:is(.eome-arg-card,button.eome-tool-preview):not(.is-joint)[data-content=question] {
+  --card-radius: 2px;
+  border-block-color: color-mix(in srgb,var(--card-rule) 60%,transparent);
+  border-inline: var(--card-emphasis) solid var(--card-ink);
+}
+.eome-arg-palette-heading button.eome-tool-preview[data-content=question] { position: relative; }
+:is(.eome-arg-card:not(.is-joint),.eome-tool-preview)[data-content=question]::before {
+  content: "";
+  position: absolute;
+  inset: -1px calc(-1 * var(--card-emphasis));
+  pointer-events: none;
+  border-radius: var(--card-radius);
+  background:
+    linear-gradient(var(--card-ink) 0 0) top left,
+    linear-gradient(var(--card-ink) 0 0) top right,
+    linear-gradient(var(--card-ink) 0 0) bottom left,
+    linear-gradient(var(--card-ink) 0 0) bottom right;
+  background-size: 13px 2px;
+  background-repeat: no-repeat;
+}
+:is(.eome-arg-card,button.eome-tool-preview):not(.is-joint)[data-content=argument] {
+  border: 1px solid var(--eome-argument-border, var(--card-rule));
+}
+button.eome-tool-preview[data-content=argument].has-outgoing {
+  --eome-argument-border: var(--eome-family);
+}
+.eome-arg-card-header .eome-arg-comment-count[hidden] { display:none; }
+
+.eome-arg-surface .eome-arg-card:not(:hover,:focus-within) button.is-add-comment {
+  opacity: 0;
+  pointer-events: none;
+}
+@media (hover: none) {
+  .eome-arg-surface .eome-arg-card.is-selected:not(:hover,:focus-within) button.is-add-comment {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+.eome-arg-essay-section .eome-essay-card {
+  position: relative;
+  min-width: 0;
+  margin-top: var(--size-4-1);
+  overflow-wrap: anywhere;
+}
+.eome-arg-essay-section .eome-essay-card .eome-arg-card-header { min-height: 30px; }
+.eome-arg-essay-section .eome-essay-card .eome-arg-comment-count {
+  display: inline-flex;
+  color: var(--eome-feedback,var(--text-muted));
+  --icon-size: 16px;
+  gap: var(--size-2-1);
+}
+.eome-arg-essay-section .eome-essay-card,
+.eome-arg-essay-section .eome-essay-card .eome-arg-card-body { cursor: pointer; }
+.eome-essay-card:hover { outline: 1px solid var(--background-modifier-border-hover); }
+.eome-essay-card:is([aria-current=true],:focus-visible) {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 1px;
+}
+.eome-arg-palette-heading button.eome-tool-preview[data-content] { min-height:28px; }
+.eome-essay-connections { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:2px 6px; position:relative; margin:4px 0 8px; min-height:18px; }
+.eome-essay-connections::before { content:''; position:absolute; inset-inline:0; top:50%; border-top:1px solid var(--background-modifier-border); }
+.eome-essay-connections button.eome-essay-connection { position:relative; min-width:0; max-width:100%; min-height:0; height:auto; padding:0 5px; background:var(--eome-arg-panel-bg, var(--background-primary)); box-shadow:none; color:var(--eome-family, var(--text-muted)); font:var(--font-ui-smaller)/1.4 var(--font-interface); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.eome-essay-connections button.eome-essay-connection:hover { color:var(--text-normal); }
+.eome-essay-connection-target { color:var(--text-muted); margin-inline-start:3px; }
+.eome-exchange > textarea,
+.eome-exchange select {
+  display: block;
+  width: 100%;
+  margin-block: var(--size-4-2);
+}
+.eome-exchange > textarea {
+  font-family: var(--font-monospace);
+  resize: vertical;
+}
+.eome-exchange pre {
+  max-height: 28vh;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.eome-arg-palette-list {align-content:start; align-items:start;}
+.eome-arg-palette-list .eome-tool-section {max-width:340px;}
+.eome-tool-section :is(.eome-directions,.eome-relation-strokes,.eome-arg-comment-colours) {max-width:240px;}
+.eome-arg-surface .eome-arg-card[data-content="junction"]:not(.is-joint) {
+  min-height:32px;
+  height:32px;
+  padding:0;
+  border:0;
+  border-radius:50%;
+  background:transparent;
+  cursor:grab;
+}
+.eome-arg-surface .eome-ring {
+  position:absolute;
+  inset:0;
+  display:block;
+  width:100%;
+  height:100%;
+  color:var(--text-normal);
+  pointer-events:none;
+}
+.eome-arg-surface [data-content="junction"]:is(:hover,:focus-within,.is-selected) .eome-ring {
+  color:var(--interactive-accent);
+}
+.eome-arg-surface [data-content="junction"] .eome-arg-card-header {
+  position:absolute;
+  top:50%;
+  left:50%;
+  transform:translate(-50%,-50%);
+  width:32px;
+  height:32px;
+  margin:0;
+  border:0;
+}
+.eome-arg-surface [data-content="junction"] .eome-arg-card-header :is(button.eome-arg-card-title,strong) {
+  position:absolute;
+  inset:0;
+  overflow:visible;
+  display:block;
+  width:32px;
+  height:32px;
+  padding:0;
+  background:transparent;
+  box-shadow:none;
+  border:none;
+  border-radius:50%;
+}
+.eome-arg-surface [data-content="junction"] .eome-junction-label {
+  position:absolute;
+  left:50%;
+  transform:translate(-50%,-50%);
+  top:50%;
+  width:max-content;
+  max-width:164px;
+  color:var(--text-normal);
+  background:var(--background-primary);
+  padding:1px 3px;
+  border-radius:4px;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.eome-arg-surface [data-content="junction"] .eome-junction-label:empty {display:none;}
+.eome-arg-surface .eome-arg-card[data-content="junction"] button.eome-connect {bottom:-7px; left:calc(100% + 6px);}
+.eome-arg-surface [data-content="junction"] .eome-arg-comment-count {
+  position:absolute;
+  left:34px;
+  top:-16px;
+  background:var(--background-primary);
+}
+.eome-arg-surface .eome-arg-card[data-content="junction"]:is(:hover,:focus-within,.is-selected) {
+  outline:none;
+  border-color:var(--interactive-accent);
+  box-shadow:0 0 0 4px color-mix(in srgb,var(--interactive-accent) 15%,transparent);
+}
+.eome-arg-surface .eome-arg-card[data-content="junction"].is-naming {
+  outline:2px solid var(--interactive-accent);
+  outline-offset:3px;
+}
+.eome-arg-surface .is-naming .eome-junction-label {visibility:hidden;}
+.eome-arg-surface .eome-caption-input:focus {outline:2px solid var(--interactive-accent);}
+:is(.mindmap-node-content,.eome-arg-card-body,.eome-arg-preview) p {white-space:pre-wrap;}
+:is(.mindmap-node-content,.eome-arg-card-body,.eome-arg-preview) p + p {margin-block-start:.8em;}
+/* END shared EOME styles */
+
 /* Layout only: Obsidian and the selected theme own colors, fonts and controls. */
 .em-workspace { container-type: inline-size; display: flex; flex-direction: column; min-width: 0; padding: 0; overflow: hidden; }
 .em-operational-status dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--size-4-1) var(--size-4-3); }
@@ -1169,13 +4613,7 @@
 .em-companion-unassigned { margin-top: 8px; font-size: var(--font-ui-small); }
 .em-companion-unassigned > button { width: 100%; display: flex; flex-wrap: wrap; justify-content: space-between; height: auto; margin-block: 3px; }
 .em-companion-state { color: var(--text-warning); font-size: var(--font-ui-smaller); }
-@container (min-width: 850px) {
- .em-companion-split { grid-template-columns: minmax(180px, var(--em-outline-width, 240px)) 8px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
- .em-companion-divider { cursor: col-resize; }
- .em-companion-divider::after { top: 0; bottom: 0; left: 3px; right: auto; height: auto; width: 1px; }
- .em-companion-split.is-outline-collapsed { grid-template-columns: 38px 0 minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
- .em-companion-nav-pane.is-collapsed .em-companion-nav-heading > span, .em-companion-nav-pane.is-collapsed button[aria-pressed] { display: none; }
-}
+
 
 /* Native surfaces inherit one palette. Native CSS variables remain the bridge. */
 .em-companion-native-host { flex: 1; display: flex; flex-direction: column; position: relative; isolation: isolate; min-width: 0; min-height: 0; overflow: clip; font-size: var(--em-companion-size); }
@@ -1268,7 +4706,7 @@
 .em-companion .em-companion-native-stage > .workspace-leaf-content { width: 100%; height: 100%; overflow: clip; background: var(--em-companion-canvas); }
 .em-companion .em-companion-native-stage .view-header { display: none; }
 .em-companion .em-companion-native-stage .view-content { height: 100%; padding: 0; overflow: clip; background: var(--em-companion-canvas); }
-.em-companion .em-companion-native-stage .mindmap-wrapper { --font-text-size: var(--em-companion-size); width: 100%; height: 100%; overflow: clip; }
+.em-companion .em-companion-native-stage .mindmap-wrapper:not(.eome-arg-map-frame) { --font-text-size: var(--em-companion-size); width: 100%; height: 100%; overflow: clip; }
 /* Native editors own card, link, selection and editing appearance. Only constrain their viewport. */
 .em-companion .em-companion-native-stage .mindmap-overlay .node-editor-host { min-width: 0; max-width: min(100%, calc((var(--em-native-width) - 64px) / var(--mindmap-zoom, 1))); max-height: max(48px, calc((var(--em-native-height) - 32px) / var(--mindmap-zoom, 1))); }
 .em-companion .em-companion-native-stage .lineage-main { padding-right: 36px; box-sizing: border-box; }

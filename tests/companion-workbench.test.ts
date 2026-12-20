@@ -31,6 +31,26 @@ describe('free thoughts with later heading assignment',()=>{
   await f.service.history(f.path);let current=await f.service.viewDocument(f.path);expect(thoughts(freeThoughts(current)!).map(node=>node.id)).toEqual(['root','child','grandchild','other']);expect(thoughts(current.sections.find(section=>section.id===target.id)!)).toHaveLength(0);
   await f.service.history(f.path,true);current=await f.service.viewDocument(f.path);expect(thoughts(current.sections.find(section=>section.id===target.id)!).map(node=>node.id)).toEqual(['root','child','grandchild']);expect(f.data.get('Paper.md')).toBe(f.original);expect(f.data.get(f.path)).not.toContain('em-note:');
  });
+ it.each(['document','sections'] as const)('starts a heading note without a free thought and reuses the same section (%s)',async mode=>{
+  const f=await fixture(mode),assignment=await f.assignment('B'),before=await f.service.viewDocument(f.path);
+  const id=await f.service.ensureHeadingSection(f.path,assignment);
+  expect(await f.service.ensureHeadingSection(f.path,assignment)).toBe(id);
+  await f.service.execute(f.path,{kind:'add',id:'direct',placement:'last',section:id,text:'Direct entry'});
+  const doc=await f.service.viewDocument(f.path);
+  expect(doc.sections).toHaveLength(2);
+  expect(doc.outline!.find(h=>h.title==='B')?.section).toBe(id);
+  expect(doc.sections.find(s=>s.id===id)?.raw).toContain('Direct entry');
+  expect(freeThoughts(doc)?.raw).toEqual(freeThoughts(before)?.raw);
+  expect(f.data.get('Paper.md')).toEqual(f.original);
+  if(mode==='sections')expect(Object.keys(doc.files!)).toHaveLength(2);
+ });
+ it('rejects stale targets when starting a heading note',async()=>{
+  const f=await fixture('sections'),target=await f.assignment('A');
+  f.data.set('Paper.md','# Replaced');
+  const before=new Map(f.data);
+  await expect(f.service.ensureHeadingSection(f.path,target)).rejects.toThrow();
+  expect(f.data).toEqual(before);
+ });
  it('reassigns to another heading and returns branches to the free area without copying',async()=>{
   const f=await fixture(),first=await f.assign('A'),section=first.sections.find(section=>section.state==='linked')!,next=await f.assign('B',{path:f.path,id:'root',section:section.id}),target=next.sections.find(section=>section.title==='B')!;
   expect(thoughts(next.sections.find(item=>item.id===section.id)!)).toHaveLength(0);expect(thoughts(target).map(node=>node.id)).toEqual(['root','child','grandchild']);

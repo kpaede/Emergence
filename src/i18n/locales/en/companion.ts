@@ -16,6 +16,7 @@ export const companion = {
  "companion.noteEntryHelp": "You are currently viewing only the outline. Create a note area to collect free thoughts and assign them to headings later.",
  "companion.addFreeThought": "Add a thought",
 
+ "companion.startSection": "Start a section note",
  "companion.noChapterYet": "0 entries · No chapter file created yet",
  "companion.noSectionYet": "0 entries · No companion section created yet",
 
@@ -214,7 +215,8 @@ export const companion = {
  "companion.nativeIncompatible": "{{plugin}} cannot be embedded in this version of Emergence. Open the companion file as Markdown or check for an available update.",
  "companion.nativeFormatUnsupported": "This version uses an unsupported entry format or invalid metadata. Review the Markdown before applying it.",
  "companion.viewMode": "Entry view",
- "companion.eome": "EOME",
+ "companion.eome": "Mind map (EOME)",
+ "companion.workshop": "Argument workshop",
  "companion.lineage": "Lineage",
  "companion.newThoughtGroup": "Add",
  "companion.documentActions": "Actions for this document",

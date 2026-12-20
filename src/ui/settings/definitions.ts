@@ -1,7 +1,7 @@
 import {t as tr} from '../../i18n';
 import type {Setting, SettingDefinitionItem} from 'obsidian';
 export type SettingsSection = 'model' | 'relations' | 'profiles' | 'data' | 'graph';
-export interface FeatureSettings {workspace?:SettingDefinitionItem[];language: SettingDefinitionItem; fieldIdeas?:SettingDefinitionItem[]; mermaid: SettingDefinitionItem[]; argdown: SettingDefinitionItem[]; tetrad?: SettingDefinitionItem[]; companion?:SettingDefinitionItem[]; search: SettingDefinitionItem[]; graph: SettingDefinitionItem[]}
+export interface FeatureSettings {workspace?:SettingDefinitionItem[];language: SettingDefinitionItem;notation?:SettingDefinitionItem; fieldIdeas?:SettingDefinitionItem[]; mermaid: SettingDefinitionItem[]; argdown: SettingDefinitionItem[]; tetrad?: SettingDefinitionItem[]; companion?:SettingDefinitionItem[]; search: SettingDefinitionItem[]; graph: SettingDefinitionItem[]}
 /** Composite editors stay transactional; aliases make their actual controls discoverable in Obsidian search. */
 export function settingsDefinitions(render: (setting: Setting, section: SettingsSection) => void | (() => void), fields: readonly string[], profiles: readonly string[], features?: FeatureSettings): SettingDefinitionItem[] {
  const pages: {id: SettingsSection; name: string; desc: string; editor: string; aliases: string[]}[] = [
@@ -23,7 +23,7 @@ export function settingsDefinitions(render: (setting: Setting, section: Settings
   name:page.editor,aliases:page.aliases,render:setting=>render(setting,page.id),
  }]}));
  if (!features) return fieldPages;
- return [features.language,
+ return [features.language,...(features.notation?[features.notation]:[]),
   ...features.workspace?[{type:'page' as const,name:tr('settings.openingViews'),desc:tr('settings.openingViewsHelp'),items:features.workspace}]:[],
   ...features.companion?[{type:'page' as const,name:tr('companion.title'),desc:tr('companion.description'),items:features.companion}]:[],
   {type:'page',name:tr('settings.graph'),desc:tr('settings.graphDescription'),items:features.graph},

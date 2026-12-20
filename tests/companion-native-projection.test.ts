@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {mergeNativeOutline,projectionText,withoutThoughtIds,nativeBodiesEqual,splitProjection,validateNativeProjection} from '../src/companion/native-projection';
+import {editorPlacements,mergeNativeOutline,projectionText,withoutThoughtIds,nativeBodiesEqual,splitProjection,validateNativeProjection} from '../src/companion/native-projection';
 import {thoughts,applyThought} from '../src/companion/thoughts';
 import type {CompanionSection,CompanionDocument} from '../src/companion/model';
 const section=():CompanionSection=>({id:'section',title:'Chapter',level:1,state:'linked',raw:'\n- Root <!-- em-note:root -->\n\t- Child <!-- em-note:child -->\n\t\t- Deep <!-- em-note:deep -->\n- Other <!-- em-note:other -->\n'});
@@ -35,4 +35,32 @@ describe('Original-plugin outline projection',()=>{
  it('does not treat a plugin layout header or line-ending normalization as a thought edit',()=>{expect(nativeBodiesEqual(section().raw,'---\nzoom: 0.8\n---\n'+withoutThoughtIds(section().raw).replace(/\n/gu,'\r\n').trim())).toBe(true);});
  it('protects unrepresented content and refuses truncated history or main-document headings',()=>{const before=section();for(const text of ['# New chapter\n- Root','- Root...[truncated]','<!-- section:1 -->\nRoot','<div>Root</div>'])expect(()=>mergeNativeOutline(before,text)).toThrow();expect(()=>mergeNativeOutline({...before,raw:'Protected paragraph\n'+before.raw},withoutThoughtIds(before.raw))).toThrow();});
  it('round-trips large outlines without truncating thought content',()=>{const text='Long thought '.repeat(6000),before={...section(),raw:'- '+text+' <!-- em-note:large -->\n'};const raw=mergeNativeOutline(before,'- '+text+' changed\n');expect(thoughts({...before,raw})[0]!.id).toBe('large');expect(raw).toContain(text+' changed');});
+ it('retains companion identities across simultaneous argument card edits and reordering',()=>{
+  const before:CompanionSection={...section(),format:2,raw:'- One <!-- em-note:first -->\n- Two <!-- em-note:second -->\n'};
+  const raw=mergeNativeOutline(before,'- Changed two\n- Changed one\n- New card\n',{before:['one','two'],after:['two','one','new']});
+  const nodes=thoughts({...before,raw});
+  expect(nodes.map(node=>node.text)).toEqual(['Changed two','Changed one','New card']);
+  expect(nodes.slice(0,2).map(node=>node.id)).toEqual(['second','first']);
+  expect(nodes[2]!.id).not.toMatch(/^(first|second)$/u);
+ });
+ it('keeps linked identities and unaddressed text after a classic rename and automatic link update',()=>{
+  const before:CompanionSection={...section(),format:2,raw:'- ID: a <!-- em-note:alpha -->\n  Name\n- ID: b <!-- em-note:beta -->\n  Verbindung r: [Name](#^a)\n- Plain <!-- em-note:plain -->\n'};
+  const body=withoutThoughtIds(before.raw),next=body.replaceAll('Name','Renamed');
+  const placements=editorPlacements(body,next,s=>['a','b',s===body?'old':'new'],false);
+  expect(thoughts({...before,raw:mergeNativeOutline(before,next,placements)}).map(n=>n.id)).toEqual(['alpha','beta','plain']);
+ });
+ it('leaves ordinary Markdown editable but refuses invalid workshop projections',()=>{
+  const text='- [x](#^target)',read=()=>{throw Error('not a card');};
+  expect(editorPlacements(text,text,read,false)).toBeUndefined();
+  expect(()=>editorPlacements(text,text,read,true)).toThrow('not a card');
+ });
+ it('rejects an incomplete argument projection before assigning companion identities',()=>{
+  expect(()=>mergeNativeOutline(section(),'- One\n',{before:['one'],after:['one']})).toThrow('geändert');
+ });
+ it('keeps CRLF sections compatible with the workshop parser',()=>{
+  const text=projectionText('- First <!-- em-note:first -->\r\n\t- Child <!-- em-note:child -->\r\n','excerpt-outline-mindmap: nodeWidth:300\n',2);
+  expect(text).toContain('eome-outline-format: 2\r\n');
+  expect(text).not.toMatch(/(?<!\r)\n/u);
+  expect(splitProjection(text).body).toBe('- First\r\n\t- Child\r\n');
+ });
 });

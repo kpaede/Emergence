@@ -1,3 +1,11 @@
+# Prüfstand für Release 0.0.15
+
+Am 20. Dezember 2026 mit Node 22.16 und Obsidian im Entwicklungsvault geprüft. Die Mindestversion bleibt 1.15.0.
+
+- 1.513 Tests bestanden, sechs optionale Modelltests übersprungen. Produktionsbuild, TypeScript, Lint, mobile Einstiegspunkte und Release-Prüfung bestanden. Auf physischen Mobilgeräten steht der Test noch aus.
+- In beiden Speicherarten lassen sich Begleitnotizen unter bisher ungenutzten Überschriften anlegen. Der Test wechselt zwischen Gliederung, klassischer Mindmap und Werkstatt und kontrolliert die Zuordnungen nach einer Umbenennung. Der separate Ansichtswechseltest deckt auch Lineage und parallele Änderungen ab.
+- Die [EOME-Prüfung](EOME-VALIDIERUNG.md) beschreibt die neue Syntax, die Bedienung und die Grenzen beim Übertragen ins eigenständige Projekt. Der Patch ließ sich gegen den unveränderten Stand `0d828e3` prüfen.
+
 # Prüfstand: Release 0.0.14
 
 Stand: 10. Dezember 2026. Manifest, npm-Paket, Lockdatei und Versionszuordnung: 0.0.14 / Obsidian 1.15.0.

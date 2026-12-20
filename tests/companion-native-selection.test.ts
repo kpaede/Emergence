@@ -11,6 +11,14 @@ describe('selection translation at original-view boundaries',()=>{
   const nodes=thoughts(section),selectNode=vi.fn(),view={getFlatNodes:()=>[{line:8},{line:9},{line:10}],selectedNodeLines:new Set([9]),selectNode} as unknown as NativeView;
   expect(nativeSelection(view,'eome',section)).toBe(nodes[1]!.id);nativeSelection(view,'eome',section,nodes[2]!.id);expect(selectNode).toHaveBeenCalledWith(10);
  });
+ it('maps workshop selection through card placements even when entry texts repeat',()=>{
+  const selectWorkshopCard=vi.fn(),view={workshopPlacements:['first','child','other'],selectedWorkshopCard:'child',selectWorkshopCard} as unknown as NativeView;
+  const nodes=thoughts(section);
+  expect(nativeSelection(view,'workshop',section)).toBe(nodes[1]!.id);
+  nativeSelection(view,'workshop',section,nodes[2]!.id);
+  expect(selectWorkshopCard).toHaveBeenCalledWith('other');
+  expect(nativeSelection({...view,workshopPlacements:['first']} as unknown as NativeView,'workshop',section)).toBeUndefined();
+ });
  it('maps Lineage generated IDs through actual preorder and uses its original selection action',()=>{
   const document=lineageDocument('- Duplicate\n\t- Duplicate\n- Other\n'),id=document.columns[1]!.groups[0]!.nodes[0],dispatch=vi.fn(),view={documentStore:{getValue:()=>({document})},viewStore:{getValue:()=>({document:{activeNode:id}}),dispatch}} as unknown as NativeView;
   expect(nativeSelection(view,'lineage',section)).toBe(thoughts(section)[1]!.id);nativeSelection(view,'lineage',section,thoughts(section)[1]!.id);expect(dispatch).toHaveBeenCalledWith({type:'view/set-active-node/document',payload:{id}});

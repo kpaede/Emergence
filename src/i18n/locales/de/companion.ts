@@ -16,6 +16,7 @@ export const companion = {
  "companion.noteEntryHelp": "Hier siehst du bisher nur die Gliederung. Lege einen Notizbereich an, um freie Gedanken zu sammeln und später Überschriften zuzuordnen.",
  "companion.addFreeThought": "Gedanken hinzufügen",
 
+ "companion.startSection": "Begleitnotiz anlegen",
  "companion.noChapterYet": "0 Einträge · Noch keine Kapiteldatei angelegt",
  "companion.noSectionYet": "0 Einträge · Noch kein Begleitabschnitt angelegt",
 
@@ -214,7 +215,8 @@ export const companion = {
  "companion.nativeIncompatible": "{{plugin}} kann mit dieser Ausgabe von Emergence nicht eingebettet werden. Öffne die Begleitdatei als Markdown oder prüfe, ob ein Update verfügbar ist.",
  "companion.nativeFormatUnsupported": "Diese Fassung verwendet ein nicht unterstütztes Listenformat oder ungültige Metadaten. Prüfe den Markdown-Text vor dem Übernehmen.",
  "companion.viewMode": "Ansicht",
- "companion.eome": "EOME",
+ "companion.eome": "Mindmap (EOME)",
+ "companion.workshop": "Argumentationswerkstatt",
  "companion.lineage": "Lineage",
  "companion.newThoughtGroup": "Hinzufügen",
  "companion.documentActions": "Aktionen für dieses Dokument",

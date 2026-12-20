@@ -1,16 +1,18 @@
 {
   "name": "emergence",
-  "version": "0.0.14",
+  "version": "0.0.15",
   "description": "Lokaler Multiplex-Wissensgraph und kontrollierte KI-Vorschläge für Obsidian",
   "main": "main.js",
   "type": "module",
   "scripts": {
     "dev": "node esbuild.config.mjs",
-    "build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
+    "build": "npm run typecheck && node esbuild.config.mjs production",
     "version": "node version-bump.mjs && git add manifest.json versions.json",
     "lint": "eslint . && npm run lint:css",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p vendor/eome/tsconfig.json --noEmit --skipLibCheck",
+    "test:eome-ui": "node scripts/eome-native-check.mjs",
+    "eome:patch": "node scripts/eome-patch.mjs",
     "test:vault": "node scripts/inspect-vault.mjs",
     "source:export": "node scripts/export-source.mjs",
     "test:obsidian": "node scripts/obsidian-check.mjs",
@@ -106,10 +108,13 @@
     "@lezer/markdown": "^1.8.1",
     "ajv": "^8.20.0",
     "cytoscape": "^3.34.4",
+    "cytoscape-dagre": "^2.5.0",
     "cytoscape-elk": "^2.3.0",
     "cytoscape-fcose": "^2.2.0",
+    "dagre": "^0.8.5",
     "elkjs": "0.9.3",
     "i18next": "^27.1.1",
+    "monkey-around": "^3.0.0",
     "yaml": "^2.9.1"
   }
 }

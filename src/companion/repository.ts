@@ -1,3 +1,4 @@
+import {nativePlugins} from './native-types';
 import {MarkdownView,type App,type TFile} from 'obsidian';
 import {t} from '../i18n';
 import {parseCompanion} from './codec';
@@ -26,7 +27,7 @@ export async function writeChapterAdoption(app:App,indexPath:string,path:string,
 }
 async function writeExact(app:App,path:string,before:string,after:string,check:()=>void=()=>{},timings?:CompanionWriteTimings,onProcess?:(path:string)=>void):Promise<void>{
  const file=app.vault.getFileByPath(path);if(!file||!validPath(path))throw new Error(t('companion.sourceMissing'));
- const mindmap=app.workspace.getLeavesOfType('mindmap-view').some(leaf=>(leaf.view as {file?:TFile}).file?.path===path);if(mindmap)throw new Error(t('companion.mindmapBusy'));
+ const mindmap=['mindmap-view','eome-argument-workshop',nativePlugins.eome.type,nativePlugins.workshop.type].flatMap(type=>app.workspace.getLeavesOfType(type)).some(leaf=>(leaf.view as {file?:TFile}).file?.path===path);if(mindmap)throw new Error(t('companion.mindmapBusy'));
  const view=sourceEditor(app,path);
  if(view){check();if(view.editor.getValue()!==before)throw new Error(t('companion.conflict'));const change=minimalChange(before,after);view.editor.replaceRange(change.insert,view.editor.offsetToPos(change.from),view.editor.offsetToPos(change.to),'emergence-companion');}
  else {onProcess?.(path);const started=performance.now();let callbackAt:number|undefined;try{await app.vault.process(file,current=>{callbackAt=performance.now();if(timings)timings.beforeCallbackMs+=callbackAt-started;check();if(current!==before)throw new Error(t('companion.conflict'));return after;});}finally{if(timings&&callbackAt!==undefined)timings.afterCallbackMs+=performance.now()-callbackAt;}}

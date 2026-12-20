@@ -5,7 +5,7 @@ import {webcrypto} from 'node:crypto';
 import vm from 'node:vm';
 
 const nativeRequire=createRequire(import.meta.url),hostModules=['obsidian','@codemirror/commands','@codemirror/language','@codemirror/state','@codemirror/view','@lezer/common','@lezer/highlight','@lezer/lr'];
-const result=await build({entryPoints:['src/main.ts'],bundle:true,platform:'browser',format:'cjs',target:['es2021','safari16.4'],write:false,external:[...hostModules,'fs/promises','child_process'],logLevel:'silent'});
+const result=await build({entryPoints:['src/main.ts'],define:{EOME_HOST_PREFIX:JSON.stringify('emergence-')},loader:{'.md':'text'},bundle:true,platform:'browser',format:'cjs',target:['es2021','safari16.4'],write:false,external:[...hostModules,'fs/promises','child_process'],logLevel:'silent'});
 function checkEntry(code,label){
  const nodeAttempts=[];class HostComponent {}
  const platform={isDesktop:false,isDesktopApp:false,isMobile:true,isMobileApp:true,isIosApp:true,isAndroidApp:false,isMacOS:false,isWin:false};

@@ -1,24 +1,13 @@
-# EOME: strukturelle Überschriften in eingebetteten Listen
+# Strukturelle Überschriften in eingebetteten EOME-Listen
 
-Seit **EOME 0.2.5** besitzt jede `MindmapView` die öffentliche Instanzoption
-`supportsStructuralHeadings = true`. Emergence setzt sie in `hostedNativeView()`
-ausschließlich auf der eingebetteten EOME-Instanz auf `false`, vor dem Öffnen der View.
-Eigenständige EOME-Views behalten `true`.
+Emergence bündelt EOME 0.3.0 samt klassischer Mindmap und Argumentationswerkstatt. Die gemeinsame Entwicklung und der Abgleich mit dem eigenständigen Plugin sind in [EOME.md](EOME.md) beschrieben.
 
-Bei `false` bietet EOME **Add heading for this tree** nicht an. Auch ein direkter
-Aufruf von `executeAddHeadingCommand()` verändert nichts. Andere Menüaktionen und
-Markdown-Überschriften innerhalb mehrzeiliger Einträge bleiben verfügbar.
+Die klassische `MindmapView` besitzt seit EOME 0.2.5 die öffentliche Instanzoption `supportsStructuralHeadings = true`. Emergence setzt sie in `constructHostedView()` auf der eingebetteten Mindmap auf `false`, vor dem Öffnen der Ansicht. Eigenständige Mindmap-Ansichten in Emergence und EOME verwenden den Standardwert `true`.
 
-Der Schalter wird weder im Markdown noch in globalen EOME-Einstellungen gespeichert.
-Emergence verändert dafür keine privaten Menüs, laufenden Methoden oder gemeinsamen
-Prototypen. Der vorhandene Speicherschutz bleibt unabhängig davon bestehen.
+Bei `false` bietet die Mindmap **Add heading for this tree** nicht an. Auch ein direkter Aufruf von `executeAddHeadingCommand()` verändert keine Abschnittsüberschriften. Markdown-Überschriften innerhalb mehrzeiliger Einträge bleiben verfügbar.
 
-EOMEs eigene Regressionstests decken Standardverhalten, blockierte Commands,
-unabhängige Views und Inhaltsüberschriften ab. Emergence prüft zusätzlich die
-Instanzgrenze in `tests/companion-hosted-view.test.ts` und die reale Einbettung in
-`scripts/companion-outline-size-native-check.mjs`.
+Die Option wird auf der jeweiligen Ansicht gesetzt. Der Speicherschutz des Begleitdokuments prüft zusätzlich jede Änderung an der Abschnittsprojektion.
 
-Die Datei `eome-host-capability.patch` bleibt als historische Übergabevorlage auf
-Basis von 0.2.4 erhalten. Sie muss seit 0.2.5 nicht mehr angewendet werden. Bei älteren
-EOME-Versionen ohne diese Schnittstelle wird sie nicht vorgetäuscht; dort bleibt der
-Menüpunkt sichtbar und der Speicherschutz verhindert Änderungen der Abschnittsstruktur.
+EOMEs Regressionstests decken Standardverhalten, blockierte Befehle, unabhängige Ansichten und Inhaltsüberschriften ab. Emergence prüft die Instanzgrenze in `tests/companion-hosted-view.test.ts` und die Einbettung in `scripts/companion-outline-size-native-check.mjs`.
+
+Die Datei `eome-host-capability.patch` dokumentiert die frühere Übergabe auf Basis von EOME 0.2.4.

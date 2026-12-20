@@ -208,10 +208,41 @@ export class CompanionPanel extends Component {
   const selected=document.sections.find(s=>s.id===this.selected);this.mode=this.service.viewMode(this.path);this.viewPick.value=this.mode;
   const issue=selected?document.unavailableFiles?.[selected.id]:undefined;this.sectionProblem.hidden=!issue;this.nativeHost.hidden=!!issue||this.mode==='reader';this.readerHost.hidden=!!issue||this.mode!=='reader';this.sectionProblem.empty();
   const navigation=document.outline?.find(h=>h.key===this.selected),excluded=navigation&&navigation.kind==='excluded';this.thoughtTools.hidden=!!excluded;
+  if(!selected&&navigation?.kind==='section'&&document.organization==='free'){
+   this.showUnassigned(document,navigation);
+   return;
+  }
   if(excluded){this.sectionProblem.hidden=false;this.nativeHost.hidden=true;this.readerHost.hidden=true;this.sectionProblem.createEl('p',{text:t('companion.excludedHeading')});void this.retireThoughts().catch((error:unknown)=>this.showError(error));return;}
   if(issue&&selected){renderChapterFileProblem(this.sectionProblem,issue,{retry:()=>{void this.refresh(true);},choose:()=>this.chooseChapterFile(selected.id),create:()=>this.createChapterFile(selected.id),open:()=>this.openChapter(selected)});void this.retireThoughts().then(()=>this.focusChosenView()).catch((error:unknown)=>this.showError(error));return;}
   if(selected){void this.renderThoughts(document,selected).catch((error:unknown)=>this.showError(error));if(selected.state==='review')this.reviewSection(document,selected);}else{this.nativeHost.hidden=true;this.readerHost.hidden=true;this.thoughtTools.hidden=true;this.sectionProblem.hidden=false;this.sectionProblem.createEl('p',{text:t('companion.noCompanionSections')});void this.retireThoughts().catch((error:unknown)=>this.showError(error));}
  }
+ private showUnassigned(document:CompanionDocument,heading:NavigationHeading):void{
+  const path=this.path;
+  this.thoughtRenderRequest++;
+  this.sectionProblem.hidden=false;
+  this.nativeHost.hidden=true;
+  this.readerHost.hidden=true;
+  this.sectionProblem.createEl('h3',{text:heading.title||t('companion.untitled')});
+  const button=this.sectionProblem.createEl('button',{text:t('companion.startSection'),attr:{type:'button','data-companion-action':'start-section'}});
+  const closing=this.closeThoughts();
+  void closing.catch((error:unknown)=>this.showError(error));
+  button.onclick=()=>{
+   button.disabled=true;
+   const request=this.navigationRequest;
+   const active=()=>this.active&&this.enabled&&path===this.path&&request===this.navigationRequest;
+   void this.run(async()=>{
+    await closing;
+    if(!active()||this.selected!==heading.key)return;
+    const id=await this.service.ensureHeadingSection(path,{source:document.source,heading});
+    if(!active())return;
+    this.selected=id;
+    if(this.mode==='reader')this.startReader={path,id,request};
+    await this.refresh(true);
+   }).finally(()=>{button.disabled=false;});
+  };
+  this.focusChosenView();
+ }
+ private startReader?:{path:string;id:string;request:number};
  private get editing():boolean{return this.native.editing||this.reader.editing;}
  private async flushThoughts():Promise<void>{if(this.mode==='reader')await this.reader.flush();else await this.native.flush();}
  private async closeThoughts():Promise<void>{if(this.mode==='reader')await this.reader.close();else{await this.native.flush();await this.native.rememberSelection();await this.native.close();}}
@@ -221,11 +252,14 @@ export class CompanionPanel extends Component {
   const mode=this.mode,path=this.path,request=++this.thoughtRenderRequest,revision=this.readPath===path?this.readRevision:this.service.pair(path)?.revision;
   const current=()=>request===this.thoughtRenderRequest&&this.path===path&&this.mode===mode&&this.selected===section.id;
   const fresh=()=>{if(this.held||this.dragging){this.pending=true;return false;}if(revision===this.service.pair(path)?.revision)return true;this.fingerprint='';void this.refresh(true);return false;};
-  if(mode==='reader'){await this.native.close();if(this.reader.editing&&this.reader.isShowing(path,section.id))return;await this.reader.flush();if(current()&&fresh()){this.reader.render(path,document,section);this.focusChosenView();}}
+  if(mode==='reader'){await this.native.close();if(this.reader.editing&&this.reader.isShowing(path,section.id))return;await this.reader.flush();if(current()&&fresh()){this.reader.render(path,document,section);this.focusChosenView();
+   const start=this.startReader;
+   this.startReader=undefined;
+   if(start&&start.request===this.navigationRequest&&start.path===path&&start.id===section.id&&!section.raw.trim())this.reader.add();}}
   else{await this.reader.close();if(current()&&fresh()){await this.native.render(path,document,section,mode);if(current())this.focusChosenView();}}
  }
  private selectPosition(document:CompanionDocument):void{
-  if(!this.followCursor||this.editing||this.held||this.dragging||this.navigating)return;if(document.organization==='free'&&(!this.selected||this.selected===freeThoughts(document)?.id))return;const line=this.service.currentPosition(document.source);if(line===undefined)return;const selected=this.service.sectionAt(this.path,line)??document.sections.filter(section=>section.state==='linked'&&section.base&&section.base.line<=line).at(-1)?.id;if(selected)this.selected=document.organization==='free'&&!document.sections.some(section=>section.id===selected)?freeThoughts(document)?.id??selected:selected;
+  if(!this.followCursor||this.editing||this.held||this.dragging||this.navigating)return;if(document.organization==='free'&&(!this.selected||this.selected===freeThoughts(document)?.id))return;const line=this.service.currentPosition(document.source);if(line===undefined)return;const selected=this.service.sectionAt(this.path,line)??document.sections.filter(section=>section.state==='linked'&&section.base&&section.base.line<=line).at(-1)?.id;if(selected)this.selected=selected;
  }
  private followPosition():void{if(!this.document||!this.active||!this.followCursor||this.editing||this.held||this.dragging||this.navigating)return;const before=this.selected;this.selectPosition(this.document);if(before!==this.selected){this.paint(this.document);this.navigation.reveal(this.selected);}}
  private async chooseSection(section:CompanionSection):Promise<void>{
@@ -234,7 +268,7 @@ export class CompanionPanel extends Component {
   finally{if(request===this.navigationRequest)this.navigating=false;}
  }
  private async chooseHeading(heading:NavigationHeading):Promise<void>{
-  const request=++this.navigationRequest,path=this.path;this.navigating=true;try{await this.flushThoughts();if(request!==this.navigationRequest||path!==this.path||!this.active)return;const selected=heading.kind==='marker'?this.service.sectionAt(path,this.service.sourceLine(path,heading.key)??heading.line):heading.key;if(selected){this.selected=this.document?.organization==='free'&&!this.document.sections.some(section=>section.id===selected)?freeThoughts(this.document)?.id??selected:selected;if(this.document)this.paint(this.document);}await this.goToHeading(heading.key,heading.line,request);}finally{if(request===this.navigationRequest)this.navigating=false;}
+  const request=++this.navigationRequest,path=this.path;this.navigating=true;try{await this.flushThoughts();if(request!==this.navigationRequest||path!==this.path||!this.active)return;const selected=heading.kind==='marker'?this.service.sectionAt(path,this.service.sourceLine(path,heading.key)??heading.line):heading.key;if(selected){this.selected=selected;if(this.outlineDocument)this.navigation.render(this.outlineDocument,this.selected,path,this.outlineDocument.storage?.mode==='sections');else if(this.document)this.paint(this.document);}await this.goToHeading(heading.key,heading.line,request);}finally{if(request===this.navigationRequest)this.navigating=false;}
  }
  private async goToSource(section:CompanionSection,request=this.navigationRequest):Promise<void>{
   if(section.state!=='linked'||!section.base)return;await this.goToHeading(section.id,section.base.line,request);

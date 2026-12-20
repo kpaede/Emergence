@@ -39,7 +39,13 @@ Keep the main text open while collecting thoughts beneath its headings. Open **C
 
 The outline follows the active writing document and cursor. Select a heading to work with its associated entries. Markdown task checkboxes in the main document appear as clickable position markers, even without an existing companion file. Settings control whether completed tasks are included and provide separate colors for open and completed tasks. These markers read the main document; they do not change its checkbox appearance or layout.
 
-**Hierarchical Outline** is the built-in entry editor. It supports Markdown, links, task checkboxes, keyboard navigation, selection, subtree moves and undo. Optional **Excerpt Outline Mindmap Editor** and **Lineage** integrations use the installed plugins’ original views on the same companion files. Install those plugins separately if you want their editors.
+Select a heading with a faint zero, then choose **Start a section note** to create its section or chapter file. You can also drag entries from **Free thoughts** onto a heading. Headings excluded by outline rules stay available for navigation only.
+
+**Hierarchical Outline** is the built-in entry editor. It supports Markdown, links, task checkboxes, keyboard navigation, selection, subtree moves and undo. Choose **Mind map (EOME)** or **Argument workshop** under the companion view selector to edit the same section. The workshop’s side panels start collapsed in the companion view. Expand **Building blocks** or **Outline, essay and check**, or use the companion’s fullscreen control. You can preview the conversion to multiline outline format before saving. Edits are saved to the companion section.
+
+Both full EOME editors are also available for ordinary Markdown notes from the file menu and command palette, including embeds and exports. Emergence includes EOME. The additional **Lineage** view requires the standalone Lineage plugin. [Sharing changes with EOME](docs/EOME.md)
+
+[Argument workshop syntax](vendor/eome/docs/argument-workshop/notation.en.md) · [Example](vendor/eome/docs/argument-workshop/freedom.md) · [Test report and limitations (German)](docs/EOME-VALIDIERUNG.md)
 
 Entries can include thoughts, excerpts and their source references. Reordering entries preserves their subtrees. The document menu provides storage, outline and file-opening actions. File conflicts are checked before changes are saved; existing files are not silently replaced or recreated.
 

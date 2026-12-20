@@ -7,9 +7,10 @@ import type {NativeKind} from '../src/companion/native-types';
 import {NativeCompanionView} from '../src/companion/native-view';
 import {installDomHelpers} from './helpers/dom';
 
+const createPlanned=()=>{const view=bridge.planned.shift();if(!view)throw Error('Unexpected view construction');bridge.created.push(view);return view;};
 const bridge=vi.hoisted(()=>({planned:[] as unknown[],created:[] as unknown[],restores:[] as ReturnType<typeof vi.fn>[],resized:[] as Element[]}));
 vi.mock('obsidian',async importOriginal=>({...await importOriginal<Record<string,unknown>>(),Component:(await import('./helpers/reader-host')).TestComponent}));
-vi.mock('../src/companion/hosted-view',()=>({hostedNativeView:()=>{const view=bridge.planned.shift();if(!view)throw Error('Unexpected view construction');bridge.created.push(view);return view;}}));
+vi.mock('../src/companion/hosted-view',()=>({hostedNativeView:()=>createPlanned()}));
 vi.mock('../src/companion/native-compatibility',()=>({assertNativeCompatible:()=>{},assertNativePluginCompatible:()=>{},NativeCompatibilityError:class extends Error{}}));
 vi.mock('../src/companion/native-appearance',()=>({applyNativeAppearance:()=>{}}));
 vi.mock('../src/companion/native-layout',()=>({sizeNativeViewport:()=>{}}));
@@ -31,8 +32,8 @@ function view(kind:NativeKind,onOpen:()=>Promise<void>=async()=>{}){
  bridge.planned.push(data);return data;
 }
 function fixture(){
- const host=document.body.createDiv(),original={path:'Companion.md',parent:{path:''}},app={workspace:{on:vi.fn()},vault:{getFileByPath:()=>original},plugins:{plugins:{lineage:{},'excerpt-outline-mindmap-editor':{}},manifests:{lineage:{version:'0.8.5'},'excerpt-outline-mindmap-editor':{version:'0.2.4'}}},viewRegistry:{getViewCreatorByType:()=>()=>{}}} as unknown as App;
- const service={nativeHeader:()=>'',saveNativeHeader:vi.fn(),selectedThought:()=>'',flush:vi.fn(async()=>{})} as unknown as CompanionService,native=new NativeCompanionView(app,host,service,{} as WorkspaceLeaf,()=>{});
+ const host=document.body.createDiv(),original={path:'Companion.md',parent:{path:''}},app={workspace:{on:vi.fn()},vault:{getFileByPath:()=>original},plugins:{plugins:{lineage:{}},manifests:{lineage:{version:'0.8.5'}}},viewRegistry:{getViewCreatorByType:()=>()=>{}}} as unknown as App;
+ const service={eome:{createSectionEditor:createPlanned},nativeHeader:()=>'',saveNativeHeader:vi.fn(),selectedThought:()=>'',flush:vi.fn(async()=>{})} as unknown as CompanionService,native=new NativeCompanionView(app,host,service,{} as WorkspaceLeaf,()=>{});
  const section:CompanionSection={id:'s',title:'Section',level:1,state:'linked',format:2,plain:true,raw:'- One\n'},doc:CompanionDocument={id:'doc',source:'Main.md',sections:[section],preamble:'',header:'',original:'',newline:'\n'};
  const current=()=>Reflect.get(native,'view') as unknown;return {native,host,section,document:doc,current};
 }

@@ -13,7 +13,7 @@ export function presentationHeader(header:string,kind:NativeKind,width:number,fo
   data[PROFILE]={...profile,version:2};return stringifyYaml(data);
  }
  const cardWidth=Math.round(Math.min(320,Math.max(220,width-64)));
- if(kind==='eome'){
+ if(kind!=='lineage'){
   const existing=typeof data['excerpt-outline-mindmap']==='string'?data['excerpt-outline-mindmap']:'',options=new Map(existing.split(';').filter(Boolean).map(part=>{const at=part.indexOf(':');return at<0?[part,'']:[part.slice(0,at),part.slice(at+1)];}));
   options.set('zoomFactor','1');options.set('nodeWidth',String(cardWidth));if(!options.has('showCheckboxesOnHover'))options.set('showCheckboxesOnHover','true');
   data['excerpt-outline-mindmap']=[...options].map(([key,value])=>key+':'+value).join(';');

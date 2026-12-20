@@ -1,0 +1,6 @@
+{
+  "repository": "https://github.com/kpaede/Excerpt-Outline-Mindmap-Editor",
+  "version": "0.3.0",
+  "commit": "0d828e34ce5b98032dd52028258224b38c99d32b",
+  "paths": ["src", "styles.css", "LICENSE", "tsconfig.json", "docs/argument-workshop/freedom.md", "docs/argument-workshop/denklandschaft.md"]
+}

@@ -10,7 +10,7 @@ async function collect(folder) {
   else paths.push(path);
  }
 }
-for (const folder of ['src', 'tests', 'scripts', '.github']) await collect(folder);
+for (const folder of ['src', 'vendor/eome', 'tests', 'scripts', '.github']) await collect(folder);
 paths.push('package.json', 'package-lock.json', 'manifest.json', 'tsconfig.json', 'esbuild.config.mjs', 'eslint.config.mts', 'styles.css', 'versions.json', 'README.md', 'docs/VALIDATION.md');
 let text = '# Emergence – vollständige Dateiinhalte\n\nAlle Implementierungsdateien, Konfiguration, Lockdatei und Prüfdokumentation der aktuellen Fassung. Das generierte Bundle liegt separat als main.js im Pluginordner.\n\n';
 for (const path of paths.sort()) {

@@ -1,3 +1,4 @@
+import type {EomeHost} from '../eome/host';
 import {withWorkbench,freeThoughts,assignableSection,type CompanionOrganization,type HeadingAssignment} from './workbench';
 import {StandaloneOutlines} from './standalone-outline';
 import {updateNavigation} from './navigation-snapshot';
@@ -30,7 +31,7 @@ import {CharacterCountCache,type CharacterCount,type CharacterCountOptions} from
 import {outlineSizes,type OutlineSizes,type OutlineSizeMode} from './outline-size';
 import {cachedOutline,liveOutline} from './native-outline';
 import type {SourceHeading} from './model';
-import {mergeNativeOutline} from './native-projection';
+import {mergeNativeOutline,type WorkshopPlacements} from './native-projection';
 import type {CompanionViewMode,NativeOption,NativeKind} from './native-types';
 import {sessionThoughts,needsCompanionCleanup} from './thought-session';
 import {prepareChapterFile as prepareChapter,type ChapterFilePlan} from './chapter-recovery';
@@ -50,14 +51,14 @@ export class CompanionService extends Component {
  private sizeListeners=new Set<(source:string)=>void>();
  private outlineTimers=new Map<string,number>();
  readonly metrics={sourceAnalyses:0,writes:0,liveEvents:0,sizeCalculations:0,characterScans:0,readCalls:0,readMs:0,mutationMs:0,planMs:0,transactionMs:0,commitReadMs:0,verificationMs:0,beforeCallbackMs:0,afterCallbackMs:0,queueWaitMs:0};
- constructor(readonly app:App,data:unknown,private settings:()=>Settings,private persist:()=>Promise<void>){
+ constructor(readonly app:App,data:unknown,private settings:()=>Settings,private persist:()=>Promise<void>,readonly eome?:Pick<EomeHost,'createSectionEditor'|'workshopPlacements'> & Partial<Pick<EomeHost,'updateSectionLinks'>>){
   super();const saved=data&&typeof data==='object'?data as {outlines?:unknown;pairs?:PairState[];pending?:unknown;layout?:unknown;nativeOptions?:NativeOption[];viewModes?:[string,CompanionViewMode][]}:{};
   this.layout=companionLayout(saved.layout);
   this.outlines=new StandaloneOutlines(app,saved.outlines,()=>({rules:this.outlineDefaults(),target:defaultCharacterTarget(this.settings())}),()=>this.notify(),()=>this.saveSoon());
   this.transactions=new CompanionTransactions(app,persist,saved.pending,path=>[...this.pairs.values()].some(pair=>pair.source===path),this.metrics,path=>{for(const observe of this.writeObservers)try{observe(path);}catch{/* Observers cannot reject a file operation. */}});
   for(const p of Array.isArray(saved.pairs)?saved.pairs:[])if(p&&validPath(p.path)&&validPath(p.source))this.registerPair(p.path,p.source);
-  for(const item of Array.isArray(saved.nativeOptions)?saved.nativeOptions:[])if(item&&validPath(item.path)&&typeof item.section==='string'&&['eome','lineage'].includes(item.kind)&&typeof item.header==='string')this.nativeOptions.set(this.nativeKey(item.path,item.section,item.kind),item);
-  for(const item of Array.isArray(saved.viewModes)?saved.viewModes:[])if(Array.isArray(item)&&validPath(item[0])&&['eome','lineage','reader'].includes(item[1]))this.viewModes.set(item[0],item[1]);
+  for(const item of Array.isArray(saved.nativeOptions)?saved.nativeOptions:[])if(item&&validPath(item.path)&&typeof item.section==='string'&&['eome','workshop','lineage'].includes(item.kind)&&typeof item.header==='string')this.nativeOptions.set(this.nativeKey(item.path,item.section,item.kind),item);
+  for(const item of Array.isArray(saved.viewModes)?saved.viewModes:[])if(Array.isArray(item)&&validPath(item[0])&&['eome','workshop','lineage','reader'].includes(item[1]))this.viewModes.set(item[0],item[1]);
  }
  observeFileProcess(observe:(path:string)=>void):()=>void{this.writeObservers.add(observe);return()=>this.writeObservers.delete(observe);}
  enabled():boolean{return featureEnabled(this.settings(),'companion');}
@@ -120,7 +121,7 @@ export class CompanionService extends Component {
  nativeKey(path:string,section:string,kind:NativeKind):string{return JSON.stringify([this.canonicalPath(path),section,kind]);}
  nativeHeader(path:string,section:string,kind:NativeKind):string{return this.nativeOptions.get(this.nativeKey(path,section,kind))?.header??'';}
  saveNativeHeader(path:string,section:string,kind:NativeKind,header:string):void{if(this.nativeHeader(path,section,kind)===header)return;this.nativeOptions.set(this.nativeKey(path,section,kind),{path:this.canonicalPath(path),section,kind,header});this.saveSoon();}
- replaceNativeSection(path:string,id:string,expected:string,text:string):Promise<string>{path=this.canonicalPath(path);return this.enqueue(path,async p=>{const doc=markThoughts(await this.readForView(path)),section=doc.sections.find(section=>section.id===id);if(!section||doc.unavailableFiles?.[id]||section.raw!==expected)throw new Error(t('companion.nativeConflict'));const next=mergeNativeOutline(section,text);if(section.raw!==next){section.raw=next;section.format=2;validateThoughts(doc);await this.commit(p,doc.original,doc);p.undo=[];p.redo=[];}return p.document?.sections.find(section=>section.id===id)?.raw??section.raw;});}
+ replaceNativeSection(path:string,id:string,expected:string,text:string,placements?:WorkshopPlacements):Promise<string>{path=this.canonicalPath(path);return this.enqueue(path,async p=>{const doc=markThoughts(await this.readForView(path)),section=doc.sections.find(section=>section.id===id);if(!section||doc.unavailableFiles?.[id]||section.raw!==expected)throw new Error(t('companion.nativeConflict'));const next=mergeNativeOutline(section,text,placements);if(section.raw!==next){section.raw=next;section.format=2;validateThoughts(doc);await this.commit(p,doc.original,doc);p.undo=[];p.redo=[];}return p.document?.sections.find(section=>section.id===id)?.raw??section.raw;});}
  list():PairState[]{return [...this.pairs.values()].map(({path,source,error,revision,missing})=>({path,source,error,revision,missing}));}
  pair(path:string):PairState|undefined{const p=this.pairs.get(path);return p?{path:p.path,source:p.source,error:p.error,revision:p.revision,missing:p.missing}:undefined;}
  forSource(path:string):PairState[]{return this.list().filter(p=>p.source===path);}
@@ -238,6 +239,9 @@ export class CompanionService extends Component {
  private async commit(p:Runtime,_before:string,doc:CompanionDocument,first:FileWrite[]=[]):Promise<void>{
   const revision=p.revision,current=p.documentRevision===revision;
   if(doc.storage?.location==='folder')await ensureFolder(this.app,doc.storage.folder);
+  if(this.eome?.updateSectionLinks)for(const section of doc.sections){
+   if(section.format===2 && section.raw.includes('](#^'))section.raw=this.eome.updateSectionLinks(section.raw);
+  }
   const planned=performance.now(),plan=[...first,...planStorage(this.app,p.path,doc)];this.metrics.planMs+=performance.now()-planned;for(const item of plan){this.writing.add(item.path);this.writeEvents.set(item.path,0);}
   try{const writing=performance.now();await this.transactions.apply(p.path,plan);this.metrics.transactionMs+=performance.now()-writing;const unchanged=p.revision===revision&&!plan.some(item=>(this.writeEvents.get(item.path)??0)>(sourceEditor(this.app,item.path)?0:1));if(plan.length){this.metrics.writes+=plan.length;p.revision++;}
    // Successful writes already provide the exact stored bytes. Reparse those bytes
@@ -306,12 +310,29 @@ export class CompanionService extends Component {
  executeMany(path:string,operations:ThoughtOperation[]):Promise<void>{return this.enqueue(path,async p=>this.commitOperations(p,await this.readForView(path),operations));}
  executeOutlineMany(path:string,operations:ThoughtOperation[],assignment?:HeadingAssignment):Promise<void>{
   if(!assignment)return this.executeMany(path,operations);if(!operations.length)return Promise.resolve();
+  if(operations.some(operation=>!('section'in operation)||operation.section!==assignment.heading.key||operation.kind!=='add'&&operation.kind!=='move'||operation.target!==undefined))return Promise.reject(new Error(t('companion.assignmentChanged')));
+  return this.withHeading(path,assignment,operations).then(()=>{});
+ }
+ /** Selecting an unassigned heading is read-only. Create its section only
+  * on explicit entry or drop, after resolving the live source again. */
+ ensureHeadingSection(path:string,assignment:HeadingAssignment):Promise<string>{
+  return this.withHeading(path,assignment,[]);
+ }
+ private withHeading(path:string,assignment:HeadingAssignment,operations:ThoughtOperation[]):Promise<string>{
   return this.enqueue(path,async p=>{
-   if(operations.some(operation=>!('section'in operation)||operation.section!==assignment.heading.key||operation.kind!=='add'&&operation.kind!=='move'||operation.target!==undefined))throw new Error(t('companion.assignmentChanged'));
-   const current=await this.readForView(path),source=await readNote(this.app,current.source),headings=liveOutline(this.app,current.source,source)??sourceHeadings(source),target=assignableSection(current,headings,assignment,p.anchors);
-   const mapped=operations.map(operation=>({...operation,section:target.section}));
-   await this.commitOperations(p,target.document,mapped);
-   p.headings=headings;p.anchorSource=source;if(p.liveDoc?.toString()!==source)p.liveDoc=undefined;p.anchorDoc=p.liveDoc;p.document=this.decorateOutline(p.document!,p);p.anchors=new Map(documentOutline(p.document).map(heading=>[heading.key,heading.from]));p.outlineDirty=false;this.sourceSizeChanged(current.source);
+   const current=await this.readForView(path),source=await readNote(this.app,current.source);
+   const headings=liveOutline(this.app,current.source,source)??sourceHeadings(source);
+   const target=assignableSection(current,headings,assignment,p.anchors);
+   if(operations.length){
+    await this.commitOperations(p,target.document,operations.map(operation=>({...operation,section:target.section})));
+   }else if(!current.sections.some(s=>s.id===target.section)){
+    await this.commit(p,current.original,target.document);
+   }
+   p.headings=headings;p.anchorSource=source;if(p.liveDoc?.toString()!==source)p.liveDoc=undefined;
+   p.anchorDoc=p.liveDoc;p.document=this.decorateOutline(p.document!,p);
+   p.anchors=new Map(documentOutline(p.document).map(heading=>[heading.key,heading.from]));
+   p.outlineDirty=false;this.sourceSizeChanged(current.source);
+   return target.section;
   });
  }
  private async commitOperations(p:Runtime,current:CompanionDocument,operations:ThoughtOperation[]):Promise<void>{

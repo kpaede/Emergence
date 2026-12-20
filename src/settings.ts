@@ -4,7 +4,7 @@ import {validateShortcuts,type ShortcutAction} from './shortcuts/model';
 import {Notice, PluginSettingTab, type App, type Setting, type SettingDefinitionItem} from 'obsidian';
 import type EmergencePlugin from './main';
 import type {Settings} from './types';
-import {t as tr, type InterfaceLanguage} from './i18n';
+import {locale,t as tr, type InterfaceLanguage} from './i18n';
 import {graphSettings} from './ui/settings/features';
 import {validateSettings} from './config';
 import {clone, errorMessage} from './util';
@@ -38,6 +38,7 @@ export class EmergenceSettingsTab extends PluginSettingTab {
   return settingsDefinitions((setting, section) => this.renderEditor(setting, section),
    this.plugin.controller.graph.snapshot.fields, this.plugin.settings.profiles.map(profile => profile.name), {
     workspace:workspaceTabs.map(tab=>({name:workspaceLabel(tab),aliases:['Cmd+P','Ctrl+P','Tabs','Ansichten','Open views'],control:{type:'toggle',key:'openView_'+tab,defaultValue:['companion','graph','analysis'].includes(tab),disabled:()=>this.saving}})),
+    notation:{name:locale()==='de'?'Standardnotation der Argumentationswerkstatt':'Default argument workshop notation',control:{type:'dropdown',key:'eomeNotation',defaultValue:'de',options:{de:'Deutsch',en:'English'},disabled:()=>this.saving}},
     language: {name:tr('settings.language'),desc:tr('settings.languageDescription'),aliases:['Sprache','Language','Deutsch','English'],control:{type:'dropdown',key:'uiLanguage',defaultValue:'auto',options:{auto:tr('settings.languageAutomatic'),de:'Deutsch',en:'English'},disabled:()=>this.saving}},
     graph:[this.enableDefinition('graph'),{name:tr('settings.hideCompanionBacklinks'),desc:tr('settings.hideCompanionBacklinksHelp'),aliases:['Rückverweise','Backlinks','Begleitdokument','Companion'],control:{type:'toggle',key:'hideCompanionBacklinks',defaultValue:true,disabled:()=>this.saving}},{name:tr('settings.graphEditor'),aliases:[...this.plugin.controller.graph.snapshot.fields,tr('settings.graphLabel'),tr('settings.graphPosition'),tr('settings.graphDepth')],render:setting=>this.renderEditor(setting,'graph')}],
     fieldIdeas:[this.enableDefinition('fieldIdeas'),{name:tr('shortcuts.title'),aliases:['Shortcuts','Kurzbefehle','iOS','iPad'],render:setting=>this.renderShortcutEditor(setting)}],
@@ -68,7 +69,7 @@ export class EmergenceSettingsTab extends PluginSettingTab {
    {name:tr('settings.templateFolder'),desc:tr('settings.templateFolderHelp'),control:{type:'folder',key:kind+'TemplateFolder',defaultValue:'',includeRoot:false,filter:folder=>validTemplateFolder(folder.path,this.app.vault.configDir),disabled:()=>this.saving}},
    {name:tr('settings.templateFolderRefresh'),desc:library.folderStatus||tr('settings.templateFolderCount',{count:library.list().filter(item=>item.path).length}),render:setting=>{setting.addButton(button=>button.setButtonText(tr('settings.templateFolderRefresh')).onClick(()=>{void this.plugin.controller.run(async()=>{await library.refresh();this.update();});}));}}];
  }
- override getControlValue(key:string):unknown{const tab=workspaceTabs.find(tab=>key==='openView_'+tab);if(tab)return configuredWorkspaceTabs(this.plugin.settings).includes(tab);if(isOutlineControl(key))return outlineControlValue(this.plugin.settings,key);if(key==='hideCompanionBacklinks')return this.plugin.settings.hideCompanionBacklinks!==false;const display=displayField(key);if(display)return this.plugin.tetradStore.display[display];const feature=features.find(feature=>key==='feature_'+feature);if(feature)return featureEnabled(this.plugin.settings,feature);if(key==='tetrad_format')return defaultTetradFormat(this.plugin.settings);if(key==='companion_defaultView')return defaultCompanionView(this.plugin.settings);if(key==='companion_outlineSizes')return companionOutlineSizeMode(this.plugin.settings);if(key==='companion_countWhitespace')return companionCountOptions(this.plugin.settings).whitespace;if(key==='companion_countFootnotes')return companionCountOptions(this.plugin.settings).footnotes;if(key.startsWith('companion_'))return companionStorageDefaults(this.plugin.settings)[key.slice(10) as keyof import('./companion/model').StorageOptions];if(key==='mermaidTemplateFolder'||key==='argdownTemplateFolder')return this.plugin.settings.templateFolders?.[key==='mermaidTemplateFolder'?'mermaid':'argdown']??'';return super.getControlValue(key);}
+ override getControlValue(key:string):unknown{if(key==='eomeNotation')return this.plugin.settings.eomeNotation??'de';const tab=workspaceTabs.find(tab=>key==='openView_'+tab);if(tab)return configuredWorkspaceTabs(this.plugin.settings).includes(tab);if(isOutlineControl(key))return outlineControlValue(this.plugin.settings,key);if(key==='hideCompanionBacklinks')return this.plugin.settings.hideCompanionBacklinks!==false;const display=displayField(key);if(display)return this.plugin.tetradStore.display[display];const feature=features.find(feature=>key==='feature_'+feature);if(feature)return featureEnabled(this.plugin.settings,feature);if(key==='tetrad_format')return defaultTetradFormat(this.plugin.settings);if(key==='companion_defaultView')return defaultCompanionView(this.plugin.settings);if(key==='companion_outlineSizes')return companionOutlineSizeMode(this.plugin.settings);if(key==='companion_countWhitespace')return companionCountOptions(this.plugin.settings).whitespace;if(key==='companion_countFootnotes')return companionCountOptions(this.plugin.settings).footnotes;if(key.startsWith('companion_'))return companionStorageDefaults(this.plugin.settings)[key.slice(10) as keyof import('./companion/model').StorageOptions];if(key==='mermaidTemplateFolder'||key==='argdownTemplateFolder')return this.plugin.settings.templateFolders?.[key==='mermaidTemplateFolder'?'mermaid':'argdown']??'';return super.getControlValue(key);}
  private async setTemplateFolder(kind:TemplateKind,path:string):Promise<void>{
   path=path.trim().replace(/\/+$/u,'');if(!validTemplateFolder(path,this.app.vault.configDir))throw new Error(tr('settings.invalidTemplateFolder'));
   const previous=this.plugin.settings.templateFolders;this.saving=true;this.updateSave();this.refreshDomState();
@@ -140,6 +141,13 @@ export class EmergenceSettingsTab extends PluginSettingTab {
    this.plugin.applyFeatures();if(feature==='mermaid'||feature==='argdown')await this.plugin.templateFolders.refresh(feature);this.update();return;
   }
   if((key==='mermaidTemplateFolder'||key==='argdownTemplateFolder')&&typeof value==='string'&&!this.saving){await this.setTemplateFolder(key==='mermaidTemplateFolder'?'mermaid':'argdown',value);return;}
+  if(key==='eomeNotation' && (value==='de'||value==='en')&&!this.saving){
+   const previous=this.plugin.settings.eomeNotation;this.saving=true;
+   try{this.plugin.settings.eomeNotation=value;await this.plugin.saveSettings();this.plugin.setEomeNotation(value);if(this.draft)this.draft.eomeNotation=value;}
+   catch(error){this.plugin.settings.eomeNotation=previous;throw error;}
+   finally{this.saving=false;this.refreshDomState();}
+   return;
+  }
   if(key!=='uiLanguage'||typeof value!=='string'||!['auto','de','en'].includes(value)||this.saving)return;
   const previous=this.plugin.settings.uiLanguage;this.saving=true;this.updateSave();this.refreshDomState();
   try {this.plugin.settings.uiLanguage=value as InterfaceLanguage;await this.plugin.saveSettings();if(this.draft)this.draft.uiLanguage=this.plugin.settings.uiLanguage;}

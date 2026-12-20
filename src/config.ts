@@ -39,7 +39,7 @@ export const defaultProfile = (): Profile => ({
  }, outputs: [output('relations', 'relations')],
 });
 export const defaults = (): Settings => ({
- workspaceViews:[...defaultWorkspaceTabs],uiLanguage: 'auto', citekeyFormat: 'brackets', hideCompanionBacklinks:true,
+ workspaceViews:[...defaultWorkspaceTabs],uiLanguage: 'auto', eomeNotation:'de', citekeyFormat: 'brackets', hideCompanionBacklinks:true,
  schemaVersion: 1, endpoint: 'http://127.0.0.1:11434', model: 'qwen3.5:9b', numCtx: 8192,
  timeoutMs: 180000, think: false, releaseModel: false, maxConcurrent: 1, rules: {},
  profiles: [defaultProfile()], activeProfile: 'strict', maxGraphNodes: 1500, maxGraphEdges: 6000, conceptFolders: [], graphHeight: 560, layout: 'elk',
@@ -47,6 +47,7 @@ export const defaults = (): Settings => ({
 });
 export function validateSettings(s: Settings): void {
  assert(s !== null && typeof s === 'object', tr("common.settings_must_be_a_json_object"));
+ assert(s.eomeNotation===undefined || ['de','en'].includes(s.eomeNotation),tr('common.invalid_interface_language'));
  assert(s.uiLanguage === undefined || ['auto','de','en'].includes(s.uiLanguage), tr("common.invalid_interface_language"));
  assert(s.hideCompanionBacklinks===undefined||typeof s.hideCompanionBacklinks==='boolean',tr('settings.invalidBacklinkFilter'));
  if(s.companion!==undefined)assert(validStorage(s.companion?.storage),tr('companion.invalidStorage'));

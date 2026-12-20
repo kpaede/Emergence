@@ -39,7 +39,13 @@ Lass den Haupttext geöffnet und sammle Gedanken unter seinen Überschriften. Ö
 
 Die Gliederung folgt dem aktiven Schreibdokument und der Cursorposition. Wähle eine Überschrift, um mit ihren zugeordneten Einträgen zu arbeiten. Markdown-Checkboxen im Hauptdokument erscheinen als anklickbare Positionsmarken, auch ohne vorhandene Begleitdatei. In den Einstellungen wählst du, ob erledigte Aufgaben sichtbar sind, sowie getrennte Farben für offene und erledigte Aufgaben. Die Marken lesen das Hauptdokument; sie verändern weder seine Checkbox-Darstellung noch sein Layout.
 
-**Hierarchical Outline** ist der eingebaute Eintragseditor. Er bietet Markdown, Links, Aufgabencheckboxen, Tastaturnavigation, Auswahl, Unterbaum-Verschiebungen und Rückgängig. Die optionalen Integrationen **Excerpt Outline Mindmap Editor** und **Lineage** verwenden die Originalansichten der installierten Plugins auf denselben Begleitdateien. Installiere diese Plugins separat, wenn du ihre Editoren nutzen möchtest.
+Wähle eine Überschrift mit blasser Null und dann **Begleitnotiz anlegen**. Erst dabei entsteht der Abschnitt oder die Kapiteldatei. Du kannst weiterhin Einträge aus **Freie Gedanken** auf eine Überschrift ziehen. Über die Gliederungsregeln ausgeschlossene Überschriften bleiben reine Navigationsziele.
+
+**Hierarchical Outline** ist der eingebaute Eintragseditor. Er bietet Markdown, Links, Aufgabencheckboxen, Tastaturnavigation, Auswahl, Unterbaum-Verschiebungen und Rückgängig. Unter **Ansicht** kannst du für denselben Begleitabschnitt auch **Mindmap (EOME)** oder **Argumentationswerkstatt** wählen. Im Begleitdokument starten die beiden Seitenpanels der Werkstatt eingeklappt. Klappe **Bausteine** oder **Gliederung, Essay und Prüfung** auf, oder vergrößere das Begleitdokument über das Vollbildsymbol. Vor der Umstellung auf das mehrzeilige Gliederungsformat siehst du eine Vorschau. Die Bearbeitung wird im Begleitabschnitt gespeichert.
+
+Für gewöhnliche Markdown-Notizen stehen beide vollständigen EOME-Editoren über das Dateimenü und die Befehlspalette zur Verfügung, einschließlich Einbettungen und Exporten. EOME ist in Emergence enthalten. Für die zusätzliche Ansicht **Lineage** wird das eigenständige Lineage-Plugin benötigt. [Gemeinsame Entwicklung mit EOME](docs/EOME.md)
+
+[Syntax der Argumentationswerkstatt](vendor/eome/docs/argument-workshop/notation.de.md) · [Beispiel](vendor/eome/docs/argument-workshop/denklandschaft.md) · [Tests und Grenzen](docs/EOME-VALIDIERUNG.md)
 
 Einträge können Gedanken, Textauszüge und ihre Herkunft enthalten. Beim Verschieben bleiben Untereinträge zusammen. Im Dokumentmenü liegen Speicher-, Gliederungs- und Dateiaktionen. Vor dem Speichern werden Dateikonflikte geprüft; bestehende Dateien werden nicht unbemerkt ersetzt oder neu angelegt.
 

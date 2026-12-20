@@ -2,13 +2,13 @@ import {Component,parseYaml,stringifyYaml,type App,type WorkspaceLeaf} from 'obs
 import {t} from '../i18n';
 import {nativeSelection,eomeThoughtAtLine,lineageThoughtAtId} from './native-selection';
 import {COMPANION_DRAG,type CompanionDrag} from './drag';
-import {projectionFromBody,splitProjection,nativeBodiesEqual,sectionOutline,validateNativeProjection} from './native-projection';
+import {editorPlacements,projectionFromBody,splitProjection,nativeBodiesEqual,sectionOutline,validateNativeProjection} from './native-projection';
 import {watchEditorViewport} from './editor-viewport';
 import {applyNativeAppearance} from './native-appearance';
 import {presentationHeader} from './presentation';
 import {sizeNativeViewport,scopeLineageBuffers} from './native-layout';
 import {adaptLineage,lineageOutline,lineageDocument,type LineageSession,type LineageDocument} from './lineage-adapter';
-import {hostedNativeView} from './hosted-view';
+import {hostedNativeView,type HostedCallbacks} from './hosted-view';
 import {nativeFileScope,scopedNativePlugin} from './native-sandbox';
 import {nativePlugins,type NativeKind,type NativeRuntimeApp,type NativeView} from './native-types';
 import type {CompanionDocument,CompanionSection} from './model';
@@ -28,11 +28,11 @@ export class NativeCompanionView extends Component{
  }
  /** Consume only a drag observed from this embedded instance, never a foreign EOME view. */
  takeDrag(event:DragEvent):CompanionDrag|undefined{const drag=this.dragging;this.dragging=undefined;return drag&&drag.session===this.session&&drag.line===event.dataTransfer?.getData('text/mindmap-line')&&drag.nativeId===event.dataTransfer?.getData('text/mindmap-node-id')?drag.data:undefined;}
- get editing():boolean{return !!this.view?.inlineEditor?.nodeId||!!this.host.querySelector('.node-editor-host,.editing .cm-editor');}
+ get editing():boolean{return !!this.view?.hasPendingWorkshopEdit||!!this.view?.inlineEditor?.nodeId||!!this.host.querySelector('.node-editor-host,.editing .cm-editor');}
  get pending():boolean{return this.editing||this.writeCount>0||!!this.rejecting||!!this.mounting;}
- focus():void{const target=this.host.querySelector<HTMLElement>(this.kind==='lineage'?'.lineage-view':'.mindmap-wrapper')??this.host.querySelector<HTMLElement>('button,.em-companion-native-error');if(target){if(!target.hasAttribute('tabindex')&&target.tabIndex<0)target.tabIndex=-1;target.focus({preventScroll:true});}}
- available(kind:NativeKind):boolean{const runtime=this.app as NativeRuntimeApp,plugin=nativePlugins[kind];return !!runtime.plugins.plugins[plugin.id]&&typeof runtime.viewRegistry.getViewCreatorByType(plugin.type)==='function';}
- installed(kind:NativeKind):boolean{return !!(this.app as NativeRuntimeApp).plugins.manifests[nativePlugins[kind].id];}
+ focus():void{const target=this.host.querySelector<HTMLElement>(this.kind==='lineage'?'.lineage-view':this.kind==='workshop'?'.eome-arg-map':'.mindmap-wrapper')??this.host.querySelector<HTMLElement>('button,.em-companion-native-error');if(target){if(!target.hasAttribute('tabindex')&&target.tabIndex<0)target.tabIndex=-1;target.focus({preventScroll:true});}}
+ available(kind:NativeKind):boolean{if(kind!=='lineage')return !!this.service.eome;const runtime=this.app as NativeRuntimeApp,plugin=nativePlugins.lineage;return !!runtime.plugins.plugins[plugin.id]&&typeof runtime.viewRegistry.getViewCreatorByType(plugin.type)==='function';}
+ installed(kind:NativeKind):boolean{return kind!=='lineage'?!!this.service.eome:!!(this.app as NativeRuntimeApp).plugins.manifests[nativePlugins.lineage.id];}
  async render(path:string,document:CompanionDocument,section:CompanionSection,kind:NativeKind):Promise<void>{
   if(this.shuttingDown){await this.shuttingDown.catch(()=>{});return;}
   const key=JSON.stringify([path,section.id,kind]);
@@ -47,18 +47,28 @@ export class NativeCompanionView extends Component{
  }
  private async mount(path:string,document:CompanionDocument,section:CompanionSection,kind:NativeKind,key:string,generation:number):Promise<void>{
   if(generation!==this.generation)return;this.sectionData=section;this.key=key;this.path=path;this.section=section.id;this.kind=kind;this.failure=undefined;this.host.empty();this.error=this.host.createDiv({cls:'em-companion-native-error em-error',attr:{role:'status'}});
-  if(!this.available(kind)){const plugin=nativePlugins[kind];this.error.setText(t(this.installed(kind)?'companion.pluginDisabled':'companion.pluginMissing',{name:plugin.name}));if(this.installed(kind)){const enable=this.host.createEl('button',{text:t('companion.enablePlugin',{name:plugin.name})});enable.onclick=()=>{enable.disabled=true;void (this.app as NativeRuntimeApp).plugins.enablePluginAndSave(plugin.id).then(()=>{this.key='';return this.render(path,document,section,kind);}).catch((error:unknown)=>{this.error?.setText(String(error));enable.disabled=false;});};}return;}
-  if(kind==='eome'){const manifest=(this.app as NativeRuntimeApp).plugins.manifests[nativePlugins.eome.id] as {version?:string},version=manifest.version?.split('.').map(Number)??[];if(!(version[0]!>0||version[1]!>2||version[1]===2&&version[2]!>=3)){this.error.setText(t('companion.eomeUpdate'));return;}}
+  if(!this.available(kind)){if(kind!=='lineage')throw new Error(t('companion.nativeUnavailable'));const plugin=nativePlugins.lineage;this.error.setText(t(this.installed(kind)?'companion.pluginDisabled':'companion.pluginMissing',{name:plugin.name}));if(this.installed(kind)){const enable=this.host.createEl('button',{text:t('companion.enablePlugin',{name:plugin.name})});enable.onclick=()=>{enable.disabled=true;void (this.app as NativeRuntimeApp).plugins.enablePluginAndSave(plugin.id).then(()=>{this.key='';return this.render(path,document,section,kind);}).catch((error:unknown)=>{this.error?.setText(String(error));enable.disabled=false;});};}return;}
   const original=this.app.vault.getFileByPath(document.files?.[section.id]??path);if(!original)throw new Error(t('companion.sectionFileMissing'));this.base=section.raw;const style=getComputedStyle(this.host),header=presentationHeader(this.service.nativeHeader(path,section.id,kind),kind,this.host.clientWidth,Number.parseFloat(style.fontSize)||14,Number.parseFloat(style.getPropertyValue('--font-text-size'))||16);this.service.saveNativeHeader(path,section.id,kind,header);this.scopeText=projectionFromBody(sectionOutline(section),header);
   const stage=this.host.createDiv({cls:'em-companion-native-stage'}),virtualPath=[original.parent?.path??'',`Emergence ${document.id} ${section.id} ${kind}.md`].filter(Boolean).join('/'),session=++this.session;let sessionText=this.scopeText;const scope=nativeFileScope(this.app,this.leaf,stage,original,virtualPath,section.title,nativePlugins[kind].type,()=>session===this.session?this.scopeText:sessionText,async text=>{if(session!==this.session)throw new Error(t('companion.closed'));sessionText=text;await this.write(text);},this.openMarkdown);
   this.restoreScope=()=>scope.restore();this.editorText=()=>scope.editorText();this.finishEditor=()=>scope.finishEditor();this.cancelEditor=()=>scope.cancelEditor();try{
-   const runtime=this.app as NativeRuntimeApp,plugin=runtime.plugins.plugins[nativePlugins[kind].id]!,factory=runtime.viewRegistry.getViewCreatorByType(nativePlugins[kind].type);if(!factory)throw new Error(t('companion.pluginMissing',{name:nativePlugins[kind].name}));
-   const manifest=runtime.plugins.manifests[nativePlugins[kind].id] as {version?:string}|undefined;assertNativePluginCompatible(plugin,kind,manifest?.version);
-   const nativePlugin=kind==='lineage'?scopedNativePlugin(plugin,scope.app,kind,scope.file,splitProjection(this.scopeText).header,this.host.createDiv({cls:'em-companion-native-status'})):plugin;let lineage:LineageSession|undefined;const view=this.view=hostedNativeView(factory,scope.leaf,nativePlugin,kind,{active:()=>session===this.session,write:text=>this.write(text),error:error=>this.showError(error),saveLineage:()=>lineage?.save()??Promise.resolve()});
-   assertNativeCompatible(view,kind,manifest?.version);
+   let lineage:LineageSession|undefined,view:NativeView;
+   const callbacks:HostedCallbacks={active:()=>session===this.session,write:text=>this.write(text),error:error=>this.showError(error),saveLineage:()=>lineage?.save()??Promise.resolve()};
+   if(kind==='lineage'){
+    const runtime=this.app as NativeRuntimeApp,{id,type}=nativePlugins.lineage;
+    const plugin=runtime.plugins.plugins[id]!,factory=runtime.viewRegistry.getViewCreatorByType(type);
+    const manifest=runtime.plugins.manifests[id] as {version?:string}|undefined;
+    assertNativePluginCompatible(plugin,kind,manifest?.version);
+    if(!factory)throw new Error(t('companion.nativeUnavailable'));
+    const scoped=scopedNativePlugin(plugin,scope.app,kind,scope.file,splitProjection(this.scopeText).header,this.host.createDiv({cls:'em-companion-native-status'}));
+    view=this.view=hostedNativeView(factory,scope.leaf,scoped,kind,callbacks);
+    assertNativeCompatible(view,kind,manifest?.version);
+   }else{
+    view=this.view=this.service.eome!.createSectionEditor(kind,scope.leaf,scope.app,this.openMarkdown,callbacks);
+   }
    stage.append(view.containerEl);view.containerEl.dataset.type=nativePlugins[kind].type;stage.style.setProperty('--em-native-height',stage.clientHeight+'px');stage.style.setProperty('--em-native-width',stage.clientWidth+'px');scope.setView(view);view.app=scope.app;if(view.frontmatterStorage)view.frontmatterStorage.app=scope.app;if(view.commandHistory)view.commandHistory.app=scope.app;if(kind==='lineage')lineage=adaptLineage(view,()=>this.scopeText,error=>this.showError(error));
    const owns=()=>generation===this.generation&&this.view===view&&session===this.session;
    if(kind==='lineage')stage.inert=true;view.load();view.file=null;view.data=this.scopeText;await view.onOpen();if(!owns())return;view.file=scope.file;
+   if(kind==='workshop'){await view.onLoadFile?.(scope.file);if(!owns())return;}
    if(kind==='eome'){
     this.appearance=new MutationObserver(()=>{if(owns()&&view.cy&&stage.querySelector('.mindmap-overlay[data-overlay]')){this.appearance?.disconnect();applyNativeAppearance(view);sizeNativeViewport(view,stage,true);}});this.appearance.observe(stage,{childList:true,subtree:true});await view.onLoadFile?.(scope.file);if(!owns())return;watchEditorViewport(view,stage);
    }
@@ -74,8 +84,15 @@ export class NativeCompanionView extends Component{
  reports(error:unknown):boolean{return this.failure===error;}
  private write(text:string):Promise<void>{
   this.writeCount++;const epoch=this.writeEpoch,run=this.writes.then(async()=>{
-   if(epoch!==this.writeEpoch)throw this.failure??new Error(t('companion.closed'));const kind=this.kind;if(!kind)throw new Error(t('companion.closed'));const expected=this.base;this.scopeText=text;
-   if(!this.available(kind))throw new Error(t('companion.nativeUnavailable'));validateNativeProjection(text);const raw=nativeBodiesEqual(expected,text)?expected:await this.service.replaceNativeSection(this.path,this.section,expected,text);this.base=raw;if(this.sectionData&&raw!==expected)this.sectionData={...this.sectionData,raw,format:2};this.service.saveNativeHeader(this.path,this.section,kind,splitProjection(text).header);this.failure=undefined;this.error?.empty();
+   if(epoch!==this.writeEpoch)throw this.failure??new Error(t('companion.closed'));const kind=this.kind;if(!kind)throw new Error(t('companion.closed'));const expected=this.base,previous=this.scopeText;
+   if(!this.available(kind))throw new Error(t('companion.nativeUnavailable'));validateNativeProjection(text);
+   let raw=expected;
+   if(!nativeBodiesEqual(expected,text)){
+    const host=this.service.eome;
+    const placements=host?editorPlacements(previous,text,source=>host.workshopPlacements(source),kind==='workshop'):undefined;
+    raw=await this.service.replaceNativeSection(this.path,this.section,expected,text,placements);
+   }
+   this.scopeText=text;this.base=raw;if(this.sectionData&&raw!==expected)this.sectionData={...this.sectionData,raw,format:2};this.service.saveNativeHeader(this.path,this.section,kind,splitProjection(text).header);this.failure=undefined;this.error?.empty();
   });
   this.writes=run.catch(async error=>{if(epoch===this.writeEpoch)await this.rejectEdit(error);}).finally(()=>{this.writeCount--;});return run;
  }
@@ -112,11 +129,12 @@ export class NativeCompanionView extends Component{
   throw new Error(t('companion.nativeUnavailable'));
  }
  async rememberSelection():Promise<void>{const view=this.view,kind=this.kind,path=this.path,session=this.session;if(!view||!kind||!path)return;const document=await this.service.viewDocument(path);if(this.view!==view||this.kind!==kind||this.path!==path||this.session!==session)return;const section=document.sections.find(section=>section.id===this.section);if(section){const id=nativeSelection(view,kind,section);if(id)this.service.selectThought(path,section.id,id);}}
- async history(redo=false):Promise<void>{await this.flush();if(this.kind==='eome')await (redo?this.view?.executeRedo?.():this.view?.executeUndo?.());else this.view?.documentStore?.dispatch({type:redo?'document/history/select-next-snapshot':'document/history/select-previous-snapshot'});await this.writes;}
+ async history(redo=false):Promise<void>{await this.flush();if(this.kind==='workshop')await this.view?.restore?.(redo);else if(this.kind==='eome')await (redo?this.view?.executeRedo?.():this.view?.executeUndo?.());else this.view?.documentStore?.dispatch({type:redo?'document/history/select-next-snapshot':'document/history/select-previous-snapshot'});await this.writes;}
  async flush():Promise<void>{
   if(this.mounting)await this.mounting;
   if(this.rejecting){await this.rejecting;if(this.failure)throw this.failure;}
   if(this.failure&&!this.editing&&!this.writeCount)return;
+  if(this.kind==='workshop'&&this.view?.flushWorkshop){if(!await this.view.flushWorkshop())throw new Error(t('companion.nativeConflict'));await this.writes;return;}
   try{
    if(this.view?.inlineEditor?.nodeId){this.view.inlineEditor.unloadNode();this.view.viewStore?.dispatch({type:'view/editor/disable-main-editor'});}
    else if(this.editing){this.finishEditor?.();this.host.querySelector<HTMLElement>('.node-editor-host .cm-content')?.blur();for(let n=0;n<400&&this.editing;n++)await new Promise<void>(resolve=>window.setTimeout(resolve,25));if(this.editing)throw new Error(t('companion.nativeConflict'));}

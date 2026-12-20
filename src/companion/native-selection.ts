@@ -20,6 +20,12 @@ export function lineageThoughtAtId(view:NativeView,section:CompanionSection,id:s
 /** Translate original-view selection at the boundary; companion IDs stay authoritative. */
 export function nativeSelection(view:NativeView,kind:NativeKind,section:CompanionSection,id?:string):string|undefined{
  const nodes=thoughts(section);
+ if(kind==='workshop'){
+  const placements=view.workshopPlacements;
+  if(!placements||placements.length!==nodes.length)return;
+  if(id!==undefined){const at=nodes.findIndex(node=>node.id===id);if(at>=0)view.selectWorkshopCard?.(placements[at]!);return id;}
+  return nodes[placements.indexOf(view.selectedWorkshopCard??'')]?.id;
+ }
  if(kind==='eome'){
   const flat=view.getFlatNodes?.().filter(node=>!node.isHeading).sort((a,b)=>a.line-b.line);if(!flat||flat.length!==nodes.length)return;
   if(id!==undefined){const at=nodes.findIndex(node=>node.id===id);if(at>=0)view.selectNode?.(flat[at]!.line);return id;}
