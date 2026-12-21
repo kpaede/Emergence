@@ -5,7 +5,7 @@ import {evaluate} from './obsidian-cli.mjs';
 
 /** Render a separate synthetic graph. Every action is a recording callback, never a vault write. */
 async function check(out) {
- const view = app.workspace.getLeavesOfType('emergence-workspace')[0]?.view, c = app.plugins.plugins.emergence.controller;
+ const view = app.workspace.getLeavesOfType('emergence-graph')[0]?.view, c = app.plugins.plugins.emergence.controller;
  if (!view?.graphPanel?.semantic || c.abort || c.applyingIdea) throw Error('Keine freie Graph-Testumgebung.');
  const settingsBefore = JSON.stringify(c.settings()), analysisBefore = JSON.stringify(c.review.analysis);
  const settings = JSON.parse(settingsBefore);

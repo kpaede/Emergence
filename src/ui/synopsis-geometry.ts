@@ -1,3 +1,4 @@
+import {layoutSynopsis} from './synopsis-flow';
 const ns = 'http://www.w3.org/2000/svg';
 export interface Segment {x1: number; y1: number; x2: number; y2: number}
 export interface TextEndpoint {x: number; y: number; side: 'left' | 'right'; kind: string; note: string}
@@ -36,7 +37,9 @@ export class SynopsisGeometry {
  }
  private observe():ResizeObserver{
   const owner=this.diagram.ownerDocument.defaultView as (Window & {ResizeObserver:typeof ResizeObserver})|null;
-  const observer=new (owner?.ResizeObserver??ResizeObserver)(()=>this.schedule());observer.observe(this.diagram);return observer;
+  const observer=new (owner?.ResizeObserver??ResizeObserver)(()=>this.schedule());observer.observe(this.diagram);
+  for(const item of this.diagram.querySelectorAll('.em-syn-focus,.em-syn-head,.em-syn-dot,.em-syn-flow > li'))observer.observe(item);
+  return observer;
  }
  schedule(): void {
   if (this.disposed) return;
@@ -51,7 +54,9 @@ export class SynopsisGeometry {
  }
  draw(): void {
   if (this.disposed || !this.diagram.clientWidth) return;
-  const base = this.diagram.getBoundingClientRect(), focus = this.diagram.querySelector<HTMLElement>('.em-syn-focus'); if (!focus) return;
+  const focus = this.diagram.querySelector<HTMLElement>('.em-syn-focus'); if (!focus) return;
+  const inline = layoutSynopsis(this.diagram, focus);
+  const base = this.diagram.getBoundingClientRect();
   const f = focus.getBoundingClientRect(), center = f.left + f.width / 2 - base.left;
   const segments: Segment[] = [], endpoints: TextEndpoint[] = [];
   const wire = (x1:number,y1:number,x2:number,y2:number) => segments.push({x1,y1,x2,y2});
@@ -65,41 +70,57 @@ export class SynopsisGeometry {
   const parentTerms = [...this.diagram.querySelectorAll<HTMLElement>('[data-syn-parent-terminal]')].map(el => point(el,'right','broader'));
   if (parentTerms.length) {
    const textRight=[...this.diagram.querySelectorAll<HTMLElement>('.em-syn-parents a,.em-syn-crumb,.em-syn-parent-path > .em-syn-meta')].flatMap(el=>{const range=el.ownerDocument.createRange();range.selectNodeContents(el);return [...range.getClientRects()].map(rect=>rect.right-base.left+8);});
-   const rail=Math.max(center,...textRight);
+   // Other top groups following the paths must leave the collector unobstructed.
+   const lastTop=this.diagram.querySelector('.em-syn-above > :last-child');
+   const rail=lastTop?.querySelector('.em-syn-parents') ? textRight.reduce((x,r)=>Math.max(x,r),center) : base.width-4;
    const join=this.diagram.querySelector<HTMLElement>('.em-syn-join')!.getBoundingClientRect(),joinY=join.top+join.height/2-base.top;
    wire(rail,Math.min(...parentTerms.map(p=>p.y)),rail,rail===center?f.top-base.top:joinY);
    if(rail!==center){wire(rail,joinY,center,joinY);wire(center,joinY,center,f.top-base.top);}
    for (const p of parentTerms) wire(p.x,p.y,rail,p.y);
   }
-  for (const side of ['left','right'] as const) {
-   const terms = [...this.diagram.querySelectorAll<HTMLElement>(`[data-syn-position="${side}"] [data-syn-direct]`)].map(el=>point(el,side,el.dataset.synDirect!)); if (!terms.length) continue;
-   const rail = side==='left' ? 3 : this.diagram.clientWidth-3, fy=f.top+f.height/2-base.top;
-   wire(side==='left'?f.left-base.left:f.right-base.left,fy,rail,fy); wire(rail,fy,rail,Math.max(...terms.map(p=>p.y)));
-   for (const p of terms) wire(rail,p.y,p.x,p.y);
+  else if (this.diagram.querySelector('.em-syn-above > section')) {
+   const join=this.diagram.querySelector('.em-syn-join')!.getBoundingClientRect();
+   wire(center,join.top-base.top+4,center,f.top-base.top);
   }
-  for(const position of ['top','bottom'] as const){
-   const counts=new Map<Element,number>();
-   const terms=[...this.diagram.querySelectorAll<HTMLElement>(`[data-syn-position="${position}"] [data-syn-direct]`)].map(el=>{const section=el.closest('[data-syn-position]')!,index=counts.get(section)??0;counts.set(section,index+1);return point(el,index%2===0?'right':'left',el.dataset.synDirect!);});
-   if(terms.length){wire(center,(position==='top'?f.top:f.bottom)-base.top,center,position==='top'?Math.min(...terms.map(p=>p.y)):Math.max(...terms.map(p=>p.y)));for(const p of terms)wire(center,p.y,p.x,p.y);}
+
+  const focusBottom = f.bottom-base.top;
+  let end = focusBottom;
+  for (const section of this.diagram.querySelectorAll<HTMLElement>('.em-syn-column > section')) {
+   const left = section.dataset.synPosition === 'left';
+   const head = section.querySelector('.em-syn-head')!.getBoundingClientRect();
+   const beside = inline && !section.previousElementSibling;
+   const y = (beside ? f.top+f.height/2 : head.top+head.height/2)-base.top;
+   const x = (left ? head.right+4 : head.left-4)-base.left;
+   wire(x,y,beside ? (left ? f.left : f.right)-base.left : center,y);
+   endpoints.push({x,y,side:left?'right':'left',kind:section.dataset.synRelation!,note:''});
+   end = Math.max(end,y);
   }
-  // Explicit predecessor IDs keep deep, visually flattened steps semantically connected.
-  const stepGroups=new Map<string,HTMLElement[]>();
-  for(const link of this.diagram.querySelectorAll<HTMLElement>('[data-syn-parent]')){
-   const parent=link.dataset.synParent!;stepGroups.set(parent,[...stepGroups.get(parent)??[],link]);
+  const bottom = this.diagram.querySelector<HTMLElement>('section[data-syn-position="bottom"]');
+  if (bottom) {
+   end = bottom.getBoundingClientRect().top-base.top-5;
+   endpoints.push({x:center,y:end,side:'left',kind:bottom.dataset.synRelation!,note:''});
   }
-  for(const [id,links] of stepGroups){
-   const parent=this.diagram.ownerDocument.getElementById(id);if(!parent)continue;
-   const side=links[0]!.dataset.synSide==='right'?'right':'left',relation=links[0]!.dataset.synRelation??'';
-   const source=point(parent,side,relation+'-step-source'),children=links.map(link=>point(link,side,relation));
-   // Wrapped labels can extend beyond their final fragment. Keep the rail outside every fragment.
-   const bounds=[parent,...links].flatMap(el=>{const range=el.ownerDocument.createRange();range.selectNodeContents(el);return [...range.getClientRects()].filter(rect=>rect.width>0&&rect.height>0);});
-   const x=side==='left'?Math.min(...bounds.map(r=>r.left-base.left))-8:Math.max(...bounds.map(r=>r.right-base.left))+8;
-   wire(source.x,source.y,x,source.y);wire(x,source.y,x,Math.max(...children.map(p=>p.y)));
-   for(const child of children)wire(x,child.y,child.x,child.y);
+  if (end > focusBottom) wire(center,focusBottom,center,end);
+
+  // One short elbow per sibling group. The DOM parent is retained even beyond
+  // the indentation limit, where the elbow fits in the inter-line gap.
+  for (const nested of this.diagram.querySelectorAll<HTMLElement>('.em-syn-nested')) {
+   const child = nested.querySelector<HTMLElement>('[data-syn-parent]');
+   const parent = child && this.diagram.ownerDocument.getElementById(child.dataset.synParent!);
+   if (!parent || !nested.closest('section')?.contains(parent)) continue;
+   const box = nested.getBoundingClientRect(), first = nested.firstElementChild!.getBoundingClientRect();
+   const right = nested.dataset.side === 'right', direction = right ? -1 : 1;
+   const edge = (right ? box.right : box.left)-base.left;
+   const indent = Math.abs(right ? box.right-first.right : first.left-box.left);
+   const from = box.top-base.top;
+   const x = edge + direction*3;
+   const y = indent ? from + Math.min(9,first.height/2) : from-2;
+   wire(x,indent ? from-1 : from-6,x,y);
+   wire(x,y,edge+direction*(indent ? indent-2 : 9),y);
   }
   const merged=mergeSegments(segments); this.last={segments:merged,endpoints};
-  this.svg.replaceChildren(); this.svg.setAttribute('viewBox',`0 0 ${base.width} ${this.diagram.scrollHeight}`);
-  this.svg.setAttribute('width',String(base.width)); this.svg.setAttribute('height',String(this.diagram.scrollHeight));
+  this.svg.replaceChildren(); this.svg.setAttribute('viewBox',`0 0 ${base.width} ${base.height}`);
+  this.svg.setAttribute('width',String(base.width)); this.svg.setAttribute('height',String(base.height));
   for(const s of merged){const path=this.svg.ownerDocument.createElementNS(ns,'path');path.setAttribute('d',`M ${s.x1} ${s.y1} L ${s.x2} ${s.y2}`);this.svg.append(path);}
  }
  destroy(): void {this.disposed=true;this.observer.disconnect();if(this.frame!==undefined)this.win.cancelAnimationFrame(this.frame);this.fonts?.removeEventListener('loadingdone',this.fontListener);}

@@ -1,5 +1,5 @@
 import {t as tr} from '../i18n';
-import {Keymap, type WorkspaceLeaf} from 'obsidian';
+import {Keymap, type TFile, type WorkspaceLeaf} from 'obsidian';
 import type {EmergenceController} from '../controller';
 import {button} from './helpers';
 import {disclosure, iconButton, labelWithoutTooltip} from './panel';
@@ -19,6 +19,7 @@ export class GraphPanel {
  private semantic!:RelationsSynopsis;private semanticHost!:HTMLElement;private canvas!:HTMLElement;private details!:HTMLElement;
  private addModal?:SynopsisAddModal;private nativeViews!:NativeViews;private refreshSources?:SynopsisSourceControls;private observer?:ResizeObserver;
  private explore=false;private exploreBox!:HTMLInputElement;private focusPath='';private lastActive='';private follow=true;private version=-1;
+ private opening?:{file:TFile};
  private depthSave=Promise.resolve();private selectedView='synopsis';private viewSelect!:HTMLSelectElement;private synopsisControls!:HTMLElement;private nativeHost!:HTMLElement;private viewChoices='';
  private relabel:()=>void=()=>{};
  private enabled=true;
@@ -64,7 +65,36 @@ export class GraphPanel {
   const synopsis=this.selectedView==='synopsis';this.synopsisControls.hidden=!synopsis;this.canvas.hidden=!synopsis;this.nativeHost.hidden=synopsis;if(!synopsis)this.details.hidden=true;
   this.nativeViews.sync(c.activePath,synopsis?undefined:this.selectedView);
  }
- private renderStructure():void{if(this.selectedView!=='synopsis')return;this.semantic.render(this.controller.graph.snapshot,this.focusPath);}
+ /** Preview the indexed target while the editor loads. A later navigation owns
+  * the panel, even if an earlier read finishes or fails out of order. */
+ async previewOpening(file:TFile,opening:Promise<void>):Promise<void>{
+  if(!this.enabled||!this.follow||this.selectedView!=='synopsis'||this.host.hidden)return;
+  const pending=this.opening={file};
+  this.details.hidden=true;
+  let loaded=false;
+  try{
+   this.renderStructure();
+   // Obsidian's caller handles the original rejection.
+   loaded=await opening.then(()=>true,()=>false);
+  }finally{
+   if(this.opening===pending){
+    this.opening=undefined;
+    if(this.follow&&this.enabled&&!this.host.hidden){
+     // The leaf can finish before Obsidian emits file-open. Do not briefly
+     // paint the old source again between those two notifications.
+     const current=loaded&&this.controller.app.workspace.getActiveFile()===file;
+     this.focusPath=current?file.path:this.controller.activePath;
+     if(!current&&this.focusPath!==file.path)this.renderStructure();
+    }
+   }
+  }
+ }
+ private renderStructure():void{
+  if(this.selectedView!=='synopsis')return;
+  const path=this.opening?.file.path??this.focusPath;
+  const file=this.opening?.file??(path===this.controller.activePath?this.controller.app.vault.getFileByPath(path):null);
+  this.semantic.render(this.controller.graph.snapshot,path,file?.basename);
+ }
  private add(relation:SynopsisRelation,source:string,field?:string):void{this.addModal?.close();this.addModal=new SynopsisAddModal(this.controller,relation,source,field);this.addModal.open();}
  private setDepth(relation:SynopsisRelation,depth:SynopsisDepth):void{
   const settings=this.controller.settings();settings.synopsis={...settings.synopsis,depths:{...settings.synopsis?.depths,[relation]:depth}};this.renderStructure();
@@ -72,6 +102,7 @@ export class GraphPanel {
  }
  exploreNote(path:string):void{this.selectedView='synopsis';this.version=-1;this.update();this.explore=true;this.exploreBox.checked=true;this.follow=false;this.focus(path);}
  private focus(path:string):void{
+  this.opening=undefined;
   if(!this.controller.graph.snapshot.nodes.some(n=>n.id===path)&&!this.semantic.model?.notes.has(path))return;this.focusPath=path;this.follow=path===this.controller.activePath;this.details.hidden=true;this.renderStructure();
  }
  private activateSynopsisNote(note:SynopsisNote,event?:MouseEvent):void{
@@ -86,5 +117,5 @@ export class GraphPanel {
  resize():void{if(this.host.hidden)return;this.semantic?.refresh();this.nativeViews?.resize();}
  refreshTheme():void{this.resize();}
  setEnabled(value:boolean):void{if(this.enabled===value)return;this.enabled=value;this.version=-1;if(value)this.update();else this.nativeViews.sync(this.controller.activePath,undefined);}
- async destroy():Promise<void>{this.addModal?.close();this.refreshSources?.destroy();this.observer?.disconnect();this.semantic?.destroy();await this.nativeViews?.destroy();}
+ async destroy():Promise<void>{this.opening=undefined;this.addModal?.close();this.refreshSources?.destroy();this.observer?.disconnect();this.semantic?.destroy();await this.nativeViews?.destroy();}
 }

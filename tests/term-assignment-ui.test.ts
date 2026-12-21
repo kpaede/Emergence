@@ -62,7 +62,25 @@ describe('unassigned terms and explicit field targets', () => {
 });
 
 describe('graph term editing', () => {
- it('retains SVG endpoints for wrapped direct terms in the lateral and lower groups', async () => {
+ it('shares indexes across focuses, shows newly created files and invalidates on field or snapshot changes', async () => {
+  const f = await writerFixture(), host = document.createElement('div');
+  document.body.append(host);
+  const panel = new RelationsSynopsis(host, () => f.settings, () => {}, {activate: () => {}, inspect: () => {}});
+  panel.render(f.snapshot, 'Quelle.md');
+  const first = panel.model;
+  panel.render(f.snapshot, 'New.md', 'New');
+  expect(host.querySelector('.em-syn-focus a')?.textContent).toBe('New');
+  expect(panel.model).toBe(first);
+  expect(first?.notes.has('New.md')).toBe(false);
+  f.settings.synopsis = {fields: {broader: []}};
+  panel.render(f.snapshot, 'Quelle.md');
+  expect(panel.model).not.toBe(first);
+  const second = panel.model;
+  panel.render({...f.snapshot}, 'Quelle.md');
+  expect(panel.model).not.toBe(second);
+  panel.destroy();
+ });
+ it('connects group headings while retaining the editable direct terms', async () => {
   const f = await writerFixture(); f.snapshot.fields.push('Ähnlichkeit', 'Unterbau');
   f.snapshot.edges = [edge('Quelle.md', 'Ziel.md', {field: 'Ähnlichkeit'}), edge('Quelle.md', 'Alt.md', {field: 'Unterbau'})];
   const host = document.createElement('div'); document.body.append(host);
@@ -72,7 +90,9 @@ describe('graph term editing', () => {
   Object.defineProperty(diagram, 'clientWidth', {configurable: true, value: 280});
   Object.defineProperty(Range.prototype, 'getClientRects', {configurable: true, value: () => [new DOMRect(10, 20, 40, 14)]});
   synopsis.geometry!.draw();
-  expect(synopsis.geometry!.last.endpoints).toEqual(expect.arrayContaining([expect.objectContaining({kind: 'similar', note: 'Ziel.md'}), expect.objectContaining({kind: 'narrower', note: 'Alt.md'})]));
+  expect(synopsis.geometry!.last.endpoints).toEqual(expect.arrayContaining([expect.objectContaining({kind: 'similar', note: ''}), expect.objectContaining({kind: 'narrower', note: ''})]));
+  expect(diagram.querySelector('[data-syn-direct="similar"]')?.getAttribute('data-em-note')).toBe('Ziel.md');
+  expect(diagram.querySelector('[data-syn-direct="narrower"]')?.getAttribute('data-em-note')).toBe('Alt.md');
   synopsis.destroy();
  });
  it('leaves ordinary links navigable while dragging only the handle', async () => {

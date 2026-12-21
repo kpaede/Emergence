@@ -3626,65 +3626,125 @@ button.eome-tool-preview[data-content=argument].has-outgoing {
 .em-graph-controls > summary { min-height: 24px; }
 .em-graph-context > .em-field > span { display: none; }
 
-/* Kontext: one text-link grammar in all seven relation groups. */
-.em-relations-synopsis { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; padding: 0 8px 16px; color: var(--text-normal); background: var(--background-primary); font-family: var(--font-interface); font-size: var(--font-ui-small); line-height: var(--line-height-normal); --em-syn-line: var(--text-muted); }
+/* Context and settings preview share the same type scale and spacing. */
+.em-relations-synopsis {
+  --em-syn-inset: 12px;
+  --em-syn-group: 16px;
+  --em-syn-content: 7px;
+  --em-syn-row: 1px;
+  --em-syn-dot-space: 5px;
+  --em-syn-line: var(--text-muted);
+  position: absolute;
+  inset: 0;
+  overflow: hidden auto;
+  padding: 0 var(--em-syn-inset) var(--em-syn-group);
+  color: var(--text-normal);
+  background: var(--background-primary);
+  font-family: var(--font-interface);
+  font-size: var(--font-ui-small);
+  line-height: 1.35;
+  text-align: left;
+}
 .em-relations-synopsis[hidden] { display: none; }
 .em-relations-synopsis .em-syn-diagram { position: relative; isolation: isolate; min-width: 0; }
 .em-relations-synopsis .em-syn-edges { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
-.em-relations-synopsis .em-syn-edges path { stroke: var(--em-syn-line); stroke-width: 1; fill: none; stroke-linecap: butt; stroke-linejoin: miter; }
-.em-relations-synopsis .em-syn-section { position: relative; min-width: 0; }
-.em-relations-synopsis .em-syn-head { display: flex; align-items: center; justify-content: space-between; gap: 4px; min-height: 30px; padding: 5px 0; border-bottom: 1px solid var(--background-modifier-border); }
-.em-relations-synopsis .em-syn-head h3 { font-family: var(--font-interface); font-size: var(--font-ui-smaller); line-height: var(--line-height-normal); font-weight: var(--font-normal); margin: 0; padding: 0; background: var(--background-primary); }
-.em-relations-synopsis .em-syn-count, .em-relations-synopsis .em-syn-meta { font-size: var(--font-ui-smaller); font-weight: var(--font-normal); color: var(--text-muted); }
-.em-relations-synopsis .em-syn-depth { flex: 0 0 auto; background: var(--background-primary); }
-.em-relations-synopsis .em-syn-depth select { width: 38px; height: 26px; min-width: 0; padding: 2px 4px; font-size: var(--font-ui-smaller); }
-.em-workspace a.em-syn-note { font-family: inherit; font-size: inherit; font-weight: var(--link-weight); line-height: inherit; color: var(--link-color); text-decoration: var(--link-decoration); overflow-wrap: anywhere; word-break: normal; hyphens: auto; cursor: pointer; }
-.em-workspace a.em-syn-note.is-unresolved { color: var(--link-unresolved-color); opacity: var(--link-unresolved-opacity); }
-.em-workspace a.em-syn-note:hover { color: var(--link-color-hover); text-decoration: var(--link-decoration-hover); text-underline-offset: 2px; }
-.em-workspace a.em-syn-note:focus-visible, .em-relations-synopsis select:focus-visible { outline: 2px solid var(--background-modifier-border-focus); outline-offset: 2px; }
-.em-relations-synopsis .em-syn-parents { list-style: none; margin: 4px 12px 0 0; padding: 0; }
-.em-relations-synopsis .em-syn-parent-path { padding: 4px 0; min-height: 25px; }
-.em-relations-synopsis .em-syn-crumb { color: var(--text-muted); font: inherit; }
-.em-relations-synopsis .em-syn-join { height: 20px; }
-.em-relations-synopsis .em-syn-focus-wrap { display: flex; justify-content: center; align-items: center; min-height: 46px; }
-.em-relations-synopsis .em-syn-focus { width: 77%; padding: 7px 4px; border: 1px solid var(--em-syn-line); background: var(--background-primary); text-align: center; min-width: 0; }
-.em-relations-synopsis .em-syn-lateral { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 24px; padding-top: 7px; align-items: start; }
-.em-relations-synopsis .em-syn-similar .em-syn-head { padding-left: 10px; }
-.em-relations-synopsis .em-syn-friction .em-syn-head { padding-right: 10px; }
-.em-relations-synopsis .em-syn-lateral .em-syn-depth select { width: 34px; }
-.em-relations-synopsis .em-syn-lateral-items { list-style: none; margin: 4px 0 0; padding: 0; }
-.em-relations-synopsis .em-syn-lateral-items > li { min-height: 25px; padding: 4px 0; }
-.em-relations-synopsis .em-syn-similar .em-syn-lateral-items > li { padding-left: 15px; text-align: left; }
-.em-relations-synopsis .em-syn-friction .em-syn-lateral-items > li { padding-right: 15px; text-align: right; }
-.em-relations-synopsis .em-syn-narrower { margin-top: 10px; }
-.em-relations-synopsis .em-syn-children { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 28px; list-style: none; margin: 4px 0 0; padding: 0; }
-.em-relations-synopsis .em-syn-children > li { min-height: 27px; padding: 4px 0; }
-.em-relations-synopsis .em-syn-children > li:nth-child(odd) { text-align: right; }
-.em-relations-synopsis .em-syn-children > li:nth-child(even) { text-align: left; }
-.em-relations-synopsis .em-syn-examples, .em-relations-synopsis .em-syn-literature, .em-relations-synopsis .em-syn-links { margin-top: 12px; }
-.em-relations-synopsis .em-syn-register { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 12px; list-style: none; margin: 0; padding: 5px 0 0; }
-.em-relations-synopsis .em-syn-register > li { min-width: 0; padding: 5px 0; }
-.em-relations-synopsis .em-syn-nested { list-style: none; margin: 3px 0 0; padding: 0 0 0 12px; }
-.em-relations-synopsis .em-syn-nested[data-side="right"] { padding: 0 12px 0 0; }
-.em-relations-synopsis .em-syn-nested > li { min-width: 0; padding: 4px 0; }
-.em-relations-synopsis .em-syn-empty, .em-relations-synopsis .em-syn-progress { color: var(--text-muted); font-size: var(--font-ui-smaller); }
-@container (max-width: 310px) {
- .em-relations-synopsis .em-syn-lateral { gap: 12px; }
- .em-relations-synopsis .em-syn-children { gap: 0 20px; }
- .em-relations-synopsis .em-syn-depth select { width: 32px; padding: 2px; }
- .em-relations-synopsis .em-syn-lateral .em-syn-depth select { width: 30px; }
+.em-relations-synopsis .em-syn-edges path { stroke: var(--em-syn-line); stroke-width: 1; fill: none; stroke-linecap: butt; }
+.em-relations-synopsis .em-syn-section { position: relative; min-width: 0; min-height: 0; }
+.em-syn-section + .em-syn-section, .em-syn-middle + .em-syn-section, .em-syn-registers:not(:empty) { margin-top: var(--em-syn-group); }
+.em-syn-above:not(:empty) + .em-syn-join { height: var(--em-syn-group); }
+.em-relations-synopsis [data-syn-position="right"],
+.em-relations-synopsis [data-syn-position="right"] .em-syn-flow > li { text-align: right; }
+.em-syn-heading-slot { display: flex; align-items: center; }
+.em-syn-column > :first-child > .em-syn-heading-slot { min-height: var(--em-syn-heading-height); }
+.em-relations-synopsis .em-syn-head {
+  display: flex;
+  width: max-content;
+  max-width: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  font-size: calc(13em / 15);
+  overflow-wrap: anywhere;
 }
-.em-relations-synopsis .em-syn-parent-path > .em-syn-meta { display: block; }
-.em-relations-synopsis .em-syn-register > .em-syn-has-steps { padding-left: 10px; }
-.em-relations-synopsis .em-syn-step-meta { display: block; font-size: var(--font-ui-smaller); color: var(--text-muted); }
+.em-relations-synopsis .em-syn-head h3 { font: inherit; margin: 0; padding: 0; color: var(--text-normal); min-width: 0; }
+.em-syn-title, .em-syn-controls, .em-syn-depth { display: flex; align-items: center; min-width: 0; max-width: 100%; gap: 2px; }
+.em-syn-title { flex-wrap: wrap; }
+.em-relations-synopsis .em-syn-title > .clickable-icon { flex: none; width: 24px; height: 24px; padding: 3px; --icon-size: 14px; }
+.em-relations-synopsis .em-syn-depth select { width: 38px; max-width: 100%; min-width: 0; height: 26px; padding: 2px 4px; font-size: inherit; border: 1px solid var(--background-modifier-border); }
+.em-syn-count, .em-syn-meta, .em-syn-crumb, .em-syn-progress { color: var(--text-muted); }
+.em-syn-parent-path > .em-syn-meta, .em-syn-step-meta { display: block; font-size: var(--font-ui-smaller); color: var(--text-muted); }
+.em-workspace a.em-syn-note { font-family: inherit; font-size: inherit; font-weight: var(--link-weight); line-height: inherit; color: var(--link-color); text-decoration: none; overflow-wrap: anywhere; word-break: normal; cursor: pointer; }
+.em-workspace a.em-syn-note.is-unresolved { color: var(--text-muted); opacity: 1; }
+.em-workspace a.em-syn-note:not(.is-unresolved):hover { color: var(--link-color-hover); }
+.em-workspace a.em-syn-note:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: 2px; }
+.em-workspace a.em-syn-note:focus-visible, .em-relations-synopsis select:focus-visible { outline: 2px solid var(--background-modifier-border-focus); outline-offset: 2px; }
 
-.em-relations-synopsis .em-syn-controls { display: flex; align-items: center; gap: 3px; flex: 0 0 auto; background: var(--background-primary); }
-.em-relations-synopsis .em-syn-controls > .clickable-icon { width: 24px; height: 26px; min-width: 24px; padding: 4px; }
-.em-relations-synopsis .em-syn-controls > .clickable-icon svg { width: 14px; height: 14px; }
-.em-relations-synopsis .em-syn-lateral .em-syn-head { flex-wrap: wrap; }
-.em-relations-synopsis .em-syn-lateral .em-syn-controls { flex-basis: 100%; justify-content: flex-end; }
+.em-relations-synopsis .em-syn-above { padding-right: var(--em-syn-inset); }
+.em-syn-middle { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--em-syn-group); align-items: start; }
+.em-syn-focus-wrap { display: flex; justify-content: center; pointer-events: none; }
+.em-syn-focus {
+  pointer-events: auto;
+  width: max-content;
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 5px var(--em-syn-inset);
+  border: 1px solid var(--em-syn-line);
+  border-radius: 3px;
+  background: var(--background-primary);
+  text-align: center;
+  font-size: calc(4em / 3);
+  line-height: 1.25;
+}
+.em-syn-lateral { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(2 * var(--em-syn-inset)); align-items: start; }
+.em-syn-lateral.is-empty { display: none; }
+.em-syn-middle.is-inline > * { grid-area: 1 / 1; }
+.em-syn-middle.is-inline .em-syn-focus-wrap { z-index: 1; }
+.em-syn-middle.is-inline .em-syn-lateral { padding-top: var(--em-syn-offset); }
+.em-syn-column { min-width: 0; }
+.em-relations-synopsis [data-syn-position="right"] :is(.em-syn-heading-slot, .em-syn-head, .em-syn-title, .em-syn-flow) { justify-content: flex-end; }
+
+.em-relations-synopsis .em-syn-section ul { padding: 0; margin: 0; list-style: none; }
+.em-relations-synopsis .em-syn-section li { padding: 0; margin: 0; min-width: 0; }
+.em-relations-synopsis .em-syn-section > ul:not(:empty), .em-syn-heading-slot + .em-syn-citation, .em-syn-section > ul:empty + .em-syn-citation { margin-top: var(--em-syn-content); }
+.em-relations-synopsis .em-syn-parents, .em-relations-synopsis .em-syn-bibliography { display: grid; gap: var(--em-syn-row); grid-template-columns: minmax(0,1fr); }
+.em-relations-synopsis .em-syn-flow { display: flex; flex-wrap: wrap; gap: var(--em-syn-row) var(--em-syn-gap, 1em); align-items: flex-start; }
+.em-syn-flow > li { position: relative; flex: none; width: max-content; max-width: 100%; overflow-wrap: anywhere; }
+.em-relations-synopsis .em-syn-flow > li.is-beside-focus { margin-right: var(--em-syn-reserve); }
+.em-syn-flow > .em-syn-has-steps { width: 100%; }
+.em-syn-dot, .em-syn-flow > .is-continuation::before {
+  position: absolute;
+  width: max-content;
+  top: 0;
+  padding: 0 var(--em-syn-dot-space);
+  color: var(--text-muted);
+  pointer-events: none;
+  user-select: none;
+}
+.em-syn-dot { visibility: hidden; left: 0; }
+.em-syn-flow > .is-continuation::before { content: '·'; right: 100%; }
+.em-relations-synopsis li > .em-syn-nested { margin-top: var(--em-syn-row); padding-left: var(--em-syn-inset); }
+.em-relations-synopsis li > .em-syn-nested[data-side="right"] { padding-left: 0; padding-right: var(--em-syn-inset); }
+.em-relations-synopsis .em-syn-nested .em-syn-nested .em-syn-nested .em-syn-nested { padding-inline: 0; margin-top: var(--em-syn-content); }
+.em-relations-synopsis .em-syn-register { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 var(--em-syn-inset); }
+.em-relations-synopsis .em-syn-register > li { padding: 5px 0; }
 .em-relations-synopsis .em-syn-citation { padding: 4px 0; overflow-wrap: anywhere; }
 .em-relations-synopsis .em-syn-citation > :is(span, a) { display: block; }
+
+.em-syn-term { display: inline-block; position: relative; max-width: 100%; vertical-align: top; }
+.em-workspace .em-syn-term > .em-term-handle {
+  position: absolute;
+  right: 100%;
+  top: 0;
+  opacity: 0;
+  pointer-events: none;
+  width: var(--em-syn-inset);
+  min-width: 0;
+  height: 1.35em;
+  padding: 0;
+  --icon-size: var(--em-syn-inset);
+  background-color: var(--background-primary);
+}
+.em-workspace .em-syn-term:is(:hover, :focus-within) > .em-term-handle { opacity: 1; pointer-events: auto; z-index: 1; }
 .em-syn-add-modal .em-syn-add-field { padding: 0 12px 8px; }
 .em-syn-add-modal .internal-link { color: var(--link-color); }
 .em-syn-add-modal .is-unresolved { color: var(--link-unresolved-color); opacity: var(--link-unresolved-opacity); }
@@ -3701,15 +3761,6 @@ button.eome-tool-preview[data-content=argument].has-outgoing {
 .em-workspace button.em-citekey:not(.clickable-icon):hover { color:var(--link-color-hover); text-decoration:var(--link-decoration-hover); }
 .em-workspace button.em-citekey:focus-visible { outline:2px solid var(--background-modifier-border-focus); outline-offset:2px; }
 .em-idea-name > .em-caption { display:block; }
-
-/* Shared grid tracks keep lateral headings, controls and rules aligned at every text scale. */
-.em-relations-synopsis .em-syn-lateral { grid-template-rows:auto auto auto; row-gap:0; align-items:stretch; }
-.em-relations-synopsis .em-syn-lateral > .em-syn-section { display:grid; grid-template-rows:subgrid; grid-row:span 3; }
-.em-relations-synopsis .em-syn-lateral .em-syn-head { display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:subgrid; grid-row:span 2; align-items:start; gap:4px; }
-.em-relations-synopsis .em-syn-lateral .em-syn-head h3 { grid-row:1; overflow-wrap:anywhere; }
-.em-relations-synopsis .em-syn-lateral .em-syn-controls { grid-row:2; align-self:end; justify-self:end; flex-basis:auto; }
-.em-relations-synopsis .em-syn-lateral-items { grid-row:3; align-self:start; }
-.em-relations-synopsis .em-syn-extra { margin-top:12px; }
 
 .em-workspace button.em-citekey:not(.clickable-icon) { display:inline-flex; align-items:flex-start; gap:var(--size-2-1); max-width:100%; text-align:start; }
 .em-citekey-label { min-width:0; overflow-wrap:anywhere; }
@@ -3741,7 +3792,6 @@ button.eome-tool-preview[data-content=argument].has-outgoing {
 .em-csl-small-caps { font-variant:small-caps; }
 .em-literature-status { margin-block:var(--size-2-1); }
 
-.em-syn-register > .em-syn-literature-row { grid-column:1/-1; }
 .em-syn-source-settings { padding-top:var(--size-4-2); }
 .em-syn-source-row { display:grid; grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr); gap:var(--size-4-2); align-items:center; margin-block:var(--size-4-2); font-size:var(--font-ui-small); }
 .em-syn-source-row > span { overflow-wrap:anywhere; }
@@ -3758,7 +3808,6 @@ button.eome-tool-preview[data-content=argument].has-outgoing {
  .em-settings-body .setting-item-info { flex: none; margin: 0; }
  .em-settings-body .setting-item-control { width: 100%; margin: 0; }
 }
-.em-relations-synopsis .em-syn-backlinks { margin-top: var(--size-4-3); }
 .em-literature-title { color: var(--text-normal); user-select: text; }
 .em-literature-actions { display: none; align-items: center; flex-wrap: wrap; gap: var(--size-2-1); margin-top: var(--size-2-1); }
 .em-literature-actions .clickable-icon { --icon-size: var(--icon-xs); padding: var(--size-2-1); }
@@ -3773,18 +3822,8 @@ button.eome-tool-preview[data-content=argument].has-outgoing {
 /* Expanding citation actions must not make a later row pull the viewport upwards. */
 .em-relations-synopsis, .em-panel-search { overflow-anchor: none; }
 
-/* Relation actions sit beside their labels; handles do not shift links on hover. */
-.em-relations-synopsis .em-syn-title { display: flex; align-items: center; gap: 2px; min-width: 0; }
-.em-relations-synopsis .em-syn-title > h3 { min-width: 0; overflow-wrap: anywhere; }
-.em-relations-synopsis .em-syn-title > .clickable-icon { flex: none; width: 22px; height: 24px; padding: 3px; --icon-size: 13px; }
-.em-relations-synopsis .em-syn-lateral .em-syn-title { grid-row: 1; align-self: start; }
-.em-syn-term { display: inline-block; position: relative; max-width: 100%; padding-inline-start: 18px; text-align: start; vertical-align: top; }
 .em-workspace .em-term-handle { flex: none; padding: 2px; min-width: 18px; width: 18px; height: 22px; cursor: grab; --icon-size: 14px; }
 .em-term-handle:active { cursor: grabbing; }
-.em-syn-term > .em-term-handle { position: absolute; top: 0; opacity: 0; }
-.em-syn-term > .em-term-handle { inset-inline-start: 0; }
-.em-syn-term:hover > .clickable-icon, .em-syn-term:focus-within > .clickable-icon { opacity: 1; }
-.em-syn-term:hover > .em-term-handle, .em-syn-term:focus-within > .em-term-handle { background-color: var(--background-primary); box-shadow: 0 0 0 2px var(--background-primary); }
 .em-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; opacity: 0; pointer-events: none; white-space: nowrap; border: 0; }
 .em-term-dragging { opacity: .5; }
 .em-term-drop { border-radius: var(--radius-s); min-height: 38px; }
@@ -3796,7 +3835,6 @@ button.eome-tool-preview[data-content=argument].has-outgoing {
 .em-idea-pool .em-idea-unassigned.has-accept { grid-template-columns: 18px minmax(0, 1fr) auto auto auto; }
 .em-idea-selected { background: var(--background-modifier-hover); border-radius: var(--radius-s); }
 .em-idea-selected > .em-term-handle { color: var(--interactive-accent); }
-@media (hover: none) { .em-syn-term > .clickable-icon { opacity: 1; } .em-syn-term > .em-term-handle { background-color: var(--background-primary); box-shadow: 0 0 0 2px var(--background-primary); } }
 
 /* Mermaid: the host's Pele owns all diagram layout and rendering. */
 .em-panel-mermaid { padding: 0; overflow: hidden; }
@@ -4040,11 +4078,10 @@ button.eome-tool-preview[data-content=argument].has-outgoing {
 .em-graph-settings-canvas.em-relations-synopsis { position: relative; inset: auto; height: 340px; border: 1px solid var(--background-modifier-border); border-radius: var(--radius-m); padding-top: var(--size-4-2); }
 .em-graph-settings-canvas .em-syn-title > button { display: none; }
 .em-graph-settings-canvas .em-syn-head { cursor: pointer; }
-.em-graph-settings-canvas .em-syn-title h3 > button { color: inherit; font: inherit; text-align: inherit; white-space: normal; height: auto; padding: 0; background: transparent; box-shadow: none; }
+.em-graph-settings-canvas .em-syn-title h3 > button { display: inline; max-width: 100%; overflow-wrap: anywhere; color: inherit; font: inherit; text-align: inherit; white-space: normal; height: auto; padding: 0; background: transparent; box-shadow: none; }
 .em-graph-settings-canvas [data-graph-edit][aria-pressed="true"] { color: var(--text-accent); }
 .em-graph-settings-canvas .em-syn-controls { flex-wrap: wrap; max-width: 100%; }
-.em-graph-settings-canvas .em-syn-depth { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; max-width: 100%; }
-.em-graph-depth-caption { font-size: var(--font-ui-smaller); color: var(--text-muted); }
+.em-graph-depth-caption { overflow-wrap: anywhere; color: var(--text-muted); }
 .em-graph-drop-targets { display: flex; flex-wrap: wrap; gap: var(--size-4-1); padding-top: var(--size-4-2); }
 .em-graph-drop-target { border: 1px dashed var(--background-modifier-border); border-radius: var(--radius-s); padding: var(--size-4-1) var(--size-4-2); font-size: var(--font-ui-smaller); }
 .em-graph-settings-inspector { container-type: inline-size; min-width: 0; }
@@ -4059,14 +4096,7 @@ button.eome-tool-preview[data-content=argument].has-outgoing {
 .em-graph-mapping-reset { margin-block: var(--size-4-2); max-width: 100%; white-space: normal; height: auto; }
 .em-graph-settings-inspector .em-graph-inspector-label { flex-direction: column; align-items: stretch; }
 .em-graph-settings-inspector .em-graph-inspector-label .setting-item-control { width: 100%; }
-.em-relations-synopsis [data-syn-position="left"] .em-syn-lateral-items > li { padding-left: 15px; padding-right: 0; text-align: left; }
-.em-relations-synopsis [data-syn-position="right"] .em-syn-lateral-items > li { padding-right: 15px; padding-left: 0; text-align: right; }
-.em-relations-synopsis [data-syn-position="left"] .em-syn-head { padding-left: 10px; padding-right: 0; }
-.em-relations-synopsis [data-syn-position="right"] .em-syn-head { padding-right: 10px; padding-left: 0; }
-.em-relations-synopsis [data-syn-position="bottom"] { margin-top: 10px; }
-.em-relations-synopsis [data-syn-position="list"] { margin-top: 12px; }
 .em-mm-open[hidden], .em-ribbon[hidden] { display: none; }
-.em-relations-synopsis :is([data-syn-position="top"], [data-syn-position="left"], [data-syn-position="right"]) { margin-top: 0; }
 /* Keep contextual tools from covering a connection or move target during a drag. */
 .em-mm-overlay.is-dragging .em-mm-toolbar { visibility: hidden; pointer-events: none; }
 

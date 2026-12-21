@@ -12,16 +12,27 @@ import {SynopsisEditing, type SynopsisEditingActions} from './synopsis-editing';
 /** Seven relation groups share one node component, typography and depth control. */
 export class RelationsSynopsis {
  geometry?:SynopsisGeometry; model?:SynopsisGraph;
+ private modelKey='';
  private generation=0; private frame?:number; private diagram?:HTMLElement; private focus=''; private fingerprint='';
  constructor(private host:HTMLElement,private settings:()=>Settings,private changeDepth:(relation:SynopsisRelation,depth:SynopsisDepth)=>void,private actions:SynopsisLinkActions,private addRelation?:(relation:SynopsisRelation,source:string)=>void,private addField?:(field:string,source:string)=>void,private editingActions?:SynopsisEditingActions){host.addClass('em-relations-synopsis');}
- render(snapshot:GraphSnapshot,focus:string):void{
+ render(snapshot:GraphSnapshot,focus:string,activeTitle?:string):void{
   const settings=this.settings(),labelFor=(relation:SynopsisRelation)=>synopsisLabel(settings,relation);
-  const depths=synopsisDepths(settings),fingerprint=JSON.stringify([snapshot.version,focus,depths,settings.synopsis,settings.graphStructure]);
-  if(fingerprint===this.fingerprint){this.geometry?.schedule();return;} this.fingerprint=fingerprint;
+  const depths=synopsisDepths(settings),fingerprint=JSON.stringify([snapshot.version,focus,activeTitle,depths,settings.synopsis,settings.graphStructure]);
+  if(this.model?.snapshot===snapshot&&fingerprint===this.fingerprint){this.geometry?.schedule();return;} this.fingerprint=fingerprint;
   const sameFocus=this.focus===focus,scroll=this.host.scrollTop;this.focus=focus;
   const selected=this.host.ownerDocument.activeElement instanceof HTMLSelectElement?(this.host.ownerDocument.activeElement).dataset.synDepth:undefined;
   this.geometry?.destroy();this.cancelFrame();const generation=++this.generation;this.host.empty();
-  const model=this.model=new SynopsisGraph(snapshot,this.settings()),note=model.notes.get(focus);
+  // A new focus or depth changes the traversal, not the underlying indexes.
+  const key=JSON.stringify([snapshot.version,settings.synopsis?.fields,settings.graphStructure]);
+  if(this.model?.snapshot!==snapshot||this.modelKey!==key){
+   this.model=new SynopsisGraph(snapshot,settings);
+   this.modelKey=key;
+  }
+  const model=this.model,indexed=model.notes.get(focus);
+  // A just-created file can precede both metadata resolution and the next graph refresh.
+  const note=activeTitle&&!indexed?.exists
+   ? {id:focus,path:focus,title:activeTitle,linktext:focus,sourcePath:'',exists:true}
+   : indexed;
   if(!note){this.host.createDiv({text:tr("common.open_a_markdown_note"),cls:'em-muted'});return;}
   const editing=new SynopsisEditing(model,this.settings(),focus,this.editingActions);
   const diagram=this.diagram=this.host.createDiv({cls:'em-syn-diagram'});
@@ -29,7 +40,7 @@ export class RelationsSynopsis {
   const makeSection=(relation:SynopsisRelation,parent:HTMLElement)=>{
    const section=parent.createEl('section',{cls:`em-syn-section em-syn-${relation}`,attr:{'data-syn-relation':relation,'data-syn-position':synopsisPlacement(settings,relation).position}});
    const titleId=`em-syn-title-${crypto.randomUUID()}`;section.setAttribute('aria-labelledby',titleId);
-   const heading=section.createDiv({cls:'em-syn-head'}),titleGroup=heading.createDiv({cls:'em-syn-title'}),title=titleGroup.createEl('h3',{text:labelFor(relation),attr:{id:titleId}});
+   const heading=section.createDiv({cls:'em-syn-heading-slot'}).createDiv({cls:'em-syn-head'}),titleGroup=heading.createDiv({cls:'em-syn-title'}),title=titleGroup.createEl('h3',{text:labelFor(relation),attr:{id:titleId}});
    const count=model.neighbors(focus,relation).length+(relation==='literature'?model.citationNotice(focus):0);title.createSpan({text:` ${count}`,cls:'em-syn-count'});
    const controls=heading.createDiv({cls:'em-syn-controls'});
    if(['broader','narrower','similar','friction','examples'].includes(relation)){const add=iconButton(titleGroup,'plus',tr("common.add", {value1: labelFor(relation)}),()=>this.addRelation?.(relation,focus),false);add.dataset.synAdd=relation;add.disabled=!note.exists||!model.fields[relation].length||!this.addRelation;editing.section(section,model.fields[relation]);}
@@ -54,11 +65,12 @@ export class RelationsSynopsis {
    this.frame=(this.host.ownerDocument.defaultView??window).requestAnimationFrame(()=>{this.frame=undefined;renderPaths();});
   };
   diagram.createDiv({cls:'em-syn-join',attr:{'aria-hidden':'true'}});
-  const focusWrap=diagram.createDiv({cls:'em-syn-focus-wrap'}),focusFrame=focusWrap.createDiv({cls:'em-syn-focus'});synopsisNote(focusFrame,note,this.actions).setAttribute('aria-current','page');
-  const lateral=diagram.createDiv({cls:'em-syn-lateral'});
+  const middle=diagram.createDiv({cls:'em-syn-middle'});
+  const focusWrap=middle.createDiv({cls:'em-syn-focus-wrap'}),focusFrame=focusWrap.createDiv({cls:'em-syn-focus'});synopsisNote(focusFrame,note,this.actions).setAttribute('aria-current','page');
+  const lateral=middle.createDiv({cls:'em-syn-lateral'});
   const populate=(relation:SynopsisRelation,parent:HTMLElement)=>{
    const position=synopsisPlacement(settings,relation).position;
-   const section=makeSection(relation,parent),list=section.createEl('ul',{cls:position==='top'||position==='bottom'?'em-syn-children':position==='left'||position==='right'?'em-syn-lateral-items':'em-syn-register',attr:{'data-syn-list':relation}});
+   const section=makeSection(relation,parent),list=section.createEl('ul',{cls:relation==='literature'?'em-syn-bibliography':'em-syn-flow',attr:{'data-syn-list':relation}});
    const entries=model.entries(focus,relation,depths[relation]);
    const returns=model.returns(relation);if(returns)list.setAttribute('aria-description',tr("common.back_references_are_not_shown_again_as_new_steps", {value1: returns}));
    if(relation==='literature')for(const citation of model.citationReferences(focus)){
@@ -67,9 +79,10 @@ export class RelationsSynopsis {
     if(position!=='list')reference.querySelector<HTMLElement>('.em-literature-title')!.dataset.synDirect=relation;
    }
    if(!entries.length)return;
-   const work:{entry:SynopsisEntry;list:HTMLElement;side:'left'|'right';parent?:HTMLElement;visualDepth:number}[]=entries.map((entry,index)=>({entry,list,visualDepth:0,side:position==='right'||(position==='bottom'||position==='top')&&index%2===0?'right':'left'}));
+   const side=position==='right'?'right':'left';
+   const work:{entry:SynopsisEntry;list:HTMLElement;parent?:HTMLElement}[]=entries.map(entry=>({entry,list}));
    for(let index=0;index<work.length;index++){
-    const {entry,list,side,parent,visualDepth}=work[index]!,li=list.createEl('li',{attr:{'data-syn-step':String(entry.step)}});const actions=relation==='literature'&&snapshot.edges.some(e=>e.layer==='zotlit'&&e.target===entry.note.id)&&this.actions.literature?{...this.actions,activate:(_note:import('../graph/synopsis-types').SynopsisNote,event:MouseEvent)=>{if(event.button!==1)this.actions.literature?.({path:entry.note.path});}}:this.actions;const reference=relation==='literature'?model.reference(entry.note.id):undefined;
+    const {entry,list,parent}=work[index]!,li=list.createEl('li',{attr:{'data-syn-step':String(entry.step)}});const actions=relation==='literature'&&model.zotlitTargets.has(entry.note.id)&&this.actions.literature?{...this.actions,activate:(_note:import('../graph/synopsis-types').SynopsisNote,event:MouseEvent)=>{if(event.button!==1)this.actions.literature?.({path:entry.note.path});}}:this.actions;const reference=relation==='literature'?model.reference(entry.note.id):undefined;
     let link:HTMLElement;
     if(reference){li.addClass('em-syn-literature-row');const row=literatureReference(li,{...reference,title:reference.title??entry.note.title},{open:()=>this.actions.literature?.({...reference,path:entry.note.path}),format:()=>this.settings().citekeyFormat??'brackets',run:this.actions.run,load:this.actions.referenceActions?()=>this.actions.referenceActions!(reference,focus):undefined,bibliography:this.actions.bibliography?reference=>this.actions.bibliography!(reference,focus):undefined});link=row.querySelector<HTMLElement>('.em-literature-title')!;link.addClass('em-syn-reference');link.dataset.emNote=entry.note.id;link.id='em-syn-note-'+crypto.randomUUID();}
     else link=synopsisNote(li,entry.note,actions);
@@ -77,16 +90,22 @@ export class RelationsSynopsis {
     if(entry.step>3)li.createSpan({text:tr("messages.step",{step:entry.step}),cls:'em-syn-step-meta'});
     link.setAttribute('aria-description',tr("messages.relationStep",{relation:labelFor(relation),step:entry.step,parent:parent?tr("common.via",{value1:parent.textContent??''}):'',repeated:entry.repeated?tr("common.back_reference_or_note_already_reachable"):''}));
     if(['broader','narrower','similar','friction','examples'].includes(relation))editing.term(link,parent?.dataset.emNote??focus,entry.note.id,model.fields[relation]);
-    if(entry.children.length){li.addClass('em-syn-has-steps');const nested=visualDepth<3?li.createEl('ul',{cls:'em-syn-nested',attr:{'data-side':side,'data-relation':relation}}):list;for(const child of entry.children)work.push({entry:child,list:nested,side,parent:link,visualDepth:Math.min(3,visualDepth+1)});}
+    if(entry.children.length){
+     li.addClass('em-syn-has-steps');
+     const nested=li.createEl('ul',{cls:'em-syn-nested '+(relation==='literature'?'em-syn-bibliography':'em-syn-flow'),attr:{'data-side':side,'data-relation':relation}});
+     for(const child of entry.children)work.push({entry:child,list:nested,parent:link});
+    }
    }
   };
   for(const relation of synopsisAt(settings,'top')){
    if(relation==='broader'){parents=makeSection(relation,above).createEl('ul',{cls:'em-syn-parents'});pending=parents.parentElement!.createDiv({cls:'em-syn-progress',attr:{role:'status','aria-live':'polite'}});}
    else populate(relation,above);
   }
-  for(const position of ['left','right'] as const)for(const [index,relation]of synopsisAt(settings,position).entries()){
-   populate(relation,lateral);const section=lateral.lastElementChild as HTMLElement;section.style.gridColumn=position==='left'?'1':'2';section.style.gridRow=`${index*3+1} / span 3`;
+  for(const position of ['left','right'] as const){
+   const column=lateral.createDiv({cls:'em-syn-column',attr:{'data-side':position}});
+   for(const relation of synopsisAt(settings,position))populate(relation,column);
   }
+  if(!lateral.querySelector('section'))lateral.addClass('is-empty');
   for(const relation of synopsisAt(settings,'bottom'))populate(relation,diagram);
   const registers=diagram.createDiv({cls:'em-syn-registers'});
   const extras=()=>{
@@ -99,7 +118,8 @@ export class RelationsSynopsis {
   }
   };
   let extraShown=false;for(const relation of synopsisAt(settings,'list')){if(relation==='literature'){extras();extraShown=true;}populate(relation,registers);}if(!extraShown)extras();
-  if(this.actions.backlinks){const entries=[...new Set(this.actions.backlinks(focus))].flatMap(id=>{const note=model.notes.get(id);return note?[note]:[];});const section=diagram.createEl('section',{cls:'em-syn-section em-syn-backlinks',attr:{'aria-label':tr("common.backlinks")}}),heading=section.createDiv({cls:'em-syn-head'});heading.createEl('h3',{text:tr("common.backlinks")}).createSpan({text:' '+entries.length,cls:'em-syn-count'});const list=section.createEl('ul',{cls:'em-syn-register'});for(const entry of entries)synopsisNote(list.createEl('li'),entry,this.actions);}
+  if(this.actions.backlinks){const entries=[...new Set(this.actions.backlinks(focus))].flatMap(id=>{const note=model.notes.get(id);return note?[note]:[];});const section=registers.createEl('section',{cls:'em-syn-section em-syn-backlinks',attr:{'aria-label':tr("common.backlinks")}}),heading=section.createDiv({cls:'em-syn-head'});heading.createEl('h3',{text:tr("common.backlinks")}).createSpan({text:' '+entries.length,cls:'em-syn-count'});const list=section.createEl('ul',{cls:'em-syn-flow'});for(const entry of entries)synopsisNote(list.createEl('li'),entry,this.actions);}
+  diagram.createSpan({cls:'em-syn-dot',text:'·',attr:{'aria-hidden':'true'}});
   this.geometry=new SynopsisGeometry(diagram,svg);renderPaths();this.geometry.schedule();
   if(sameFocus)this.host.scrollTop=scroll;else this.host.scrollTop=0;
   if(selected)this.host.querySelector<HTMLElement>(`[data-syn-depth="${selected}"]`)?.focus({preventScroll:true});

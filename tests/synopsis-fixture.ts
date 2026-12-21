@@ -1,9 +1,8 @@
 import type {GraphSnapshot} from '../src/types';
-import {unknownRule} from '../src/config';
 /** Synthetic illustration only; never written to the user's vault. */
 export function synopsisFixture():GraphSnapshot{
  const fields=['Überbau','Unterbau','Ähnlichkeit','Reibung','Beispiel','Literatur'];
- const graph:GraphSnapshot={version:700,builtAt:0,nodes:[],edges:[],fields,groups:[],rules:Object.fromEntries(fields.map(f=>[f,unknownRule(f)])),partial:false,diagnostics:[],unresolved:[],breadcrumbsVersion:'synthetische Prüfdaten',
+ const graph:GraphSnapshot={version:700,builtAt:0,nodes:[],edges:[],fields,groups:[],rules:{},partial:false,diagnostics:[],unresolved:[],breadcrumbsVersion:'synthetische Prüfdaten',
   inferenceRules:[{chain:['Ähnlichkeit'],field:'Ähnlichkeit',reversed:true,rounds:10},{chain:['Reibung'],field:'Reibung',reversed:true,rounds:10}]};
  const missing=new Set(['Geisteswissenschaften','Texttheorie','Theorie']);
  const note=(title:string)=>{const id=title+'.md';if(!graph.nodes.some(n=>n.id===id))graph.nodes.push({id,title,aliases:[],tags:[],type:'md',exists:!missing.has(title),mtime:0,size:0});return id;};

@@ -22,6 +22,7 @@ export function synopsisFields(graph: GraphSnapshot, settings: Settings): Record
 
 /** Read-only adaptation of existing facts, without another vault scan or metadata store. */
 export class SynopsisGraph {
+ readonly zotlitTargets = new Set<string>();
  readonly notes = new Map<string, SynopsisNote>();
  readonly fields: Record<SynopsisRelation, string[]>;
  readonly adjacency = new Map<SynopsisRelation, Map<string, Set<string>>>();
@@ -46,6 +47,7 @@ export class SynopsisGraph {
   const citationPairs=new Set(snapshot.edges.filter(e=>e.layer==='zotlit'&&e.explicit).map(e=>JSON.stringify([e.source,e.target])));
   const derived: [SynopsisRelation, string, string][] = [];
   for (const edge of snapshot.edges) {
+   if (edge.layer === 'zotlit') this.zotlitTargets.add(edge.target);
    if (!edge.explicit) continue;
    if (edge.layer === 'zotlit') {
     if (this.notes.has(edge.target)){add('literature', edge.source, edge.target);if(edge.reference)this.references.set(edge.target,edge.reference);}

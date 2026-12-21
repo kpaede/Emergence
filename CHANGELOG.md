@@ -1,3 +1,12 @@
+# 0.0.17 – Schnellerer Notizwechsel und kompakte Kontextansicht
+
+- Beim Öffnen einer Markdown-Notiz zeigt die Seitenleiste den bereits bekannten Kontext an, während Obsidian die Datei lädt. Neu angelegte Notizen erscheinen mit ihrem Titel, bis der Graph ihre Verbindungen ergänzt.
+- Die Kontextansicht nutzt die verfügbare Breite für zusammenhängende Begriffszeilen. Die seitlichen Gruppen rücken bei Platzmangel gemeinsam unter den Fokus. Verbindungslinien führen zu den Gruppen, mehrstufige Beziehungen bleiben erkennbar.
+- Beispiele, Freiverweise und Rückverweise erscheinen kompakt ohne Anschluss an die Hauptachse. Literatur behält die ZotLit-Formatierung.
+- Links werden erst beim Zeigen oder bei Tastaturfokus unterstrichen. Noch nicht angelegte Begriffe verwenden die gedämpfte Textfarbe des Themes. Die Vorschau in den Einstellungen zeigt dieselbe Darstellung.
+
+Benötigt Obsidian ab 1.15.0. Zur manuellen Installation `main.js`, `manifest.json` und `styles.css` in den Pluginordner kopieren und Emergence neu laden.
+
 # 0.0.16 – Chats in der Agentur und Argumentationsdiagramme in Notizen
 
 **Vor dem Update** kopiere wichtige Chatantworten in eine Notiz. Beim ersten Laden entfernt Emergence bisher gespeicherte Chats aus `data.json`. Ideenprüfungen und Einstellungen bleiben erhalten.

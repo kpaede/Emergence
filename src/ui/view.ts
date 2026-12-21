@@ -9,6 +9,7 @@ import {ItemView, Notice, type WorkspaceLeaf, type Menu} from 'obsidian';
 import {OperationalStatusModal} from './operational-status';
 import {settleSteps} from '../cleanup';
 import type {EmergenceController} from '../controller';
+import {registerGraphOpening} from './graph-opening';
 import {GraphPanel} from './graph-panel';
 import {initialPanelState, type PanelContext, type Tab} from './panel';
 import {renderAnalysis} from './panels/analysis';
@@ -108,7 +109,11 @@ export class EmergenceView extends ItemView {
  }
  applyFeatures():void{
   if(!this.empty)return;const settings=this.controller.settings();
-  if(this.tab==='graph'&&featureEnabled(settings,'graph')&&!this.graphPanel){this.graphPanel=new GraphPanel(this.controller,this.panels.get('graph')!,this.leaf);this.graphPanel.mount();}
+  if(this.tab==='graph'&&featureEnabled(settings,'graph')&&!this.graphPanel){this.graphPanel=new GraphPanel(this.controller,this.panels.get('graph')!,this.leaf);this.graphPanel.mount();
+   registerGraphOpening(this,(file,opening)=>{
+    if(this.ready&&this.isVisible()&&!this.dragging)void this.controller.run(()=>this.graphPanel?.previewOpening(file,opening));
+   });
+  }
   if(this.tab==='search'&&featureEnabled(settings,'search')&&!this.searchPanel){this.searchPanel=new SearchPanel(this.controller,this.panels.get('search')!,()=>this.state.search,path=>{if(featureEnabled(this.controller.settings(),'graph'))void this.controller.run(async()=>{const view=await this.options.navigate?.('graph');view?.graphPanel?.exploreNote(path);});});this.searchPanel.mount();}
   if(this.tab==='mermaid'&&featureEnabled(settings,'mermaid')&&!this.mermaidPanel)this.mermaidPanel=this.addChild(new MermaidPanel(this.app,this.panels.get('mermaid')!,()=>this.app.vault.getFileByPath(this.controller.activePath)??undefined,this.mermaidLibrary));
   if(this.tab==='argdown'&&featureEnabled(settings,'argdown')&&!this.argdownPanel)this.argdownPanel=this.addChild(new ArgdownPanel(this.app,this.panels.get('argdown')!,()=>this.app.vault.getFileByPath(this.controller.activePath)??undefined,this.argdownLibrary));
