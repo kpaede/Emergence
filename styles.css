@@ -3667,10 +3667,8 @@ button.eome-tool-preview[data-content=argument].has-outgoing {
   overflow-wrap: anywhere;
 }
 .em-relations-synopsis .em-syn-head h3 { font: inherit; margin: 0; padding: 0; color: var(--text-normal); min-width: 0; }
-.em-syn-title, .em-syn-controls, .em-syn-depth { display: flex; align-items: center; min-width: 0; max-width: 100%; gap: 2px; }
-.em-syn-title { flex-wrap: wrap; }
+.em-syn-title { display: flex; align-items: center; flex-wrap: wrap; min-width: 0; max-width: 100%; gap: 2px; }
 .em-relations-synopsis .em-syn-title > .clickable-icon { flex: none; width: 24px; height: 24px; padding: 3px; --icon-size: 14px; }
-.em-relations-synopsis .em-syn-depth select { width: 38px; max-width: 100%; min-width: 0; height: 26px; padding: 2px 4px; font-size: inherit; border: 1px solid var(--background-modifier-border); }
 .em-syn-count, .em-syn-meta, .em-syn-crumb, .em-syn-progress { color: var(--text-muted); }
 .em-syn-parent-path > .em-syn-meta, .em-syn-step-meta { display: block; font-size: var(--font-ui-smaller); color: var(--text-muted); }
 .em-workspace a.em-syn-note { font-family: inherit; font-size: inherit; font-weight: var(--link-weight); line-height: inherit; color: var(--link-color); text-decoration: none; overflow-wrap: anywhere; word-break: normal; cursor: pointer; }
@@ -3725,8 +3723,6 @@ button.eome-tool-preview[data-content=argument].has-outgoing {
 .em-relations-synopsis li > .em-syn-nested { margin-top: var(--em-syn-row); padding-left: var(--em-syn-inset); }
 .em-relations-synopsis li > .em-syn-nested[data-side="right"] { padding-left: 0; padding-right: var(--em-syn-inset); }
 .em-relations-synopsis .em-syn-nested .em-syn-nested .em-syn-nested .em-syn-nested { padding-inline: 0; margin-top: var(--em-syn-content); }
-.em-relations-synopsis .em-syn-register { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 var(--em-syn-inset); }
-.em-relations-synopsis .em-syn-register > li { padding: 5px 0; }
 .em-relations-synopsis .em-syn-citation { padding: 4px 0; overflow-wrap: anywhere; }
 .em-relations-synopsis .em-syn-citation > :is(span, a) { display: block; }
 
@@ -4099,8 +4095,17 @@ button.eome-tool-preview[data-content=argument].has-outgoing {
 .em-graph-settings-canvas .em-syn-head { cursor: pointer; }
 .em-graph-settings-canvas .em-syn-title h3 > button { display: inline; max-width: 100%; overflow-wrap: anywhere; color: inherit; font: inherit; text-align: inherit; white-space: normal; height: auto; padding: 0; background: transparent; box-shadow: none; }
 .em-graph-settings-canvas [data-graph-edit][aria-pressed="true"] { color: var(--text-accent); }
-.em-graph-settings-canvas .em-syn-controls { flex-wrap: wrap; max-width: 100%; }
-.em-graph-depth-caption { overflow-wrap: anywhere; color: var(--text-muted); }
+.em-graph-depth-caption {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-inline-start: 2px;
+  color: var(--text-muted);
+  font-size: .9em;
+  font-weight: normal;
+  --icon-size: 1em;
+}
+.em-graph-depth-caption svg { display: block; }
 .em-graph-drop-targets { display: flex; flex-wrap: wrap; gap: var(--size-4-1); padding-top: var(--size-4-2); }
 .em-graph-drop-target { border: 1px dashed var(--background-modifier-border); border-radius: var(--radius-s); padding: var(--size-4-1) var(--size-4-2); font-size: var(--font-ui-smaller); }
 .em-graph-settings-inspector { container-type: inline-size; min-width: 0; }
@@ -4935,7 +4940,7 @@ body.is-mobile .em-shortcut-context-option { min-block-size: 44px; }
 .em-workshop-block-stage .view-content { width:100%; height:100%; padding:0; overflow:hidden; }
 .em-workshop-block-stage .view-header { display:none; }
 
-.em-workspace .em-syn-tags button.em-syn-tag {
+.em-workspace .em-syn-tags .em-syn-tag {
   display: inline;
   margin: 0;
   padding: 0;
@@ -4948,9 +4953,83 @@ body.is-mobile .em-shortcut-context-option { min-block-size: 44px; }
   color: var(--link-color);
   white-space: normal;
   overflow-wrap: anywhere;
-  cursor: pointer;
 }
+.em-workspace .em-syn-tags button.em-syn-tag { cursor: pointer; }
 .em-workspace .em-syn-tags button.em-syn-tag:is(:hover, :focus-visible) {
   color: var(--link-color-hover);
   text-decoration: underline;
 }
+
+.em-syn-tags .em-syn-flow.is-editable {
+  cursor: text;
+  min-height: 1.35em;
+  padding-inline-start: 9px;
+  margin-inline-start: -9px;
+}
+.em-syn-tags .em-syn-flow > li { cursor: default; }
+.em-tag-origin, .em-tag-lock {
+  color: var(--text-muted);
+  font-size: .83em;
+  margin-inline-start: .28em;
+  overflow-wrap: anywhere;
+}
+.em-tag-lock { display: inline-flex; vertical-align: middle; --icon-size: .95em; }
+/* The zero-width anchor follows the last tag segment, even when it wraps. */
+.em-tag-tools {
+  display: inline-block;
+  position: relative;
+  vertical-align: baseline;
+  width: 0;
+  height: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.em-syn-tags li:is(:hover, :focus-within) > .em-tag-tools {
+  opacity: 1;
+  pointer-events: auto;
+  z-index: 3;
+}
+.em-workspace .em-syn-tags .em-tag-tools > button.clickable-icon {
+  position: absolute;
+  left: -3px;
+  bottom: .53em;
+  display: grid;
+  place-items: center;
+  width: 11px;
+  height: 11px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 50%;
+  box-shadow: none;
+  background: var(--text-muted);
+  color: var(--background-primary);
+  font-size: inherit;
+  cursor: pointer;
+  --icon-size: 9px;
+  --icon-stroke: 2.5;
+}
+.em-workspace .em-syn-tags .em-tag-tools > button.clickable-icon:is(:hover, :focus-visible) {
+  background: var(--text-normal);
+}
+.em-tag-tools > button::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+}
+.em-syn-tags .em-tag-done[hidden] { display: none; }
+.em-relations-synopsis .em-syn-tags li.em-tag-input {
+  display: block;
+  width: min(16em, 100%);
+  min-width: 0;
+  padding: 1px 4px;
+  border: 1px solid var(--background-modifier-border-focus);
+  border-radius: var(--radius-s);
+  cursor: text;
+}
+.em-tag-input .multi-select-input { overflow-wrap: anywhere; min-width: 0; }
+.em-tag-input > input { width: 100%; }
+.em-tag-message:not(:empty) { margin-top: var(--em-syn-content); }

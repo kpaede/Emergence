@@ -1,6 +1,6 @@
 import {Setting} from 'obsidian';
 import {t} from '../../i18n';
-import {synopsisFields,synopsisDepths} from '../../graph/synopsis';
+import {synopsisFields,synopsisDepths,usesDepth} from '../../graph/synopsis';
 import {synopsisLabel,synopsisPlacement,synopsisPositions,synopsisAt,placeSynopsis} from '../../graph/synopsis-layout';
 import type {SynopsisDepth,SynopsisRelation} from '../../graph/synopsis-types';
 import type {SettingsContext} from './context';
@@ -25,5 +25,15 @@ export function graphInspector(ctx:SettingsContext,host:HTMLElement,relation:Syn
  });
  const display=host.createDiv({cls:'em-graph-inspector-display'});new Setting(display).setName(t('settings.graphDisplay')).setHeading();
  const heading=new Setting(display);heading.settingEl.addClass('em-graph-inspector-label');heading.setName(t('settings.graphLabel')).setDesc(t('settings.graphLabelHelp')).addText(text=>{text.inputEl.dataset.graphControl='label';text.setPlaceholder(label).setValue(s.synopsis?.labels?.[relation]??'').onChange(value=>{s.synopsis={...s.synopsis,labels:{...s.synopsis?.labels,[relation]:value}};ctx.changed();changed();});});
- new Setting(display).setName(t('settings.graphDepth')).setDesc(t('settings.graphDepthHelp')).addDropdown(select=>{select.selectEl.dataset.graphControl='depth';select.addOptions({'1':'1','2':'2','3':'3',all:t('settings.all_levels')}).setValue(String(synopsisDepths(s)[relation])).onChange(value=>{s.synopsis={...s.synopsis,depths:{...s.synopsis?.depths,[relation]:value==='all'?'all':Number(value) as SynopsisDepth}};ctx.changed();changed();});});
+ const enabled=usesDepth(s,relation);
+ new Setting(display).setName(t('settings.useGraphDepth')).setDesc(t(`settings.depthHelp_${relation}` as const)).addToggle(toggle=>{
+  toggle.toggleEl.dataset.graphControl='depth-enabled';
+  toggle.setValue(enabled).onChange(value=>{
+   const depths={...s.synopsis?.depths};
+   if(value && depths[relation]===undefined && relation!=='broader')depths[relation]=2;
+   s.synopsis={...s.synopsis,depths,depthEnabled:{...s.synopsis?.depthEnabled,[relation]:value}};
+   ctx.changed();rebuild();
+  });
+ });
+ if(enabled)new Setting(display).setName(t('settings.graphDepth')).setDesc(t('settings.graphDepthHelp')).addDropdown(select=>{select.selectEl.dataset.graphControl='depth';select.addOptions({'1':'1','2':'2','3':'3',all:t('settings.all_levels')}).setValue(String(synopsisDepths(s)[relation])).onChange(value=>{s.synopsis={...s.synopsis,depths:{...s.synopsis?.depths,[relation]:value==='all'?'all':Number(value) as SynopsisDepth}};ctx.changed();changed();});});
 }

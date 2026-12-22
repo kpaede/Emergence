@@ -42,7 +42,7 @@ async function check(out) {
   moves.push(args);
   if(moves.length===2)moveResult=isolated.moveSynopsisLink(...args).then(()=>true,error=>String(error));
  };
- const synopsis = new Semantic(host, () => settings, () => {}, {activate: () => {}, inspect: () => {}}, (...args) => additions.push(args), () => {}, {ready: () => true, move});
+ const synopsis = new Semantic(host, () => settings, {activate: () => {}, inspect: () => {}}, (...args) => additions.push(args), () => {}, {ready: () => true, move});
  const assert = (name, value) => {if (!value) throw Error(name);};
  const wait = () => new Promise(resolve => window.setTimeout(resolve, 80));
  try {

@@ -1,7 +1,7 @@
 import {evaluate} from './obsidian-cli.mjs';
 
 evaluate(String.raw`(()=>{
- const plugin=app.plugins.plugins.emergence,view=app.workspace.getLeavesOfType('emergence-workspace')[0]?.view;
+ const plugin=app.plugins.plugins.emergence,view=app.workspace.getLeavesOfType('emergence-graph')[0]?.view;
  if(!view?.graphPanel?.semantic)throw Error('Open the Emergence workspace first.');
  const state=window.__emBacklinkCheck={done:false,cases:[]},folder='_Emergence backlink check '+Date.now(),paths=Object.fromEntries(['Main','Chapter','Index','Companion','Authored','Ordinary'].map(name=>[name,folder+'/'+name+'.md']));
  const tab=app.setting.pluginTabs.find(item=>item.plugin===plugin),previous=plugin.settings.hideCompanionBacklinks,created=[];
@@ -22,9 +22,9 @@ evaluate(String.raw`(()=>{
    check(JSON.stringify(references(paths.Main))===JSON.stringify([paths.Authored,paths.Ordinary].sort()),'Generated associations hidden; authored body links retained');
    check(references(paths.Chapter).length===0,'Generated index-to-chapter reference hidden');
    host=document.body.createDiv();host.style.cssText='position:fixed;left:-10000px;top:0;width:800px;height:600px';
-   semantic=new view.graphPanel.semantic.constructor(host,()=>plugin.settings,()=>{}, {backlinks:path=>view.graphPanel.semantic.actions.backlinks(path)});
+   semantic=new view.graphPanel.semantic.constructor(host,()=>plugin.settings, {backlinks:path=>view.graphPanel.semantic.actions.backlinks(path)});
    const snapshot={...view.controller.graph.snapshot,version:Date.now(),nodes:Object.values(paths).map(path=>({id:path,title:path.slice(folder.length+1,-3),aliases:[],tags:[],type:'md',exists:true,mtime:0,size:0})),edges:[]};
-   const displayed=()=>[...host.querySelectorAll('.em-syn-backlinks .em-syn-register li')].map(item=>item.textContent);
+   const displayed=()=>[...host.querySelectorAll('.em-syn-backlinks .em-syn-flow li')].map(item=>item.textContent);
    semantic.render(snapshot,paths.Main);check(displayed().length===2,'Rendered backlink list respects the default filter');
    await tab.setControlValue('hideCompanionBacklinks',false);check(references(paths.Main).length===4,'Setting restores generated main-document backlinks');check(references(paths.Chapter).length===1,'Setting restores generated chapter backlink');
    semantic.invalidate();semantic.render(snapshot,paths.Main);check(displayed().length===4,'Rendered backlink list respects opt-out');

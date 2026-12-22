@@ -6,6 +6,7 @@ import {initialPanelState, type PanelContext} from '../src/ui/panel';
 import type {EmergenceController} from '../src/controller';
 import {renderIdeaFields} from '../src/ui/panels/idea-fields';
 import {renderFieldIdeas} from '../src/ui/panels/field-ideas';
+import {tagDocument} from '../src/graph/tag-properties';
 import {RelationsSynopsis} from '../src/ui/relations-synopsis';
 import {parseFrontmatter} from '../src/review/frontmatter';
 vi.mock('obsidian', async original => ({...await original<object>(), Modal: class {}}));
@@ -65,7 +66,7 @@ describe('graph term editing', () => {
  it('shares indexes across focuses, shows newly created files and invalidates on field or snapshot changes', async () => {
   const f = await writerFixture(), host = document.createElement('div');
   document.body.append(host);
-  const panel = new RelationsSynopsis(host, () => f.settings, () => {}, {activate: () => {}, inspect: () => {}});
+  const panel = new RelationsSynopsis(host, () => f.settings, {activate: () => {}, inspect: () => {}});
   panel.render(f.snapshot, 'Quelle.md');
   const first = panel.model;
   panel.render(f.snapshot, 'New.md', 'New');
@@ -84,7 +85,7 @@ describe('graph term editing', () => {
   const f = await writerFixture(); f.snapshot.fields.push('Ähnlichkeit', 'Unterbau');
   f.snapshot.edges = [edge('Quelle.md', 'Ziel.md', {field: 'Ähnlichkeit'}), edge('Quelle.md', 'Alt.md', {field: 'Unterbau'})];
   const host = document.createElement('div'); document.body.append(host);
-  const synopsis = new RelationsSynopsis(host, () => f.settings, () => {}, {activate: () => {}, inspect: () => {}}, () => {}, undefined, {ready: () => true, move: () => {}});
+  const synopsis = new RelationsSynopsis(host, () => f.settings, {activate: () => {}, inspect: () => {}}, () => {}, undefined, {ready: () => true, move: () => {}});
   synopsis.render(f.snapshot, 'Quelle.md');
   const diagram = host.querySelector<HTMLElement>('.em-syn-diagram')!;
   Object.defineProperty(diagram, 'clientWidth', {configurable: true, value: 280});
@@ -99,7 +100,7 @@ describe('graph term editing', () => {
   const f = await writerFixture(); f.snapshot.edges = [edge('Quelle.md', 'Alt.md')];
   f.snapshot.fields.push('Unterbau', 'Ähnlichkeit', 'Beispiel');
   const host = document.createElement('div'); document.body.append(host); const move = vi.fn(), add = vi.fn(), activate = vi.fn();
-  const synopsis = new RelationsSynopsis(host, () => f.settings, () => {}, {activate, inspect: () => {}}, add, undefined, {ready: () => true, move});
+  const synopsis = new RelationsSynopsis(host, () => f.settings, {activate, inspect: () => {}}, add, undefined, {ready: () => true, move});
   synopsis.render(f.snapshot, 'Quelle.md');
   const plus = host.querySelector('[data-syn-add="broader"]')!; expect(plus.parentElement?.classList.contains('em-syn-title')).toBe(true);
   const link = host.querySelector<HTMLAnchorElement>('.em-syn-broader a')!, term = link.parentElement!;
@@ -121,7 +122,7 @@ describe('synopsis registers', () => {
   const f = await writerFixture(), host = document.body.createDiv();
   f.snapshot.edges = [edge('Quelle.md','Alt.md'),edge('Alt.md','Ziel.md'),edge('Quelle.md','Ordner/Ziel.md',{field:'Reibung'})];
   const actions = {activate:vi.fn(), inspect:vi.fn(), backlinks:()=>['Alt.md','Ziel.md','Ordner/Ziel.md','Isoliert.md','Alt.md']};
-  const panel = new RelationsSynopsis(host, () => f.settings, () => {}, actions);
+  const panel = new RelationsSynopsis(host, () => f.settings, actions);
   const links = () => {
    panel.render(f.snapshot, 'Quelle.md');
    const ids = [...host.querySelectorAll<HTMLElement>('.em-syn-backlinks a')].map(a=>a.dataset.emNote);
@@ -139,20 +140,21 @@ describe('synopsis registers', () => {
  });
  it('reads tags only when enabled and opens the full original path from the focused note', async () => {
   const f = await writerFixture(), host = document.body.createDiv();
-  const tags = vi.fn(()=>['#Werk/Film/Drama','#werk/Film/drama','#Werke','#Ort/Berlin','#Ort','#Werk']), openTag=vi.fn();
-  const panel = new RelationsSynopsis(host, () => f.settings, () => {}, {activate:vi.fn(),inspect:vi.fn(),backlinks:()=>[],tags,openTag});
+  const tags = vi.fn(()=>tagDocument({tags:['#Werk/Film/Drama','#Werke','#Ort/Berlin','#Ort','#Werk']})), openTag=vi.fn();
+  const panel = new RelationsSynopsis(host, () => f.settings, {activate:vi.fn(),inspect:vi.fn(),backlinks:()=>[],tags,openTag});
   panel.render(f.snapshot,'Quelle.md');
   expect(tags).not.toHaveBeenCalled();
   f.settings.synopsis = {showTags:true,tagRoots:['#werk','Ort/Berlin']};
   panel.render(f.snapshot,'Alt.md');
   expect(tags).toHaveBeenCalledWith('Alt.md');
-  const buttons = [...host.querySelectorAll<HTMLButtonElement>('.em-syn-backlinks + .em-syn-tags button')];
-  expect(buttons.map(b=>b.textContent)).toEqual(['#Werk/Film/Drama','#Ort/Berlin','#Werk']);
-  buttons[0]!.click();
-  expect(openTag).toHaveBeenCalledWith('#Werk/Film/Drama');
+  const buttons = [...host.querySelectorAll<HTMLButtonElement>('.em-syn-backlinks + .em-syn-tags li button')];
+  expect(buttons.map(b=>b.textContent)).toEqual(['#Werk','Film','Drama','#Ort','Berlin','#Werk']);
+  expect(buttons[0]!.parentElement!.textContent).toBe('#Werk/Film/Drama');
+  for(const button of buttons.slice(0,3))button.click();
+  expect(openTag.mock.calls).toEqual([['#Werk'],['#Werk/Film'],['#Werk/Film/Drama']]);
   f.settings.synopsis.tagRoots = [];
   panel.render(f.snapshot,'Alt.md');
-  expect(host.querySelectorAll('.em-syn-tags button')).toHaveLength(5);
+  expect(host.querySelectorAll('.em-syn-tags li')).toHaveLength(5);
   panel.destroy();
  });
 });

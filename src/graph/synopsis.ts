@@ -3,10 +3,20 @@ import {fieldAllowedForSource, isWorkField} from './field-scope';
 import type {GraphSnapshot, Settings, LiteratureReference} from '../types';
 import {defaultSynopsisDepths, synopsisRelations, type AncestorPath, type SynopsisDepth, type SynopsisEntry, type SynopsisNote, type SynopsisRelation} from './synopsis-types';
 
+// Preserve deliberately expanded branches from older settings. An explicit
+// switch takes precedence, so disabling levels does not erase the chosen limit.
+export function usesDepth(settings: Settings, relation: SynopsisRelation): boolean {
+ const saved = settings.synopsis?.depths?.[relation];
+ return settings.synopsis?.depthEnabled?.[relation] ?? (relation === 'broader' || (saved !== undefined && saved !== 1));
+}
+
 export function synopsisDepths(settings: Settings): Record<SynopsisRelation, SynopsisDepth> {
  const depths = defaultSynopsisDepths();
  if (settings.graphStructure?.depth) depths.broader = settings.graphStructure.depth as 1 | 2 | 3;
- return {...depths, ...settings.synopsis?.depths};
+ for (const relation of synopsisRelations) {
+  depths[relation] = usesDepth(settings, relation) ? settings.synopsis?.depths?.[relation] ?? depths[relation] : 1;
+ }
+ return depths;
 }
 export function synopsisFields(graph: GraphSnapshot, settings: Settings): Record<SynopsisRelation, string[]> {
  const named = (...names: string[]) => graph.fields.filter(field => names.some(name => name.toLocaleLowerCase() === field.toLocaleLowerCase()));

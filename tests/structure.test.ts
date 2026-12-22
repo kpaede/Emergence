@@ -1,5 +1,6 @@
 import {describe,expect,it} from 'vitest';
-import {SynopsisGraph,synopsisDepths,synopsisFields} from '../src/graph/synopsis';
+import {tagDocument,applyTagChange} from '../src/graph/tag-properties';
+import {SynopsisGraph,synopsisDepths,synopsisFields,usesDepth} from '../src/graph/synopsis';
 import {defaultSynopsisDepths,synopsisRelations,type SynopsisEntry} from '../src/graph/synopsis-types';
 import {defaults,migrateSettings} from '../src/config';
 import {mergeSegments} from '../src/ui/synopsis-geometry';
@@ -74,6 +75,15 @@ describe('Kontext: existing metadata adapter',()=>{
   const g=synopsisFixture(),s=defaults();s.graphStructure={up:'Überbau',down:'Unterbau',left:'Reibung',right:'Ähnlichkeit',depth:2};
   expect(synopsisFields(g,s)).toMatchObject({similar:['Ähnlichkeit'],friction:['Reibung']});expect(synopsisDepths(s)).toMatchObject({broader:2,narrower:1});
  });
+ it('disables indirect results without forgetting the previously selected depth',()=>{
+  const s=defaults();
+  expect(synopsisRelations.filter(r=>usesDepth(s,r))).toEqual(['broader']);
+  s.synopsis={depths:{similar:3,broader:'all'},depthEnabled:{similar:false,broader:false,examples:true}};
+  expect(synopsisDepths(migrateSettings(s))).toMatchObject({similar:1,broader:1});
+  s.synopsis.depthEnabled={similar:true,broader:true};
+  expect(synopsisDepths(s)).toMatchObject({similar:3,broader:'all'});
+  expect(()=>migrateSettings({...s,synopsis:{depthEnabled:{similar:2}}})).toThrow();
+ });
  it('defaults and persists seven independent depths through settings migration',()=>{
   const s=defaults();expect(synopsisDepths(s)).toEqual(defaultSynopsisDepths());s.synopsis={depths:{similar:'all',literature:3}};
   expect(synopsisDepths(migrateSettings(s))).toMatchObject({broader:3,narrower:1,similar:'all',friction:1,literature:3});
@@ -90,5 +100,50 @@ describe('connection paths retained',()=>{
  it('finds both shortest diamond routes and reverse traversal',()=>{
   const g=graph();g.edges=[edge('Quelle.md','Alt.md'),edge('Quelle.md','Ziel.md'),edge('Isoliert.md','Alt.md'),edge('Ziel.md','Isoliert.md')];
   const result=connectionPaths(g,'Quelle.md','Isoliert.md');expect(result.paths).toHaveLength(2);expect(result.paths.every(p=>p.nodes.length===3)).toBe(true);
+ });
+});
+
+describe('source-aware tag edits',()=>{
+ it('inserts, renames and removes in order while preserving other fields and body tags',()=>{
+  const data={Tags:['#Werk','Kunst'],title:'A'};
+  const doc=tagDocument(data,['#Werk','#werk']);
+  const next=applyTagChange(data,doc,{kind:'insert',index:1,value:'#Werk/Film'});
+  expect(data.Tags).toEqual(['#Werk','Werk/Film','Kunst']);
+  const entry=next.entries[0]!;
+  if(entry.kind!=='tags')throw Error('wrong source');
+  const renamed=applyTagChange(data,next,{kind:'rename',entry,value:'Ort'});
+  expect(data.Tags).toEqual(['#Ort','Werk/Film','Kunst']);
+  const remove=renamed.entries[1]!;
+  if(remove.kind!=='tags')throw Error('wrong source');
+  const after=applyTagChange(data,renamed,{kind:'remove',entry:remove});
+  expect(data).toEqual({Tags:['#Ort','Kunst'],title:'A'});
+  expect(after.entries.at(-1)).toEqual({kind:'body',tag:'#Werk'});
+  expect(after.entries).toHaveLength(3);
+  expect(()=>applyTagChange(data,after,{kind:'insert',index:0,value:'ort'})).toThrow();
+ });
+ it('edits only the selected token in another property and rejects stale updates',()=>{
+  const data={tags:['Werk'],other:['#Werk',{note:'#Werk and #Werk/Film, then #Werk.'}],link:'[[Page#Heading]] https://example.org/#ignored'};
+  const doc=tagDocument(data,['#Werk']);
+  expect(doc.entries.map(v=>v.tag)).toEqual(['#Werk','#Werk','#Werk','#Werk/Film','#Werk','#Werk']);
+  const entry=doc.entries[4]!;
+  if(entry.kind!=='property')throw Error('wrong source');
+  applyTagChange(data,doc,{kind:'rename',entry,value:'Farbe/Rot'});
+  expect(data.other).toEqual(['#Werk',{note:'#Werk and #Werk/Film, then #Farbe/Rot.'}]);
+  expect(data.tags).toEqual(['Werk']);
+  expect(()=>applyTagChange(data,doc,{kind:'rename',entry,value:'Other'})).toThrow();
+ });
+ it('handles absent or scalar tags and never overwrites invalid or newer data',()=>{
+  const data={tags:'A, B'};
+  applyTagChange(data,tagDocument(data),{kind:'insert',index:2,value:'C'});
+  expect(data.tags).toEqual(['A','B','C']);
+  const empty={};
+  expect(()=>applyTagChange(empty,tagDocument(),{kind:'insert',index:0,value:'A//C'})).toThrow();
+  expect(empty).toEqual({});
+  applyTagChange(empty,tagDocument(),{kind:'insert',index:0,value:'#Ästhetik/Film'});
+  expect(empty).toEqual({tags:['Ästhetik/Film']});
+  expect(()=>applyTagChange(empty,tagDocument(),{kind:'insert',index:0,value:'Stale'})).toThrow();
+  const invalid={tags:[123]};
+  expect(()=>applyTagChange(invalid,tagDocument(invalid),{kind:'insert',index:0,value:'A'})).toThrow();
+  expect(invalid.tags).toEqual([123]);
  });
 });

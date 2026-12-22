@@ -1,9 +1,10 @@
 import {nameWithoutTooltip} from '../accessibility';
 import {t as tr} from '../../i18n';
 import type {GraphSnapshot,Settings} from '../../types';
-import {synopsisFields,synopsisDepths} from '../../graph/synopsis';
+import {synopsisFields} from '../../graph/synopsis';
 import {synopsisRelations,type SynopsisRelation} from '../../graph/synopsis-types';
 import {placeSynopsis,synopsisLabel,synopsisPositions,type SynopsisPosition} from '../../graph/synopsis-layout';
+import {tagDocument} from '../../graph/tag-properties';
 import {RelationsSynopsis} from '../relations-synopsis';
 import type {SettingsContext} from './context';
 
@@ -28,9 +29,9 @@ export function graphPreview(ctx:SettingsContext,host:HTMLElement,select:(relati
  const preview=host.createDiv({cls:'em-graph-settings-preview em-workspace'}),canvas=preview.createDiv({cls:'em-graph-settings-canvas'});
  nameWithoutTooltip(canvas,tr('settings.graphPreview'));
  let selected:SynopsisRelation='broader',dragged:SynopsisRelation|undefined,current=ctx.draft;
- const renderer=new RelationsSynopsis(canvas,()=>current,(relation,depth)=>{ctx.draft.synopsis={...ctx.draft.synopsis,depths:{...ctx.draft.synopsis?.depths,[relation]:depth}};ctx.changed();changed(relation);}, {
+ const renderer=new RelationsSynopsis(canvas,()=>current,{
   backlinks:()=>['links-1.md','ref.md'],
-  tags:()=>{const roots=current.synopsis?.tagRoots;const root=roots?.[0]??'A';return [root,root+'/B',roots?.[1]??'C'];},
+  tags:()=>{const roots=current.synopsis?.tagRoots;const root=roots?.[0]??'A';return tagDocument({tags:[root,root+'/B',roots?.[1]??'C']});},
   activate:note=>{const relation=synopsisRelations.find(item=>note.id.startsWith(item+'-'));if(relation)select(relation);},inspect:()=>{}});
  ctx.register?.(()=>renderer.destroy());
  const mark=(relation:SynopsisRelation)=>{selected=relation;for(const button of canvas.querySelectorAll<HTMLElement>('[data-graph-edit]'))button.setAttribute('aria-pressed',String(button.dataset.graphEdit===selected));};
@@ -41,7 +42,6 @@ export function graphPreview(ctx:SettingsContext,host:HTMLElement,select:(relati
   for(const section of canvas.querySelectorAll<HTMLElement>('section[data-syn-relation]')){
    const relation=section.dataset.synRelation as SynopsisRelation,heading=section.querySelector<HTMLElement>('.em-syn-head')!,title=heading.querySelector<HTMLElement>('h3')!;heading.draggable=true;
    const caption=title.createEl('button',{attr:{type:'button','data-graph-edit':relation,'aria-controls':inspectorId}});while(title.firstChild!==caption)caption.append(title.firstChild!);caption.onclick=()=>select(relation);
-   const controls=heading.querySelector<HTMLElement>('.em-syn-controls')!;controls.empty();controls.createSpan({text:tr('settings.graphLevelSummary',{count:synopsisDepths(ctx.draft)[relation]==='all'?'∞':String(synopsisDepths(ctx.draft)[relation])}),cls:'em-graph-depth-caption'});
    heading.ondragstart=event=>{dragged=relation;event.dataTransfer?.setData('application/x-emergence-synopsis',relation);if(event.dataTransfer)event.dataTransfer.effectAllowed='move';};heading.ondragend=()=>{dragged=undefined;};
    section.ondragover=event=>{if(dragged){event.preventDefault();event.stopPropagation();}};section.ondrop=event=>drop(event,section.dataset.synPosition as SynopsisPosition,relation);
   }

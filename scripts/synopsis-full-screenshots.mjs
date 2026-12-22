@@ -12,7 +12,7 @@ const code=String.raw`(()=>{
    document.body.removeClass('theme-light','theme-dark');document.body.addClass('theme-'+theme);
    wrap=document.body.createDiv({cls:'em-workspace'});wrap.style.cssText='position:fixed;top:0;left:0;width:'+width+'px;height:800px;z-index:99999;background:var(--background-primary)';
    const host=wrap.createDiv(),settings=JSON.parse(JSON.stringify(p.controller.settings()));delete settings.synopsis;delete settings.graphStructure;
-   panel=new p.semantic.constructor(host,()=>settings,()=>{},{activate:()=>{},inspect:()=>{}},()=>{});panel.render(require('/tmp/emergence-synopsis-fixture.cjs').synopsisFixture(),'Dekonstruktion.md');
+   panel=new p.semantic.constructor(host,()=>settings,{activate:()=>{},inspect:()=>{}},()=>{});panel.render(require('/tmp/emergence-synopsis-fixture.cjs').synopsisFixture(),'Dekonstruktion.md');
    await new Promise(r=>window.setTimeout(r,80));wrap.style.height=(host.scrollHeight+2)+'px';host.style.overflow='visible';await new Promise(r=>window.setTimeout(r,80));panel.geometry.draw();
    const height=Math.ceil(host.scrollHeight);await debug.sendCommand('Emulation.setDeviceMetricsOverride',{width:w.getContentBounds().width,height:height+10,deviceScaleFactor:1,mobile:false});await new Promise(r=>window.setTimeout(r,100));panel.geometry.draw();const shot=await debug.sendCommand('Page.captureScreenshot',{format:'png',fromSurface:true,captureBeyondViewport:true,clip:{x:0,y:0,width,height,scale:1}});
    const name='synopse-'+theme+'-'+width+'-vollstaendig.png';require('fs').writeFileSync(OUTPUT+'/'+name,Buffer.from(shot.data,'base64'));state.images.push({name,width,height});

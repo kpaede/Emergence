@@ -1,5 +1,6 @@
 import {t as tr} from './i18n';
-import {MarkdownView, Notice, requestUrl, type App} from 'obsidian';
+import {MarkdownView, Notice, requestUrl, type App, type TFile} from 'obsidian';
+import {applyTagChange, type TagChange, type TagDocument} from './graph/tag-properties';
 import type {AnalysisResult, JournalEntry, Profile, Settings, WikipediaContext, WikipediaRequest} from './types';
 import {GraphService} from './graph/service';
 import {OllamaProvider} from './llm/provider';
@@ -106,12 +107,29 @@ export class EmergenceController {
   if(this.shortcutRuns)void this.shortcutRuns.saved().catch(error=>{this.status=errorMessage(error);});
   this.review.clear(); this.writer.invalidate(); this.status = tr("common.assignment_settings_changed"); this.notify();
  }
- private async saveIdeaSource(path: string): Promise<void> {
+ private async saveOpenEditors(path: string): Promise<void> {
   for (const leaf of this.app.workspace.getLeavesOfType('markdown')) {
    const view = leaf.view;
    if (view instanceof MarkdownView && view.file?.path === path && view.getMode() === 'source') await view.save();
   }
+ }
+ private async saveIdeaSource(path: string): Promise<void> {
+  await this.saveOpenEditors(path);
   await this.graph.refreshBreadcrumbs(path);
+ }
+ async updateSynopsisTag(file: TFile, before: TagDocument, change: TagChange): Promise<TagDocument> {
+  assert(!this.applyingIdea && !this.abort && !this.profilePromptSave, tr('common.an_action_is_already_running'));
+  this.applyingIdea = true;
+  this.notify();
+  try {
+   await this.saveOpenEditors(file.path);
+   assert(file.extension === 'md' && this.app.vault.getFileByPath(file.path) === file, tr('labels.file_is_missing'));
+   let updated = before;
+   await this.app.fileManager.processFrontMatter(file, (properties: Record<string, unknown>) => {
+    updated = applyTagChange(properties,before,change);
+   });
+   return updated;
+  } finally {this.applyingIdea=false;this.notify();}
  }
  async addSynopsisLink(source:string,property:string,target:string,targetKind:'existing'|'unresolved'):Promise<void>{
   assert(!this.applyingIdea&&!this.abort&&!this.profilePromptSave,tr("common.an_action_is_already_running"));

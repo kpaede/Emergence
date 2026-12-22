@@ -14,15 +14,34 @@ Bei ausgeschaltetem Graphen bietet die Suche weiterhin **Öffnen**; **Erkunden**
 
 Die Vorschau und das zugehörige Formular bilden einen gemeinsamen Abschnitt auf der normalen Graph-Einstellungsseite. Bei genügend Platz stehen sie nebeneinander, bei schmaler Breite untereinander. Es öffnet sich kein zusätzliches Fenster und keine weitere Unterseite. Die Vorschau verwendet denselben Renderer wie der Graph, mit synthetischen Beispieldaten; es werden keine Notizinhalte dafür gelesen.
 
-Ein Klick auf einen Bereichsnamen in der Grafik und die Auswahl **Bereich** steuern dasselbe, dauerhaft sichtbare Formular. Ausgeblendete Bereiche bleiben dort auswählbar. Die Vorschau zeigt die Anzahl der Hierarchieebenen als Text; eingestellt wird sie einmalig im Formular.
+Ein Klick auf einen Bereichsnamen in der Grafik und die Auswahl **Bereich** steuern dasselbe, dauerhaft sichtbare Formular. Ausgeblendete Bereiche bleiben dort auswählbar. Unter **Anzeige** schaltest du mit **Ebenen verwenden** die Tiefe für den ausgewählten Bereich ein. Im Seitenpanel und in der Vorschau erscheinen dann ein kleines Ebenensymbol und die eingestellte Zahl.
 
 - **Breadcrumbs-Felder**: zugeordnete Felder und Wiederherstellung der Standardzuordnung. Literatur behält zusätzlich ZotLit als Quelle; freie Verweise stammen aus dem Notiztext.
 - **Anordnung**: Position **Oben**, **Links**, **Rechts**, **Unten**, **Liste unter dem Graphen** oder **Ausgeblendet**. Nur wenn mehrere sichtbare Bereiche dieselbe Position haben, erscheint **Reihenfolge an dieser Position** mit **An erster Stelle** und **Nach „…“**. Das ordnet ganze Bereiche innerhalb ihrer Position an und hat mit der Schreibweise ihrer Überschrift nichts zu tun.
-- **Anzeige**: eigene Überschrift und **Hierarchieebenen** (1, 2, 3 oder alle erreichbaren Beziehungsschritte ab der aktuellen Notiz). Eine leere Überschrift verwendet die übersetzbare Vorgabe.
+- **Anzeige** bestimmt die Überschrift und optional die **Hierarchieebenen**. Eine leere Überschrift verwendet die übersetzbare Vorgabe.
+
+Ohne Ebenen siehst du die direkten Treffer. Standardmäßig ist die Tiefe nur für die Überordnung aktiv. Zuvor gespeicherte Tiefen über 1 bleiben aktiv, bis du sie ausschaltest. Beim Wiedereinschalten bleibt die ausgewählte Zahl erhalten.
+
+Jede Ebene folgt erneut derselben Beziehungsart. Bei einer Unterordnung von Tier über Vogel zu Amsel zeigt 1 den Vogel und 2 zusätzlich die Amsel. Bei Ähnlichkeit zeigt Ebene 2 die ähnlichen Begriffe der direkten Treffer. Daraus folgt keine direkte Ähnlichkeit zum Ausgangsbegriff. Weitere Beispiele erscheinen nur, wenn die verlinkten Beispiele selbst Beispiele haben. **Alle** folgt den erreichbaren Stufen bis zum Ende und verhindert ein endloses Durchlaufen von Zyklen. Die Zahl neben der Überschrift zählt weiterhin die direkten Treffer.
+
+Zusatzfelder wie **Verknüpfte Personen** folgen dem kompakten Punktlayout der freien Verweise und Rückverweise. Für Literatur bleibt das ZotLit-Verzeichnis erhalten.
 
 Überschriften lassen sich weiterhin auf andere Überschriften oder die beschrifteten Zielbereiche unter der Vorschau ziehen. Die Formularauswahl bietet dieselben Änderungen ohne Ziehen. Die Anordnung verändert die Darstellung; eine nach rechts verschobene Überordnung bleibt fachlich eine Überordnung. Feldnamen und Properties werden nicht umbenannt.
 
 **Graph-Darstellung zurücksetzen** setzt Überschriften, Positionen, Reihenfolge und Tiefen zurück und erhält Feldzuordnungen. Änderungen gehören zum gemeinsamen Einstellungsentwurf und werden erst mit **Änderungen speichern** übernommen.
+
+### Tags und Rückverweise
+
+Mit **Doppelte Rückverweise ausblenden** entfallen Dateien, die an anderer Stelle der Ansicht bereits sichtbar sind. **Tags unter Rückverweisen anzeigen** berücksichtigt Eigenschaften und Notiztext. Der Filter **Angezeigte Tags** schließt Untertags ein. Bleibt er leer, siehst du alle Tags.
+
+Bei `#Werk/Film/Drama` öffnet **Werk** den Obertag, **Film** den Pfad `#Werk/Film` und **Drama** den vollständigen Tag im Notebook Navigator.
+
+- **+** zeigt alle Tags der im Graphen betrachteten Notiz und öffnet die Eingabe direkt in der Zeile. Du kannst auch vor, zwischen oder hinter Tags klicken. Neue Tags landen immer unter `tags`. Wähle einen Vorschlag oder bestätige einen neuen Tag mit **Enter**. Auch beim Verlassen übernimmt das Obsidian-Feld eine gültige Eingabe. **Esc** verwirft den aktuellen Entwurf.
+- Ein Doppelklick auf einen Bestandteil, **F2** oder das Kontextmenü öffnet den ganzen Tag zur Bearbeitung. Das kleine runde **×** erscheint beim Zeigen oder bei Tastaturfokus und entfernt den Eintrag aus `tags`.
+- Bei ausdrücklich mit `#` markierten Tags aus anderen Eigenschaften steht der Feldname daneben. Beim Umbenennen bleibt der übrige Feldinhalt erhalten.
+- Ein Schloss kennzeichnet Tags aus dem Fließtext. Diese bearbeitest du nur im Text. Kommt derselbe Tag im Text und im Frontmatter vor, bleiben beide Vorkommen getrennt.
+
+Die Eingabe verwendet nach Möglichkeit Obsidians eigenen Eigenschaften-Editor. Bei fehlender Unterstützung erscheint eine einfache Eingabe mit Vorschlägen aus dem Vault.
 
 ## Mermaid- und Argdown-Vorlagenordner
 

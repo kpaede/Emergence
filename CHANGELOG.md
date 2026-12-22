@@ -1,3 +1,13 @@
+# 0.0.19 – Tags direkt im Graphen bearbeiten und Ebenen pro Bereich wählen
+
+- **Tags bearbeiten** geht direkt in der Tag-Zeile. Über **+** oder eine Lücke zwischen Tags fügst du Einträge zur Eigenschaft `tags` hinzu. Die Eingabe nutzt Obsidians Tag-Vorschläge, wenn der native Editor verfügbar ist.
+- **Ein Klick** auf einen Teil eines verschachtelten Tags öffnet den zugehörigen Pfad im Notebook Navigator. **Doppelklick** oder **F2** bearbeitet den vollständigen Tag. Das kleine runde **×** entfernt einen Eintrag aus `tags`.
+- **Andere Eigenschaften** zeigen ihren Feldnamen neben dem Tag. Beim Umbenennen bleibt der übrige Feldinhalt erhalten. Ein Schloss kennzeichnet Tags aus dem Fließtext, die du direkt im Text bearbeitest.
+- **Ebenen verwenden** lässt sich unter **Einstellungen → Emergence → Graph → Anzeige** je Bereich aktivieren. Der Graph zeigt die gewählte Tiefe mit einem kleinen Symbol. Standardmäßig ist die Funktion nur für Überordnung aktiv. Bereits gespeicherte Tiefen über 1 bleiben erhalten.
+- **Zusätzliche Felder** wie „Verknüpfte Personen“ nutzen ebenfalls die platzsparende Punkttrennung. Das ZotLit-Literaturverzeichnis bleibt unverändert.
+
+Benötigt Obsidian ab 1.15.0. Zur manuellen Installation `main.js`, `manifest.json` und `styles.css` in den Pluginordner kopieren und Emergence neu laden.
+
 # 0.0.18 – Zuordnungen verschieben, Rückverweise filtern und Tags öffnen
 
 - Ziehe einen Begriff am Griff auf eine markierte Gruppe, um die Zuordnung im Frontmatter zu verschieben. Bei mehreren Zielfeldern kannst du nach dem Ablegen eines auswählen. Mit **Esc** brichst du das Ziehen ab.

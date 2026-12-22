@@ -4,10 +4,11 @@ import type {EmergenceController} from '../controller';
 import {button} from './helpers';
 import {disclosure, iconButton, labelWithoutTooltip} from './panel';
 import {RelationsSynopsis} from './relations-synopsis';
+import {createTagEditor} from './synopsis-tag-add';
 import {SynopsisAddModal} from './synopsis-add';
 import {synopsisSourceSettings,type SynopsisSourceControls} from './synopsis-settings';
 import {openSynopsisNote} from './graph-navigation';
-import type {SynopsisDepth, SynopsisNote, SynopsisRelation} from '../graph/synopsis-types';
+import type {SynopsisNote, SynopsisRelation} from '../graph/synopsis-types';
 import {formatZotlitReference} from '../graph/zotlit-bibliography';
 import {NativeViews} from './native-views';
 import {renamedPath} from '../graph/rename';
@@ -21,7 +22,7 @@ export class GraphPanel {
  private addModal?:SynopsisAddModal;private nativeViews!:NativeViews;private refreshSources?:SynopsisSourceControls;private observer?:ResizeObserver;
  private explore=false;private exploreBox!:HTMLInputElement;private focusPath='';private lastActive='';private follow=true;private version=-1;
  private opening?:{file:TFile};
- private depthSave=Promise.resolve();private selectedView='synopsis';private viewSelect!:HTMLSelectElement;private synopsisControls!:HTMLElement;private nativeHost!:HTMLElement;private viewChoices='';
+ private selectedView='synopsis';private viewSelect!:HTMLSelectElement;private synopsisControls!:HTMLElement;private nativeHost!:HTMLElement;private viewChoices='';
  private relabel:()=>void=()=>{};
  private enabled=true;
  constructor(private controller:EmergenceController,private host:HTMLElement,private leaf:WorkspaceLeaf){}
@@ -34,10 +35,11 @@ export class GraphPanel {
   const controls=disclosure(this.synopsisControls,tr("graph.fields_and_sources"));controls.addEventListener('toggle',()=>this.resize());this.refreshSources=synopsisSourceSettings(controls,c,()=>{this.semantic.invalidate();this.renderStructure();});
   this.canvas=this.host.createDiv({cls:'em-graph em-synopsis-canvas',attr:{role:'region'}});labelWithoutTooltip(this.canvas,tr("graph.context"));
   this.semanticHost=this.canvas.createDiv();
-  this.semantic=new RelationsSynopsis(this.semanticHost,c.settings,(relation,depth)=>this.setDepth(relation,depth),{
+  this.semantic=new RelationsSynopsis(this.semanticHost,c.settings,{
    referenceActions:(reference,source)=>literatureActions(c.app,reference,source),
    run:action=>{void c.run(action);},
    tags:path=>documentTags(c.app,path),
+   tagEditor:path=>createTagEditor(c,path),
    openTag:tag=>{void c.run(()=>navigateToTag(c.app,tag));},
    backlinks:path=>graphBacklinkSources(c.app,path,c.settings().hideCompanionBacklinks!==false),
    bibliography:(reference,source)=>formatZotlitReference(c.app,source,reference),
@@ -99,10 +101,6 @@ export class GraphPanel {
   this.semantic.render(this.controller.graph.snapshot,path,file?.basename);
  }
  private add(relation:SynopsisRelation,source:string,field?:string):void{this.addModal?.close();this.addModal=new SynopsisAddModal(this.controller,relation,source,field);this.addModal.open();}
- private setDepth(relation:SynopsisRelation,depth:SynopsisDepth):void{
-  const settings=this.controller.settings();settings.synopsis={...settings.synopsis,depths:{...settings.synopsis?.depths,[relation]:depth}};this.renderStructure();
-  this.depthSave=this.depthSave.catch(()=>{}).then(()=>this.controller.persist());void this.controller.run(()=>this.depthSave);
- }
  exploreNote(path:string):void{this.selectedView='synopsis';this.version=-1;this.update();this.explore=true;this.exploreBox.checked=true;this.follow=false;this.focus(path);}
  private focus(path:string):void{
   this.opening=undefined;

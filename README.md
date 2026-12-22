@@ -57,11 +57,13 @@ More: [Hierarchy reader](docs/hierarchy-reader.md) · [Companion documents](docs
 
 Graph places the current note among its relationships. Broader concepts, narrower concepts, similar ideas and contrasting positions occupy different areas. Map these areas to your existing Breadcrumbs fields under **Settings → Emergence → Graph**; choose their labels, positions, order and relationship depth there.
 
+Enable **Use levels** in settings to choose the depth of each area. By default only broader concepts use levels. With levels disabled, the graph shows direct matches. Each additional level follows the same relationship again.
+
 Select a note to open it. Exploration lets you follow connections while keeping your writing note open. Add a reviewed relationship through a group heading, or move an existing relationship to another field by dragging it. These actions change the corresponding note properties.
 
 Drag a concept by its handle onto a highlighted group. If the group has several destination fields, select one after dropping. Press **Esc** to cancel a drag.
 
-Under **Settings → Emergence → Graph**, you can enable **Hide duplicate backlinks** and **Show tags below backlinks**. Both are off by default. Leave **Visible tags** empty to see all tags from properties and note text, or enter a list such as `#Work, #Place/Berlin` to include those tags and their descendants. Selecting `#Work/Film` opens that exact tag in [Notebook Navigator](https://github.com/johansan/notebook-navigator).
+Under **Settings → Emergence → Graph**, you can enable **Hide duplicate backlinks** and **Show tags below backlinks**. Both are off by default. Leave **Visible tags** empty to see all tags from properties and note text, or enter a list such as `#Work, #Place/Berlin` to include those tags and their descendants. In `#Work/Film`, select **Work** to open the parent tag or **Film** to open the full path in [Notebook Navigator](https://github.com/johansan/notebook-navigator). Select **+** or a gap between tags to insert a tag into the displayed note. Double-click or press **F2** to edit the full tag. The small **×** removes a tag from the `tags` property. Tags in other properties can be renamed in place. A lock marks tags that must be edited in the note body.
 
 The basic graph also works with ordinary Obsidian links. Breadcrumbs supplies additional relationship semantics. Depending on installed plugins, the view selector can include the native local graph, Breadcrumbs views and ZotLit’s bibliography. Automatic companion-document association links are hidden from Emergence’s backlinks by default; your own content links remain visible.
 

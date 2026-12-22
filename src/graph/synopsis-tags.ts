@@ -1,10 +1,12 @@
-import {getAllTags, type App} from 'obsidian';
+import type {App} from 'obsidian';
 import {t} from '../i18n';
 
-export function documentTags(app: App, path: string): string[] {
+import {tagDocument, type TagDocument} from './tag-properties';
+
+export function documentTags(app: App, path: string): TagDocument {
  const file = app.vault.getFileByPath(path);
  const cache = file && app.metadataCache.getFileCache(file);
- return cache ? getAllTags(cache) ?? [] : [];
+ return tagDocument(cache?.frontmatter, cache?.tags?.map(item=>item.tag));
 }
 
 export function tagRoots(input: string): string[] {

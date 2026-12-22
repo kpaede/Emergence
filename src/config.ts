@@ -87,6 +87,10 @@ export function validateSettings(s: Settings): void {
   assert(s.synopsis!==null&&typeof s.synopsis==='object'&&!Array.isArray(s.synopsis),tr("common.invalid_context_configuration"));
   for(const flag of [s.synopsis.hideDuplicateBacklinks,s.synopsis.showTags])assert(flag===undefined||typeof flag==='boolean',tr('settings.invalidGraphPresentation'));
   if(s.synopsis.tagRoots!==undefined)assert(stringArray(s.synopsis.tagRoots),tr('settings.invalidGraphPresentation'));
+  if(s.synopsis.depthEnabled!==undefined){
+   const flags=s.synopsis.depthEnabled;
+   assert(flags!==null&&typeof flags==='object'&&!Array.isArray(flags)&&Object.entries(flags).every(([key,value])=>synopsisRelations.includes(key as typeof synopsisRelations[number])&&typeof value==='boolean'),tr('common.invalid_context_depth'));
+  }
   if(s.synopsis.depths!==undefined)assert(s.synopsis.depths!==null&&typeof s.synopsis.depths==='object'&&!Array.isArray(s.synopsis.depths)&&Object.entries(s.synopsis.depths).every(([key,value])=>synopsisRelations.includes(key as typeof synopsisRelations[number])&&[1,2,3,'all'].includes(value)),tr("common.invalid_context_depth"));
   if(s.synopsis.fields!==undefined)assert(s.synopsis.fields!==null&&typeof s.synopsis.fields==='object'&&!Array.isArray(s.synopsis.fields)&&Object.entries(s.synopsis.fields).every(([key,value])=>synopsisRelations.includes(key as typeof synopsisRelations[number])&&stringArray(value)),tr("common.invalid_context_field_assignment"));
   if(s.synopsis.labels!==undefined)assert(s.synopsis.labels!==null&&typeof s.synopsis.labels==='object'&&!Array.isArray(s.synopsis.labels)&&Object.entries(s.synopsis.labels).every(([key,value])=>synopsisRelations.includes(key as typeof synopsisRelations[number])&&typeof value==='string'&&value.length<=200&&!/[\r\n\0]/u.test(value)),tr('settings.invalidGraphPresentation'));
