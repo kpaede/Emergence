@@ -11,6 +11,7 @@ import type {SynopsisDepth, SynopsisNote, SynopsisRelation} from '../graph/synop
 import {formatZotlitReference} from '../graph/zotlit-bibliography';
 import {NativeViews} from './native-views';
 import {renamedPath} from '../graph/rename';
+import {documentTags, navigateToTag} from '../graph/synopsis-tags';
 import {graphBacklinkSources} from '../graph/companion-backlinks';
 import {literatureActions} from '../graph/zotlit-actions';
 
@@ -36,6 +37,8 @@ export class GraphPanel {
   this.semantic=new RelationsSynopsis(this.semanticHost,c.settings,(relation,depth)=>this.setDepth(relation,depth),{
    referenceActions:(reference,source)=>literatureActions(c.app,reference,source),
    run:action=>{void c.run(action);},
+   tags:path=>documentTags(c.app,path),
+   openTag:tag=>{void c.run(()=>navigateToTag(c.app,tag));},
    backlinks:path=>graphBacklinkSources(c.app,path,c.settings().hideCompanionBacklinks!==false),
    bibliography:(reference,source)=>formatZotlitReference(c.app,source,reference),
    activate:(note,event)=>this.activateSynopsisNote(note,event),inspect:note=>this.inspectSynopsisNote(note),

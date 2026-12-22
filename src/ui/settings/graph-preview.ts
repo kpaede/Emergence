@@ -13,6 +13,7 @@ export function previewGraph(snapshot:GraphSnapshot,settings:Settings):{graph:Gr
  const graph:GraphSnapshot={version:0,builtAt:0,nodes:[],edges:[],fields:[],groups:[],rules:{},partial:false,diagnostics:[],unresolved:[],breadcrumbsVersion:''};
  const note=(id:string,title:string)=>{graph.nodes.push({id,title,exists:true,type:'md',aliases:[],tags:[],mtime:0,size:0});};
  note('preview.md',tr('settings.sampleNote'));
+ note('ref.md',tr('common.back_reference'));
  for(const relation of synopsisRelations){
   const field='preview-'+relation;graph.fields.push(field);mapped[relation]=[field];
   let source='preview.md';
@@ -27,7 +28,10 @@ export function graphPreview(ctx:SettingsContext,host:HTMLElement,select:(relati
  const preview=host.createDiv({cls:'em-graph-settings-preview em-workspace'}),canvas=preview.createDiv({cls:'em-graph-settings-canvas'});
  nameWithoutTooltip(canvas,tr('settings.graphPreview'));
  let selected:SynopsisRelation='broader',dragged:SynopsisRelation|undefined,current=ctx.draft;
- const renderer=new RelationsSynopsis(canvas,()=>current,(relation,depth)=>{ctx.draft.synopsis={...ctx.draft.synopsis,depths:{...ctx.draft.synopsis?.depths,[relation]:depth}};ctx.changed();changed(relation);}, {activate:note=>{const relation=synopsisRelations.find(item=>note.id.startsWith(item+'-'));if(relation)select(relation);},inspect:()=>{}});
+ const renderer=new RelationsSynopsis(canvas,()=>current,(relation,depth)=>{ctx.draft.synopsis={...ctx.draft.synopsis,depths:{...ctx.draft.synopsis?.depths,[relation]:depth}};ctx.changed();changed(relation);}, {
+  backlinks:()=>['links-1.md','ref.md'],
+  tags:()=>{const roots=current.synopsis?.tagRoots;const root=roots?.[0]??'A';return [root,root+'/B',roots?.[1]??'C'];},
+  activate:note=>{const relation=synopsisRelations.find(item=>note.id.startsWith(item+'-'));if(relation)select(relation);},inspect:()=>{}});
  ctx.register?.(()=>renderer.destroy());
  const mark=(relation:SynopsisRelation)=>{selected=relation;for(const button of canvas.querySelectorAll<HTMLElement>('[data-graph-edit]'))button.setAttribute('aria-pressed',String(button.dataset.graphEdit===selected));};
  const drop=(event:DragEvent,position:SynopsisPosition,before?:SynopsisRelation)=>{if(!dragged)return;event.preventDefault();event.stopPropagation();placeSynopsis(ctx.draft,dragged,position,before);selected=dragged;dragged=undefined;ctx.changed();changed(selected);};

@@ -115,3 +115,44 @@ describe('graph term editing', () => {
   expect(move).toHaveBeenCalledWith('Quelle.md', 'Quelle.md', 'Alt.md', ['Überbau'], 'Reibung'); synopsis.destroy();
  });
 });
+
+describe('synopsis registers', () => {
+ it('hides only files rendered at the selected depth and placement, including ancestor paths', async () => {
+  const f = await writerFixture(), host = document.body.createDiv();
+  f.snapshot.edges = [edge('Quelle.md','Alt.md'),edge('Alt.md','Ziel.md'),edge('Quelle.md','Ordner/Ziel.md',{field:'Reibung'})];
+  const actions = {activate:vi.fn(), inspect:vi.fn(), backlinks:()=>['Alt.md','Ziel.md','Ordner/Ziel.md','Isoliert.md','Alt.md']};
+  const panel = new RelationsSynopsis(host, () => f.settings, () => {}, actions);
+  const links = () => {
+   panel.render(f.snapshot, 'Quelle.md');
+   const ids = [...host.querySelectorAll<HTMLElement>('.em-syn-backlinks a')].map(a=>a.dataset.emNote);
+   expect(Number(host.querySelector('.em-syn-backlinks .em-syn-count')!.textContent)).toBe(ids.length);
+   return ids;
+  };
+  expect(links()).toHaveLength(4);
+  f.settings.synopsis = {hideDuplicateBacklinks:true, depths:{broader:1}};
+  expect(links()).toEqual(['Ziel.md','Isoliert.md']);
+  f.settings.synopsis.depths = {broader:2};
+  expect(links()).toEqual(['Isoliert.md']);
+  f.settings.synopsis.placements = {friction:{position:'hidden',order:0}};
+  expect(links()).toEqual(['Ordner/Ziel.md','Isoliert.md']);
+  panel.destroy();
+ });
+ it('reads tags only when enabled and opens the full original path from the focused note', async () => {
+  const f = await writerFixture(), host = document.body.createDiv();
+  const tags = vi.fn(()=>['#Werk/Film/Drama','#werk/Film/drama','#Werke','#Ort/Berlin','#Ort','#Werk']), openTag=vi.fn();
+  const panel = new RelationsSynopsis(host, () => f.settings, () => {}, {activate:vi.fn(),inspect:vi.fn(),backlinks:()=>[],tags,openTag});
+  panel.render(f.snapshot,'Quelle.md');
+  expect(tags).not.toHaveBeenCalled();
+  f.settings.synopsis = {showTags:true,tagRoots:['#werk','Ort/Berlin']};
+  panel.render(f.snapshot,'Alt.md');
+  expect(tags).toHaveBeenCalledWith('Alt.md');
+  const buttons = [...host.querySelectorAll<HTMLButtonElement>('.em-syn-backlinks + .em-syn-tags button')];
+  expect(buttons.map(b=>b.textContent)).toEqual(['#Werk/Film/Drama','#Ort/Berlin','#Werk']);
+  buttons[0]!.click();
+  expect(openTag).toHaveBeenCalledWith('#Werk/Film/Drama');
+  f.settings.synopsis.tagRoots = [];
+  panel.render(f.snapshot,'Alt.md');
+  expect(host.querySelectorAll('.em-syn-tags button')).toHaveLength(5);
+  panel.destroy();
+ });
+});

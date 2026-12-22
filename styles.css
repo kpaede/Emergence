@@ -3736,7 +3736,9 @@ button.eome-tool-preview[data-content=argument].has-outgoing {
   right: 100%;
   top: 0;
   opacity: 0;
-  pointer-events: none;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
   width: var(--em-syn-inset);
   min-width: 0;
   height: 1.35em;
@@ -3745,6 +3747,23 @@ button.eome-tool-preview[data-content=argument].has-outgoing {
   background-color: var(--background-primary);
 }
 .em-workspace .em-syn-term:is(:hover, :focus-within) > .em-term-handle { opacity: 1; pointer-events: auto; z-index: 1; }
+.em-syn-term > .em-term-handle svg { pointer-events: none; }
+.em-workspace .em-syn-drop-ready { outline: 1px dashed var(--text-muted); outline-offset: -1px; }
+.em-syn-drag-label {
+  position: fixed;
+  pointer-events: none;
+  z-index: var(--layer-dragged-item, 9999);
+  top: calc(var(--em-drag-y) + 10px);
+  left: min(calc(var(--em-drag-x) + 10px), 100vw - min(45vw, 18em));
+  max-width: min(45vw, 18em);
+  padding: 3px 7px;
+  border-radius: var(--radius-s);
+  box-shadow: var(--shadow-s);
+  background: var(--background-secondary);
+  color: var(--text-normal);
+  font-size: var(--font-ui-small);
+  overflow-wrap: anywhere;
+}
 .em-syn-add-modal .em-syn-add-field { padding: 0 12px 8px; }
 .em-syn-add-modal .internal-link { color: var(--link-color); }
 .em-syn-add-modal .is-unresolved { color: var(--link-unresolved-color); opacity: var(--link-unresolved-opacity); }
@@ -4915,3 +4934,23 @@ body.is-mobile .em-shortcut-context-option { min-block-size: 44px; }
 .em-workshop-block-stage, .em-workshop-block-stage > .workspace-leaf-content,
 .em-workshop-block-stage .view-content { width:100%; height:100%; padding:0; overflow:hidden; }
 .em-workshop-block-stage .view-header { display:none; }
+
+.em-workspace .em-syn-tags button.em-syn-tag {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  height: auto;
+  min-height: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  font: inherit;
+  color: var(--link-color);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.em-workspace .em-syn-tags button.em-syn-tag:is(:hover, :focus-visible) {
+  color: var(--link-color-hover);
+  text-decoration: underline;
+}

@@ -59,6 +59,10 @@ Der Graph stellt die aktuelle Notiz in den Zusammenhang ihrer Beziehungen. Über
 
 Wähle eine Notiz, um sie zu öffnen. Im Erkundungsmodus folgst du Verbindungen, während deine Schreibnotiz geöffnet bleibt. Über eine Gruppenüberschrift ergänzt du eine geprüfte Beziehung; durch Ziehen verschiebst du eine bestehende Zuordnung in ein anderes Feld. Diese Aktionen ändern die betreffenden Notiz-Properties.
 
+Ziehe einen Begriff am Griff auf eine markierte Gruppe. Bei mehreren Zielfeldern wählst du das Feld nach dem Ablegen aus. Mit **Esc** brichst du das Ziehen ab.
+
+Unter **Einstellungen → Emergence → Graph** kannst du **Doppelte Rückverweise ausblenden** und **Tags unter Rückverweisen anzeigen** aktivieren. Beide Optionen sind zunächst ausgeschaltet. Lass **Angezeigte Tags** leer, um alle Tags aus den Eigenschaften und dem Text zu sehen. Gib beispielsweise `#Werk, #Ort/Berlin` ein, um diese Tags und ihre Untertags einzubeziehen. Ein Klick auf `#Werk/Film` wählt genau diesen Tag im [Notebook Navigator](https://github.com/johansan/notebook-navigator) aus.
+
 Der grundlegende Graph funktioniert auch mit normalen Obsidian-Links. Breadcrumbs ergänzt die Beziehungssemantik. Je nach installierten Plugins kann die Ansichtsauswahl außerdem den lokalen Obsidian-Graph, Breadcrumbs-Ansichten und ZotLits Literaturverzeichnis enthalten. Automatische Begleitdokument-Zuordnungen werden in Emergence-Rückverweisen standardmäßig ausgeblendet; eigene inhaltliche Links bleiben sichtbar.
 
 Mehr dazu: [Graph-Konfiguration und Einstellungen](docs/PREFERENCES.md).

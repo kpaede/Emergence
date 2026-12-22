@@ -1,3 +1,14 @@
+# 0.0.18 – Zuordnungen verschieben, Rückverweise filtern und Tags öffnen
+
+- Ziehe einen Begriff am Griff auf eine markierte Gruppe, um die Zuordnung im Frontmatter zu verschieben. Bei mehreren Zielfeldern kannst du nach dem Ablegen eines auswählen. Mit **Esc** brichst du das Ziehen ab.
+- Die Verbindung vom aktuellen Begriff knickt nach links zur Überschrift **Unterordnung** ab. Auf schmalen Seitenleisten verläuft sie oberhalb der Bedienelemente.
+- **Doppelte Rückverweise ausblenden** zeigt nur Dateien, die an keiner anderen Stelle der aktuellen Ansicht erscheinen.
+- **Tags unter Rückverweisen anzeigen** übernimmt Tags aus den Eigenschaften und dem Notiztext. Der Filter schließt Untertags ein. Ein Klick öffnet den vollständigen Tag im Notebook Navigator, sofern das Plugin aktiv ist.
+
+Beide Anzeigeoptionen findest du unter **Einstellungen → Emergence → Graph**. Sie sind zunächst deaktiviert. Lass **Angezeigte Tags** leer, um alle Tags zu sehen.
+
+Benötigt Obsidian ab 1.15.0. Zur manuellen Installation `main.js`, `manifest.json` und `styles.css` in den Pluginordner kopieren und Emergence neu laden.
+
 # 0.0.17 – Schnellerer Notizwechsel und kompakte Kontextansicht
 
 - Beim Öffnen einer Markdown-Notiz zeigt die Seitenleiste den bereits bekannten Kontext an, während Obsidian die Datei lädt. Neu angelegte Notizen erscheinen mit ihrem Titel, bis der Graph ihre Verbindungen ergänzt.

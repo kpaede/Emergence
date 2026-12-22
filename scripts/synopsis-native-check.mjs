@@ -59,9 +59,12 @@ const code=String.raw`(()=>{
    const leftList=box('.em-syn-similar ul'),rightList=box('.em-syn-friction ul');
    const near=(a,b)=>Math.abs(a-b)<0.6;
    const axis=(leftHead.top+leftHead.bottom)/2,inline=host.querySelector('.em-syn-middle').classList.contains('is-inline');
-   const center=(f.left+f.right)/2-base.left,stop=box('.em-syn-narrower .em-syn-head').top-base.top-5;
+   const center=(f.left+f.right)/2-base.left,head=box('.em-syn-narrower .em-syn-head'),endpoint=geometries.endpoints.find(e=>e.kind==='narrower');
+   const beside=head.right-base.left+4<center-4,stop=head.top-base.top+(beside?head.height/2:-8);
+   assert(endpoint.x<center&&geometries.segments.some(s=>near(s.x1,endpoint.x)&&near(s.x2,center)&&near(s.y1,stop)&&near(s.y2,stop)),'Missing left turn to bottom heading');
+   assert(beside?near(endpoint.x,head.right-base.left+4):near(endpoint.y,head.top-base.top-2),'Bottom endpoint misses heading');
    assert(geometries.segments.some(s=>near(s.x1,center)&&near(s.x2,center)&&near(s.y1,f.bottom-base.top)&&near(s.y2,stop)),'Missing central axis '+JSON.stringify({center,stop,focusBottom:f.bottom-base.top,segments:geometries.segments}));
-   assert(geometries.segments.every(s=>s.y2<=stop+0.6&&s.x1>=0&&s.x2<=base.width),'Axis outside core');
+   assert(geometries.segments.every(s=>s.y2<=endpoint.y+0.6&&s.x1>=0&&s.x2<=base.width),'Axis outside core');
    assert(geometries.endpoints.filter(pt=>pt.note).length===(width===500?2:4),'Individual direct edges');
    for(const [kind,x] of [['similar',leftHead.right+4],['friction',rightHead.left-4]]){
     assert(geometries.endpoints.some(pt=>pt.kind===kind&&near(pt.y,axis-base.top)&&near(pt.x,x-base.left)),'Heading connection '+kind);
@@ -139,7 +142,18 @@ const code=String.raw`(()=>{
 })()`;
 evaluate(code.replaceAll('LAYOUT_ONLY',String(layoutOnly)).replaceAll('OUT',JSON.stringify(out)));
 let final;
-for(let i=0;i<240;i++){const state=evaluate('({done:window.__emSynCheck.done,cleaned:window.__emSynCheck.cleaned,failure:window.__emSynCheck.failure,report:window.__emSynCheck.report})');if(state.done&&state.cleaned){final=state;break;}await new Promise(r=>setTimeout(r,150));}
+// Keep CLI responses small. A full multi-width report can fill the pipe
+// before the Obsidian CLI exits, even when every assertion has passed.
+for(let i=0;i<240;i++){
+ const state=evaluate('({done:window.__emSynCheck.done,cleaned:window.__emSynCheck.cleaned,failure:window.__emSynCheck.failure})');
+ if(state.done&&state.cleaned){
+  const summary=evaluate('(()=>{const {cases,...rest}=window.__emSynCheck.report;return {count:cases.length,rest};})()');
+  const cases=Array.from({length:summary.count},(_,i)=>evaluate('window.__emSynCheck.report.cases['+i+']'));
+  final={...state,report:{...summary.rest,cases}};
+  break;
+ }
+ await new Promise(r=>setTimeout(r,150));
+}
 if(!final)throw new Error('Native synopsis checks timed out; see window.__emSynCheck.');
 final.report.sourceNoteUnchanged=layoutOnly?null:hash()===before;final.report.layoutOnly=layoutOnly;final.report.checkedAt=new Date().toISOString();
 writeFileSync(resolve(out,'native-checks.json'),JSON.stringify(final,null,2)+'\n');

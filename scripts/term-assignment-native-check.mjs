@@ -3,7 +3,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {evaluate} from './obsidian-cli.mjs';
 
-/** Render a separate synthetic graph. Every action is a recording callback, never a vault write. */
+/** Render a separate synthetic graph. A temporary Markdown file exercises the controller and writer without touching the vault. */
 async function check(out) {
  const view = app.workspace.getLeavesOfType('emergence-graph')[0]?.view, c = app.plugins.plugins.emergence.controller;
  if (!view?.graphPanel?.semantic || c.abort || c.applyingIdea) throw Error('Keine freie Graph-Testumgebung.');
@@ -20,11 +20,35 @@ async function check(out) {
  root.style.cssText = 'position:fixed;left:10px;top:10px;width:280px;height:660px;z-index:100000;background:var(--background-primary);';
  const canvas = root.createDiv({cls: 'em-graph em-synopsis-canvas'}); canvas.style.cssText = 'position:relative;flex:1;min-height:0;';
  const host = canvas.createDiv(), Semantic = view.graphPanel.semantic.constructor;
- const synopsis = new Semantic(host, () => settings, () => {}, {activate: () => {}, inspect: () => {}}, (...args) => additions.push(args), () => {}, {ready: () => true, move: (...args) => moves.push(args)});
+ const fs=require('fs'), fixture=out+'/Quelle.md';
+ const initial='---\nÄhnlichkeit: ["[['+titles[3]+']]"]\nkeep: intact\n---\nSample body\n';
+ fs.writeFileSync(fixture,initial,{flag:'wx'});
+ let writes=0, moveResult;
+ const files=new Map(graph.nodes.map(({id})=>[id,{path:id,stat:{mtime:1,size:1}}]));
+ const sandbox={
+  workspace:{getLeavesOfType:()=>[]},
+  metadataCache:{getFirstLinkpathDest:link=>files.get(link+'.md')},
+  vault:{getFileByPath:path=>files.get(path),
+   read:async file=>{if(file.path!=='Quelle.md')throw Error('Unexpected read');return fs.readFileSync(fixture,'utf8');},
+   process:async(file,update)=>{
+    if(file.path!=='Quelle.md')throw Error('Unexpected destination');
+    const text=update(fs.readFileSync(fixture,'utf8'));fs.writeFileSync(fixture,text);writes++;return text;
+   }}
+ };
+ const isolated=new c.constructor(sandbox,()=>settings,async()=>{},[]);
+ isolated.graph.snapshot=graph;
+ isolated.graph.refreshBreadcrumbs=async()=>{};
+ const move=(...args)=>{
+  moves.push(args);
+  if(moves.length===2)moveResult=isolated.moveSynopsisLink(...args).then(()=>true,error=>String(error));
+ };
+ const synopsis = new Semantic(host, () => settings, () => {}, {activate: () => {}, inspect: () => {}}, (...args) => additions.push(args), () => {}, {ready: () => true, move});
  const assert = (name, value) => {if (!value) throw Error(name);};
  const wait = () => new Promise(resolve => window.setTimeout(resolve, 80));
  try {
   synopsis.render(graph, 'Quelle.md'); await wait();
+  for(let i=0;i<100&&getComputedStyle(host).getPropertyValue('--em-syn-inset').trim()!=='12px';i++)await wait();
+  assert('Synopsis stylesheet loaded',getComputedStyle(host).getPropertyValue('--em-syn-inset').trim()==='12px');
   for (const width of [280, 360, 480]) {
    root.style.width = width + 'px'; synopsis.refresh(); await wait(); synopsis.geometry.draw();
    assert('Kein horizontaler Überlauf bei ' + width + ': ' + JSON.stringify({client:host.clientWidth,scroll:host.scrollWidth,overflow:[...host.querySelectorAll('*')].filter(el=>el.getBoundingClientRect().right>host.getBoundingClientRect().right+1).slice(0,12).map(el=>({cls:el.className,x:el.getBoundingClientRect().x,w:el.getBoundingClientRect().width,box:getComputedStyle(el).boxSizing}))}), host.scrollWidth <= host.clientWidth + 1);
@@ -53,6 +77,41 @@ async function check(out) {
   handle.dispatchEvent(new MouseEvent('mouseover', {bubbles: true})); await wait();
   assert('SVG-Linien beim Einblenden unverändert', lines === host.querySelector('.em-syn-edges').innerHTML);
   handle.blur(); assert('Griff ohne Hover unsichtbar', getComputedStyle(handle).opacity === '0');
+  const debug = require('@electron/remote').getCurrentWindow().webContents.debugger;
+  assert('Debugger already in use', !debug.isAttached());
+  debug.attach('1.3');
+  try {
+   const mouse = async (type,x,y,buttons) => {
+    await debug.sendCommand('Input.dispatchMouseEvent',{type,x,y,buttons,button:type==='mouseMoved'?'none':'left',clickCount:type==='mouseMoved'?0:1});
+   };
+   const start=handle.getBoundingClientRect(), end=destination.querySelector('h3').getBoundingClientRect();
+   const x=start.left+start.width/2, y=start.top+start.height/2, dx=end.left+end.width/2, dy=end.top+end.height/2;
+   await mouse('mouseMoved',x+15,y,0);await mouse('mouseMoved',x,y,0);await wait();
+   assert('Griff erreichbar',handle.contains(document.elementFromPoint(x,y)));
+   assert('Ziel erreichbar',destination.contains(document.elementFromPoint(dx,dy)));
+   await mouse('mousePressed',x,y,1);
+   try {
+    await mouse('mouseMoved',x+8,y,1);
+    await mouse('mouseMoved',dx,dy,1);await wait();
+    assert('Ziel bei Mausbewegung aktiv',destination.classList.contains('em-term-drop-active'));
+   } finally {await mouse('mouseReleased',dx,dy,0);}
+   assert('Ein Maus-Drag löst exakt einen weiteren Auftrag aus',moves.length===2&&moves[1][4]==='Reibung');
+   assert('Markierung entfernt',!host.querySelector('.em-term-drop-active'));
+   const result=await moveResult, text=fs.readFileSync(fixture,'utf8');
+   assert('Frontmatter move failed: '+result,result===true&&writes===1);
+   assert('Exactly one destination link',text.includes('Ähnlichkeit: []')&&text.split('[['+titles[3]+']]').length===2&&text.indexOf('Reibung:')>=0&&text.indexOf('Reibung:')<text.indexOf('[['));
+   assert('Unrelated content preserved',text.includes('keep: intact')&&text.endsWith('---\nSample body\n'));
+   await mouse('mouseMoved',x,y,0);
+   await mouse('mousePressed',x,y,1);
+   try {
+    await mouse('mouseMoved',dx,dy,1);await wait();
+    assert('Drag starts again',destination.classList.contains('em-term-drop-active'));
+    document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+   } finally {await mouse('mouseReleased',dx,dy,0);}
+   assert('Escape cancels the gesture',moves.length===2&&writes===1&&!host.querySelector('.em-syn-drop-ready')&&!document.querySelector('.em-syn-drag-label'));
+   report.escapeCancelled=true;
+   report.pointerDrag=true;report.temporaryFileWrites=writes;report.frontmatterMoved=true;
+  } finally {debug.detach();}
   graph.nodes[0].tags = ['#Werk/Film']; graph.version++; synopsis.render(graph, 'Quelle.md'); await wait();
   for (const field of ['Konzept', 'Komponist_in', 'Autor_in', 'Künstler_in', 'Regisseur_in', 'Librettist_in']) assert('Werk-Feld verfügbar: ' + field, !!host.querySelector('[data-syn-field="' + field + '"].em-term-drop'));
   assert('Benutzereinstellungen unverändert', settingsBefore === JSON.stringify(c.settings()));

@@ -59,6 +59,10 @@ Graph places the current note among its relationships. Broader concepts, narrowe
 
 Select a note to open it. Exploration lets you follow connections while keeping your writing note open. Add a reviewed relationship through a group heading, or move an existing relationship to another field by dragging it. These actions change the corresponding note properties.
 
+Drag a concept by its handle onto a highlighted group. If the group has several destination fields, select one after dropping. Press **Esc** to cancel a drag.
+
+Under **Settings → Emergence → Graph**, you can enable **Hide duplicate backlinks** and **Show tags below backlinks**. Both are off by default. Leave **Visible tags** empty to see all tags from properties and note text, or enter a list such as `#Work, #Place/Berlin` to include those tags and their descendants. Selecting `#Work/Film` opens that exact tag in [Notebook Navigator](https://github.com/johansan/notebook-navigator).
+
 The basic graph also works with ordinary Obsidian links. Breadcrumbs supplies additional relationship semantics. Depending on installed plugins, the view selector can include the native local graph, Breadcrumbs views and ZotLit’s bibliography. Automatic companion-document association links are hidden from Emergence’s backlinks by default; your own content links remain visible.
 
 More: [Graph configuration and preferences](docs/PREFERENCES.md).

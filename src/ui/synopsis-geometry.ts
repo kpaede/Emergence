@@ -97,8 +97,18 @@ export class SynopsisGeometry {
   }
   const bottom = this.diagram.querySelector<HTMLElement>('section[data-syn-position="bottom"]');
   if (bottom) {
-   end = bottom.getBoundingClientRect().top-base.top-5;
-   endpoints.push({x:center,y:end,side:'left',kind:bottom.dataset.synRelation!,note:''});
+   const head = bottom.querySelector('.em-syn-head')!.getBoundingClientRect();
+   const right = head.right - base.left + 4;
+   // At narrow widths the controls occupy the center. Turn above the heading
+   // and approach the title from above instead of crossing the controls.
+   const beside = right < center - 4;
+   const title = bottom.querySelector('h3')!.getBoundingClientRect();
+   const x = beside ? right : Math.min(center / 2, title.left - base.left + title.width / 2);
+   end = head.top - base.top + (beside ? head.height / 2 : -8);
+   const y = beside ? end : head.top - base.top - 2;
+   wire(center,end,x,end);
+   if (!beside) wire(x,end,x,y);
+   endpoints.push({x,y,side:'right',kind:bottom.dataset.synRelation!,note:''});
   }
   if (end > focusBottom) wire(center,focusBottom,center,end);
 
