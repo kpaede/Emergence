@@ -3616,7 +3616,7 @@ button.eome-tool-preview[data-content=argument].has-outgoing {
 .em-connection-path button { max-width: 100%; height: auto; white-space: normal; text-align: start; }
 .em-path-matches { display: flex; flex-direction: column; gap: 4px; }
 .em-graph-split[hidden], .em-graph-axes[hidden], .em-graph-companions[hidden], .em-graph-paths[hidden] { display: none; }
-.em-graph-explore { flex: 0 0 auto; margin: 0; font-size: var(--font-ui-small); }
+.em-graph-explore { flex: 0 1 auto; margin: 0; font-size: var(--font-ui-small); }
 .em-graph-axes > button { height: auto; min-height: 26px; padding: 3px 6px; font-size: var(--font-ui-smaller); background: var(--background-secondary); box-shadow: none; border: 1px solid var(--background-modifier-border); }
 .em-companion-row > button.clickable-icon { flex: 0 0 auto; }
 
@@ -3788,7 +3788,7 @@ button.eome-tool-preview[data-content=argument].has-outgoing {
 /* Native views are original registered renderers in isolated containers, never relocated tabs. */
 .em-panel-graph { display:flex; flex-direction:column; gap:0; padding:0; overflow:hidden; }
 .em-panel-graph > .em-field { flex:none; margin:var(--size-4-3); }
-.em-synopsis-heading { display:flex; align-items:center; justify-content:space-between; }
+.em-synopsis-heading { display:flex; align-items:center; flex-wrap:wrap; gap:var(--size-4-1); }
 .em-synopsis-heading h3 { margin:0; font-size:var(--font-ui-medium); }
 .em-panel-graph > .em-disclosure { margin-block:var(--size-4-2); }
 .em-synopsis-canvas { position:relative; flex:1 1 0; height:auto; min-height:0; border:0; border-radius:0; }
@@ -3798,7 +3798,10 @@ button.eome-tool-preview[data-content=argument].has-outgoing {
 .em-native-host > .workspace-leaf-content > .view-content { height:100%; }
 
 .em-synopsis-controls { position:relative; flex:none; padding:0 var(--size-4-3) var(--size-4-2); max-height:45%; overflow:auto; }
-.em-synopsis-controls > .em-synopsis-heading { position:absolute; right:var(--size-4-3); top:0; }
+.em-graph-navigation { display:flex; align-items:center; margin-inline-start:auto; gap:var(--size-2-1); }
+.em-graph-navigation .clickable-icon { width:24px; height:24px; padding:3px; --icon-size:16px; }
+.is-mobile .em-graph-navigation .clickable-icon { width:32px; height:32px; }
+.em-graph-navigation .clickable-icon:disabled { opacity:0.35; cursor:default; }
 .em-synopsis-controls[hidden], .em-synopsis-canvas[hidden], .em-native-views[hidden] { display:none; }
 .em-native-views { flex:1 1 0; min-height:0; overflow:hidden; }
 .em-native-views > [data-native-view] { width:100%; height:100%; }

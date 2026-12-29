@@ -1,5 +1,4 @@
 import {receiveAgencyResult} from './agency/execution';
-import {GraphRefresh} from './graph/refresh';
 import {ShortcutRuns} from './shortcuts/runs';
 import {registerShortcutCallbacks} from './shortcuts/register';
 import {CompanionService} from './companion/service';
@@ -88,25 +87,28 @@ export default class EmergencePlugin extends EomeHost {
   this.localizedCommand("common.refresh_breadcrumbs_and_graph",{id: 'refresh-graph', callback: () => {void c.run(async () => {await c.refreshKnowledgeGraph(true);});}});
   this.applyFeatures();
   const views=()=>this.workspaces.views();
-  const refresh=new GraphRefresh({enabled:()=>knowledgeFeaturesEnabled(this.settings),visible:()=>views().some(view=>view.usesKnowledgeGraph),interacting:()=>views().some(view=>view.companionPanel?.draggingEntries),rebuild:()=>c.graph.rebuild(),refresh:()=>c.graph.refreshBreadcrumbs(),changed:()=>c.notify(),error:reason=>{void c.run(()=>{throw reason;});}});
-  this.register(()=>refresh.dispose());c.knowledgeViewOpened=()=>refresh.show();c.refreshKnowledgeGraph=force=>refresh.flush(force);
-  const schedule=()=>refresh.invalidate();
-  this.registerEvent(this.app.metadataCache.on('changed',()=>refresh.invalidate(true)));
-  this.registerEvent(this.app.metadataCache.on('resolve',schedule));
-  this.registerEvent(this.app.metadataCache.on('resolved',()=>{c.graph.resolved=true;schedule();}));
+  const graph=c.graph,refresh=graph.refresh;
+  graph.enabled=()=>knowledgeFeaturesEnabled(this.settings);
+  graph.visible=()=>views().some(view=>view.usesKnowledgeGraph);
+  graph.interacting=()=>c.applyingIdea||views().some(view=>!!view.companionPanel?.draggingEntries);
+  graph.onError=reason=>{void c.run(()=>{throw reason;});};
+  c.knowledgeViewOpened=()=>{graph.checkIntegration();refresh.show();};
+  c.refreshKnowledgeGraph=force=>{graph.checkIntegration();return refresh.flush(force);};
+  this.registerEvent(this.app.metadataCache.on('changed',(file,text)=>{refresh.metadataStarted();graph.fileChanged(file,text);}));
+  this.registerEvent(this.app.metadataCache.on('resolve',file=>refresh.invalidate(false,'resolve',file.path)));
+  this.registerEvent(this.app.metadataCache.on('resolved',()=>{graph.resolved=true;graph.checkIntegration();refresh.metadataResolved();}));
   this.registerEvent(this.app.vault.on('rename',(file,oldPath)=>{
    c.activePath=renamedPath(c.activePath,oldPath,file.path);
    for(const view of views())view.onNoteRename(oldPath,file.path);
-   refresh.invalidate(true);
+   refresh.invalidate(false,'rename');
   }));
-  this.registerEvent(this.app.vault.on('delete',schedule));
-  this.registerEvent(this.app.vault.on('create',schedule));
-  registerActiveDocument(this,view=>{c.captureActive(view);c.notify();});
+  this.registerEvent(this.app.vault.on('delete',()=>refresh.invalidate(false,'delete')));
+  this.registerEvent(this.app.vault.on('create',()=>refresh.invalidate(false,'create')));
+  registerActiveDocument(this,view=>{const {activePath,selection}=c;c.captureActive(view);if(activePath!==c.activePath||selection!==c.selection)c.notify();});
   this.registerEvent(this.app.workspace.on('css-change', () => {
    for(const view of views())view.refreshTheme();
   }));
-  this.app.workspace.onLayoutReady(() => {this.companionService.start();void c.run(()=>this.workspaces.migrate());c.captureActive();if(knowledgeFeaturesEnabled(this.settings)){c.rebuild();refresh.invalidate(true);}void this.templateFolders.refresh('mermaid');void this.templateFolders.refresh('argdown');});
-  this.registerInterval(window.setInterval(schedule, 30000));
+  this.app.workspace.onLayoutReady(() => {this.companionService.start();void c.run(()=>this.workspaces.migrate());c.captureActive();if(knowledgeFeaturesEnabled(this.settings))void c.run(()=>graph.rebuild('startup'));void this.templateFolders.refresh('mermaid');void this.templateFolders.refresh('argdown');});
  }
  private localizedCommand(key:TranslationKey,definition:Omit<Command,'name'>):void{
   const gated:Record<string,Feature>={'open-mermaid-editor':'mermaid','open-argdown-editor':'argdown','analyze-current-note':'fieldIdeas','refresh-graph':'graph'},feature=gated[definition.id];
@@ -117,7 +119,7 @@ export default class EmergencePlugin extends EomeHost {
  }
  async flushFeature(feature:Feature):Promise<void>{if(feature==='companion')await this.companionService.flush();for(const view of this.workspaces.views()){if(feature==='mermaid')await view.mermaidPanel?.flush();if(feature==='argdown')await view.argdownPanel?.flush();if(feature==='tetrad')await view.tetradPanel?.flush();if(feature==='companion')await view.companionPanel?.flush();}if(feature==='companion')await this.companionService.flush();}
  applyFeatures():void{
-  const knowledge=knowledgeFeaturesEnabled(this.settings);if(this.knowledgeActive===false&&knowledge)void this.controller.run(async()=>{await this.controller.graph.refreshBreadcrumbs();this.controller.rebuild();});this.knowledgeActive=knowledge;
+  const knowledge=knowledgeFeaturesEnabled(this.settings);if(this.knowledgeActive===false&&knowledge)void this.controller.run(()=>this.controller.graph.rebuild('enable'));this.knowledgeActive=knowledge;
   if(this.ribbon)this.ribbon.hidden=!anyFeatureEnabled(this.settings);
   for(const view of this.workspaces.views())view.applyFeatures();
   if(featureEnabled(this.settings,'companion'))this.app.workspace.onLayoutReady(()=>this.companionService.resume());

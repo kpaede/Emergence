@@ -14,7 +14,7 @@ export function previewGraph(snapshot:GraphSnapshot,settings:Settings):{graph:Gr
  const graph:GraphSnapshot={version:0,builtAt:0,nodes:[],edges:[],fields:[],groups:[],rules:{},partial:false,diagnostics:[],unresolved:[],breadcrumbsVersion:''};
  const note=(id:string,title:string)=>{graph.nodes.push({id,title,exists:true,type:'md',aliases:[],tags:[],mtime:0,size:0});};
  note('preview.md',tr('settings.sampleNote'));
- note('ref.md',tr('common.back_reference'));
+ note('ref.md',tr('common.linking_note'));
  for(const relation of synopsisRelations){
   const field='preview-'+relation;graph.fields.push(field);mapped[relation]=[field];
   let source='preview.md';

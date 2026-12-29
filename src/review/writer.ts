@@ -16,7 +16,7 @@ export interface WriterIO {
  version(path: string): FileVersion | undefined;
  process(path: string, update: (text: string) => string): Promise<string>;
  resolve(link: string, source: string): string | undefined;
- refresh(path?: string): Promise<void>;
+ refresh(path?: string, others?:string[]): Promise<void>;
  saveJournal(entries: JournalEntry[]): Promise<void>;
 }
 export interface WritePreview {
@@ -42,7 +42,7 @@ export class FrontmatterWriter {
   try {
    const entries = await moveManualLinks(this.io, this.graph(), () => this.signature(), origins, source, property, target);
    this.journal.push(...entries); if (this.journal.length > 20) this.journal.splice(0, this.journal.length - 20);
-   try {await this.io.saveJournal(this.journal); for (const entry of entries) await this.io.refresh(entry.path);}
+   try {await this.io.saveJournal(this.journal); if(entries.length)await this.io.refresh(entries[0]!.path,entries.slice(1).map(entry=>entry.path));}
    catch (error) {for (const entry of entries) entry.status = 'refresh-failed'; throw new Error(tr("common.the_concept_was_moved_refresh_failed", {value1: String(error)}));}
   } finally {this.busy = false;}
  }

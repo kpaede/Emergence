@@ -68,7 +68,7 @@ export class EmergenceController {
    resolve: (link, source) => {
     const match = /^\[\[([^\]|#]+)(?:\|[^\]]*)?\]\]$/u.exec(link);
     return match ? app.metadataCache.getFirstLinkpathDest(match[1]!, source)?.path : undefined;
-   }, refresh: async path => {await this.graph.refreshBreadcrumbs(path); this.notify();}, saveJournal,
+   }, refresh: (path,others) => this.graph.refreshBreadcrumbs(path,others), saveJournal,
   }, this.review, () => this.graph.snapshot, settings, () => this.profile, journal);
  }
  get profile(): Profile {return this.settings().profiles.find(p => p.id === this.settings().activeProfile) ?? this.settings().profiles[0]!;}
@@ -115,7 +115,9 @@ export class EmergenceController {
  }
  private async saveIdeaSource(path: string): Promise<void> {
   await this.saveOpenEditors(path);
-  await this.graph.refreshBreadcrumbs(path);
+  await this.graph.waitForMetadata(path);
+  this.graph.refresh.invalidate(false,'editor',path);
+  await this.graph.refresh.flush();
  }
  async updateSynopsisTag(file: TFile, before: TagDocument, change: TagChange): Promise<TagDocument> {
   assert(!this.applyingIdea && !this.abort && !this.profilePromptSave, tr('common.an_action_is_already_running'));
@@ -233,7 +235,7 @@ export class EmergenceController {
   const active = view ?? this.app.workspace.activeEditor ?? rootNote;
   if (active?.file) {this.activePath = active.file.path; this.selection = active.editor?.getSelection() ?? '';}
  }
- rebuild(): void {this.graph.rebuild(); this.notify();}
+ rebuild(): void {void this.run(()=>this.graph.rebuild('settings'));}
  cancel(): void {this.abort?.abort(); this.provider.cancel(); this.status = tr("labels.cancellation_requested"); this.notify();}
  dispose(): void {this.cancel();this.wikipedia.clear?.();this.webSearch.clear?.();this.graph.dispose(); this.writer.invalidate(); this.listeners.clear();}
  clearSession(): void {this.generation++; this.cancel();this.wikipedia.clear?.();this.webSearch.clear?.();this.review.clear(); this.writer.invalidate();if(this.shortcutRuns)void this.shortcutRuns.clearIdeas().catch(error=>{this.status=errorMessage(error);this.notify();});this.notify();}

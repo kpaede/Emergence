@@ -19,13 +19,16 @@ export function readObsidianLinks(index: LinkIndex, knownPaths: Set<string>, bc:
   if (!knownPaths.has(source)) continue;
   const cache = index.cache(source);
   const occurrences = new Map<string, Edge['occurrences']>();
+  const append=(target:string,entry:Edge['occurrences'][number])=>{
+   const list=occurrences.get(target)??[];list.push(entry);occurrences.set(target,list);
+  };
   for (const link of cache?.links ?? []) {
    const target = index.resolve(link.link, source);
-   if (target) occurrences.set(target, [...occurrences.get(target) ?? [], {kind: 'body', line: link.position.start.line + 1}]);
+   if (target) append(target,{kind: 'body', line: link.position.start.line + 1});
   }
   for (const link of cache?.frontmatterLinks ?? []) {
    const target = index.resolve(link.link, source);
-   if (target) occurrences.set(target, [...occurrences.get(target) ?? [], {kind: 'frontmatter', property: link.key}]);
+   if (target) append(target,{kind: 'frontmatter', property: link.key});
   }
   for (const [target] of Object.entries(targets)) {
    if (!knownPaths.has(target)) continue;
@@ -40,11 +43,13 @@ export function readObsidianLinks(index: LinkIndex, knownPaths: Set<string>, bc:
  for (const [source, links] of Object.entries(index.unresolvedLinks)) {
   if (!knownPaths.has(source)) continue;
   const cache=index.cache(source),path=(link:string)=>link.split('|')[0]!.split('#')[0]!;
-  for (const [link,count] of Object.entries(links)) {
-   const occurrences:Edge['occurrences']=[...(cache?.links??[]).filter(entry=>path(entry.link)===path(link)).map(entry=>({kind:'body' as const,line:entry.position.start.line+1})),
-    ...(cache?.frontmatterLinks??[]).filter(entry=>path(entry.link)===path(link)).map(entry=>({kind:'frontmatter' as const,property:entry.key}))];
-   unresolved.push({source,link,count,occurrences});
-  }
+  const positions=new Map<string,Edge['occurrences']>();
+  const record=(link:string,occurrence:Edge['occurrences'][number])=>{
+   const key=path(link),list=positions.get(key)??[];list.push(occurrence);positions.set(key,list);
+  };
+  for(const entry of cache?.links??[])record(entry.link,{kind:'body',line:entry.position.start.line+1});
+  for(const entry of cache?.frontmatterLinks??[])record(entry.link,{kind:'frontmatter',property:entry.key});
+  for (const [link,count] of Object.entries(links))unresolved.push({source,link,count,occurrences:positions.get(path(link))??[]});
  }
  return {edges, unresolved};
 }

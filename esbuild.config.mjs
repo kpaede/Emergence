@@ -12,6 +12,7 @@ ${dependencyLicenses.replace(/\*\//g, '* /')}
 */
 `;
 
+const diagnostic = process.argv[2] === 'diagnostic';
 const prod = process.argv[2] === 'production';
 
 const context = await esbuild.context({
@@ -47,9 +48,10 @@ const context = await esbuild.context({
 	treeShaking: true,
 	outfile: 'main.js',
 	minify: prod,
+	keepNames: diagnostic,
 });
 
-if (prod) {
+if (prod || diagnostic) {
 	await context.rebuild();
 	process.exit(0);
 } else {

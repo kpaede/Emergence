@@ -31,7 +31,7 @@ export class SynopsisEditing {
   if (!actions) return;
   this.index = indexes.get(model);
   if (!this.index) {
-   this.index = {assignments: new SynopsisAssignmentIndex(model.snapshot, settings), tags: new Map(model.snapshot.nodes.map(note => [note.id, note.tags]))};
+   this.index = {assignments: new SynopsisAssignmentIndex(model.snapshot, settings), tags: model.tags};
    indexes.set(model, this.index);
   }
  }

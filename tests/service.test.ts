@@ -15,25 +15,25 @@ const appFixture = (frontmatter: Record<string, unknown> = {}) => {
  return {app, resolvedLinks};
 };
 describe('snapshot stability and loop protection', () => {
- it('records Frontmatter key presence even when its value is empty', () => {
+ it('records Frontmatter key presence even when its value is empty', async () => {
   const service = new GraphService(appFixture({Überbau: null, Konzept: []}).app, defaults);
-  expect(service.rebuild().nodes[0]?.properties).toEqual(['Überbau', 'Konzept']);
+  expect((await service.rebuild()).nodes[0]?.properties).toEqual(['Überbau', 'Konzept']);
  });
- it('marks incomplete core-link coverage partial and later full', () => {
+ it('marks incomplete core-link coverage partial and later full', async () => {
   const {app, resolvedLinks} = appFixture(), service = new GraphService(app, defaults);
-  expect(service.rebuild().partial).toBe(true); resolvedLinks['Quelle.md'] = {};
-  expect(service.rebuild().partial).toBe(false);
+  expect((await service.rebuild()).partial).toBe(true); resolvedLinks['Quelle.md'] = {};
+  expect((await service.rebuild()).partial).toBe(false);
  });
- it('does not reconstruct or advance the snapshot when nothing changed', () => {
+ it('does not reconstruct or advance the snapshot when nothing changed', async () => {
   const {app} = appFixture(), service = new GraphService(app, defaults);
-  const first = service.rebuild(); expect(service.rebuild()).toBe(first); expect(service.snapshot.version).toBe(1);
+  const first = (await service.rebuild()); expect((await service.rebuild())).toBe(first); expect(service.snapshot.version).toBe(1);
  });
  it('coalesces concurrent public Breadcrumbs refresh requests', async () => {
   let release!: () => void;
   const refresh = vi.fn(() => new Promise<void>(resolve => {release = resolve;}));
   vi.stubGlobal('window', {BCAPI: {fields: [], field_groups: [], plugin: {graph: {}}, refresh, get_neighbours: () => undefined}});
   const service = new GraphService(appFixture().app, defaults), a = service.refreshBreadcrumbs(), b = service.refreshBreadcrumbs();
-  expect(refresh).toHaveBeenCalledTimes(1); release(); await Promise.all([a, b]);
+  await vi.waitFor(()=>expect(refresh).toHaveBeenCalledTimes(1)); release(); await Promise.all([a, b]);
  });
  it('indexes unresolved inverse loops only once per node without inventing files', () => {
   const visits: string[] = [];

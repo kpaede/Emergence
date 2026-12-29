@@ -59,6 +59,8 @@ Graph places the current note among its relationships. Broader concepts, narrowe
 
 Enable **Use levels** in settings to choose the depth of each area. By default only broader concepts use levels. With levels disabled, the graph shows direct matches. Each additional level follows the same relationship again.
 
+Use the **Back** and **Forward** arrows above the matrix to revisit notes in the graph, even when exploration is off. Your writing note stays open. Use the crosshair to return to it. Each graph view keeps its own history until you close it.
+
 Select a note to open it. Exploration lets you follow connections while keeping your writing note open. Add a reviewed relationship through a group heading, or move an existing relationship to another field by dragging it. These actions change the corresponding note properties.
 
 Drag a concept by its handle onto a highlighted group. If the group has several destination fields, select one after dropping. Press **Esc** to cancel a drag.

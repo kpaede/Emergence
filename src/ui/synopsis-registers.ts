@@ -13,26 +13,38 @@ export function registerList(host: HTMLElement, kind: string, label: string) {
  return {list, group, updateCount};
 }
 
+export function pagedNotes<T>(host:HTMLElement,items:readonly T[],append:(item:T)=>void,changed:()=>void):void{
+ let position=0;
+ const page=()=>{
+  const end=Math.min(items.length,position+100);
+  while(position<end)append(items[position++]!);
+  if(position<items.length){
+   const more=host.createEl('button',{text:t('common.more_notes')});
+   more.onclick=()=>{more.remove();page();changed();};
+  }
+ };
+ page();
+}
+
 export function synopsisBacklinks(host: HTMLElement, diagram: HTMLElement, model: SynopsisGraph, focus: string,
- settings: Settings['synopsis'], actions: SynopsisLinkActions): ((id: string) => void) | undefined {
+ settings: Settings['synopsis'], actions: SynopsisLinkActions,changed:()=>void=()=>{}): ((id: string) => void) | undefined {
  let ancestorShown: ((id: string) => void) | undefined;
  if (actions.backlinks) {
   const visible = settings?.hideDuplicateBacklinks
    ? new Set(Array.from(diagram.querySelectorAll<HTMLElement>('[data-em-note]'), el => el.dataset.emNote)) : undefined;
   const {list, updateCount} = registerList(host, 'backlinks', t('common.backlinks'));
   const rows = new Map<string, HTMLElement>();
-  for (const id of new Set(actions.backlinks(focus))) {
-   const note = model.notes.get(id);
-   if (!note || visible?.has(id)) continue;
-   const row = list.createEl('li');
-   synopsisNote(row, note, actions);
-   if (visible) rows.set(id, row);
-  }
-  updateCount();
-  // Ancestor paths arrive in batches. Do not traverse them twice or block the first paint.
-  if (visible) ancestorShown = id => {
-   const row = rows.get(id);
-   if (row) {row.remove(); rows.delete(id); updateCount();}
+  const remaining=new Set(actions.backlinks(focus).filter(id=>id!==focus&&model.notes.has(id)&&!visible?.has(id)));
+  pagedNotes(list.parentElement!,[...remaining],id=>{
+   if(!remaining.has(id))return;
+   const row=list.createEl('li');
+   synopsisNote(row,model.notes.get(id)!,actions);
+   if(visible)rows.set(id,row);
+  },changed);
+  updateCount(remaining.size);
+  if(visible)ancestorShown=id=>{
+   if(!remaining.delete(id))return;
+   rows.get(id)?.remove();rows.delete(id);updateCount(remaining.size);
   };
  }
  return ancestorShown;

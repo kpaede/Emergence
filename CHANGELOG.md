@@ -1,3 +1,12 @@
+# 0.0.20 – Im Graphen zurück und vorwärts navigieren
+
+- Mit den beiden Pfeilen oberhalb der Matrix wechselst du zwischen bereits besuchten Notizen. Das funktioniert auch außerhalb von **Im Graphen erkunden**. Deine Schreibnotiz bleibt geöffnet.
+- Jede Graphansicht führt ihren eigenen Verlauf. Wenn du nach einem Schritt zurück eine andere Verbindung wählst, ersetzt dieser Weg den bisherigen Vorwärtsverlauf.
+- Bei unveränderten Metadaten entfallen unnötige Neuberechnungen. Emergence bündelt Änderungen beim Import und aktualisiert einzelne Notizen gezielt. Der regelmäßige Neuaufbau im Leerlauf entfällt.
+- Die Überordnung folgt der gewählten Tiefe. Selbstverweise und Umwege zu früheren Ebenen fallen weg. Gleich kurze Wege bleiben sichtbar. Große Gruppen lassen sich über **Weitere Notizen** erweitern.
+
+Benötigt Obsidian ab 1.15.0. Zur manuellen Installation `main.js`, `manifest.json` und `styles.css` in den Pluginordner kopieren und Emergence neu laden.
+
 # 0.0.19 – Tags direkt im Graphen bearbeiten und Ebenen pro Bereich wählen
 
 - **Tags bearbeiten** geht direkt in der Tag-Zeile. Über **+** oder eine Lücke zwischen Tags fügst du Einträge zur Eigenschaft `tags` hinzu. Die Eingabe nutzt Obsidians Tag-Vorschläge, wenn der native Editor verfügbar ist.

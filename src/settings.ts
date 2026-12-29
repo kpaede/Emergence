@@ -221,7 +221,9 @@ export class EmergenceSettingsTab extends PluginSettingTab {
    try {await this.plugin.saveSettings();} catch (error) {this.plugin.settings = previous; throw error;}
    if(this.draft===currentDraft&&this.revision===revision){this.draft=clone(next);this.dirty=false;}
    if (JSON.stringify([previous.assignment, previous.conceptFolders, previous.fieldDescriptions, previous.rules, previous.profiles,previous.endpoint,previous.model,previous.numCtx,previous.think]) !== JSON.stringify([next.assignment, next.conceptFolders, next.fieldDescriptions, next.rules, next.profiles,next.endpoint,next.model,next.numCtx,next.think])) this.plugin.controller.invalidateAssignments();
-   this.plugin.controller.writer.invalidate(); this.plugin.controller.rebuild();
+   this.plugin.controller.writer.invalidate();
+   if(JSON.stringify([previous.rules,previous.fieldDescriptions])!==JSON.stringify([next.rules,next.fieldDescriptions]))await this.plugin.controller.graph.rebuild('settings');
+   else this.plugin.controller.notify();
    if(JSON.stringify(previous.synopsis)!==JSON.stringify(next.synopsis))for(const view of this.plugin.workspaces?.views()??[])view.refreshBacklinks();
    this.refreshEditors(); this.report(this.dirty?tr("settings.saved_further_changes_are_still_unsaved"):tr("settings.changes_saved"));
   } catch (error) {this.report(errorMessage(error), true);} finally {this.saving=false;this.updateSave();}

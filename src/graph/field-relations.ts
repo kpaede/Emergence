@@ -11,12 +11,25 @@ export function inverseFieldRules(graph: GraphSnapshot): {from: string; to: stri
  return rules;
 }
 /** One-hop inverse facts only. Never feed derived edges back through the rules. */
-export function fieldRelations(graph: GraphSnapshot): FieldRelations {
+export function fieldRelations(graph:GraphSnapshot):FieldRelations{
+ const work=buildFieldRelations(graph);
+ for(;;){const result=work.next();if(result.done)return result.value;}
+}
+export function* buildFieldRelations(graph:GraphSnapshot):Generator<void,FieldRelations>{
  const maps: FieldRelations = new Map(graph.fields.map(field=>[field,new Map<string,Set<string>>() ]));
- const rules = inverseFieldRules(graph);
+ const inverse=new Map<string,Set<string>>();
+ for(const {from,to}of inverseFieldRules(graph)){
+  const fields=inverse.get(from)??new Set<string>();fields.add(to);inverse.set(from,fields);
+ }
  const add=(field:string,source:string,target:string)=>{const map=maps.get(field);if(!map)return;if(!map.has(source))map.set(source,new Set());map.get(source)!.add(target);};
- const edges=graph.edges.filter(e=>e.explicit&&e.layer==='breadcrumbs');
- for(const edge of edges)add(edge.field,edge.source,edge.target);
- for(const edge of edges)for(const r of rules)if(r.from===edge.field)add(r.to,edge.target,edge.source);
+ const edges:GraphSnapshot['edges']=[];
+ for(const edge of graph.edges){
+  if(edge.explicit&&edge.layer==='breadcrumbs'){edges.push(edge);add(edge.field,edge.source,edge.target);}
+  yield;
+ }
+ for(const edge of edges){
+  for(const field of inverse.get(edge.field)??[])add(field,edge.target,edge.source);
+  yield;
+ }
  return maps;
 }

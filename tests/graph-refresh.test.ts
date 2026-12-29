@@ -12,5 +12,19 @@ describe('graph invalidations while using a different editor',()=>{
  it('flushes pending data for an explicit analysis even while its view is hidden',async()=>{const f=fixture();f.refresh.invalidate(true);await f.refresh.flush();expect(f.actions.refresh).toHaveBeenCalledOnce();f.refresh.dispose();});
  it('coalesces concurrent flush requests and retains invalidations arriving during a refresh',async()=>{const f=fixture();let release!:()=>void;f.actions.refresh.mockImplementationOnce(()=>new Promise<void>(resolve=>{release=resolve;}));f.refresh.invalidate(true);const first=f.refresh.flush(),second=f.refresh.flush();await Promise.resolve();f.refresh.invalidate();release();await Promise.all([first,second]);expect(f.actions.refresh).toHaveBeenCalledOnce();expect(f.actions.rebuild).toHaveBeenCalledOnce();f.refresh.dispose();});
  it('does not retry failed work in a loop, but permits a new explicit attempt',async()=>{const f=fixture();f.state.visible=true;f.actions.refresh.mockRejectedValueOnce(Error('Temporary API failure'));f.refresh.invalidate(true);await vi.advanceTimersByTimeAsync(5000);expect(f.actions.refresh).toHaveBeenCalledOnce();expect(f.actions.error).toHaveBeenCalledOnce();await f.refresh.flush();expect(f.actions.refresh).toHaveBeenCalledTimes(2);f.refresh.dispose();});
+ it('waits across import batches, then checks visibility only once for the queued work',async()=>{
+  vi.useFakeTimers();
+  let indexing=true;
+  const actions={visible:vi.fn(()=>true),enabled:()=>true,indexing:()=>indexing,interacting:()=>false,rebuild:vi.fn(),refresh:vi.fn(),changed:vi.fn(),error:vi.fn()};
+  const refresh=new GraphRefresh(actions);
+  for(let i=0;i<1000;i++){
+   refresh.metadataStarted();refresh.invalidate(false,'changed',i+'.md');refresh.metadataResolved();
+  }
+  expect(actions.visible).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(500);expect(actions.rebuild).not.toHaveBeenCalled();
+  indexing=false;refresh.metadataResolved();await vi.advanceTimersByTimeAsync(60000);
+  expect(actions.rebuild).toHaveBeenCalledOnce();expect(refresh.last?.counts.coalesced).toBe(999);
+  refresh.dispose();
+ });
  it('cancels pending work on unload',async()=>{const f=fixture();f.state.visible=true;f.refresh.invalidate(true);f.refresh.dispose();await vi.advanceTimersByTimeAsync(600);expect(f.actions.refresh).not.toHaveBeenCalled();});
 });

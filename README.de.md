@@ -59,6 +59,8 @@ Der Graph stellt die aktuelle Notiz in den Zusammenhang ihrer Beziehungen. Über
 
 Mit **Ebenen verwenden** stellst du die Tiefe für jeden Bereich in den Einstellungen ein. Standardmäßig ist sie nur bei Überordnung aktiv. Ohne Ebenen zeigt der Graph direkte Treffer. Jede weitere Ebene folgt derselben Beziehung, etwa den Unterbegriffen eines Unterbegriffs.
 
+Mit den Pfeilen **Zurück** und **Vorwärts** oberhalb der Matrix wechselst du zwischen bereits angezeigten Notizen. Das funktioniert auch außerhalb von **Im Graphen erkunden**. Die Schreibnotiz bleibt dabei geöffnet. Das Zielkreuz bringt dich zu ihr zurück. Jede Graphansicht hat einen eigenen Verlauf, der beim Schließen der Ansicht endet.
+
 Wähle eine Notiz, um sie zu öffnen. Im Erkundungsmodus folgst du Verbindungen, während deine Schreibnotiz geöffnet bleibt. Über eine Gruppenüberschrift ergänzt du eine geprüfte Beziehung; durch Ziehen verschiebst du eine bestehende Zuordnung in ein anderes Feld. Diese Aktionen ändern die betreffenden Notiz-Properties.
 
 Ziehe einen Begriff am Griff auf eine markierte Gruppe. Bei mehreren Zielfeldern wählst du das Feld nach dem Ablegen aus. Mit **Esc** brichst du das Ziehen ab.

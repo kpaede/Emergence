@@ -15,12 +15,16 @@ export interface BCAPI {
  refresh(): Promise<void>;
 }
 export function detectBreadcrumbs(): BCAPI | undefined {
+ try {
  const api = typeof window === 'undefined' ? undefined : (window as Window & {BCAPI?: BCAPI}).BCAPI;
  if (!api || !Array.isArray(api.fields) || !Array.isArray(api.field_groups)
+  || !api.fields.every(f=>typeof f?.label==='string') || !api.field_groups.every(g=>typeof g?.label==='string'&&Array.isArray(g.fields))
+  || (api.plugin?.settings?.implied_relations?.transitive!==undefined&&!Array.isArray(api.plugin.settings.implied_relations.transitive))
   || typeof api.get_neighbours !== 'function' || typeof api.refresh !== 'function' || !api.plugin?.graph) return;
  return api;
+ }catch{return undefined;}
 }
-export function readBreadcrumbs(api: BCAPI | undefined, paths: string[], overrides: Record<string, RelationRule>) {
+export function* scanBreadcrumbs(api: BCAPI | undefined, paths: string[], overrides: Record<string, RelationRule>) {
  const edges: Edge[] = [], diagnostics: string[] = [];
  const fields = api?.fields.map(f => f.label).filter(f => typeof f === 'string') ?? [];
  const rules = Object.fromEntries(fields.map(label => [label, overrides[label] ?? unknownRule(label)]));
@@ -28,6 +32,7 @@ export function readBreadcrumbs(api: BCAPI | undefined, paths: string[], overrid
  const known = new Set(paths), seen = new Set<string>(), unresolvedPaths = new Set<string>();
  const queue = api ? [...paths] : [], visited = new Set(queue);
  for (let index = 0; index < queue.length; index++) {
+  yield;
   const path = queue[index]!;
   let list: ReturnType<BCAPI['get_neighbours']>;
   try {
@@ -53,6 +58,10 @@ export function readBreadcrumbs(api: BCAPI | undefined, paths: string[], overrid
  }
  if (unresolvedPaths.size) diagnostics.push(tr("graph.breadcrumbs_targets_do_not_exist_yet_their_typed_wiki_link_relations", {value1: unresolvedPaths.size}));
  return {edges, fields, rules, inferenceRules: readInferenceRules(api, fields), unresolvedPaths: [...unresolvedPaths], groups: api?.field_groups.map(g => ({label: g.label, fields: [...g.fields]})) ?? [], diagnostics};
+}
+export function readBreadcrumbs(...args:Parameters<typeof scanBreadcrumbs>){
+ const scan=scanBreadcrumbs(...args);
+ for(;;){const result=scan.next();if(result.done)return result.value;}
 }
 /** Read the configured builder chains, never infer field meaning from neighboring notes. */
 export function readInferenceRules(api: BCAPI | undefined, fields: string[]): BreadcrumbsInference[] {

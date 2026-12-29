@@ -50,7 +50,7 @@ export class EmergenceView extends ItemView {
  onNoteRename(oldPath:string,newPath:string):void{this.graphPanel?.onNoteRename(oldPath,newPath);this.fingerprint='';}
  get usesKnowledgeGraph():boolean{return this.isVisible()&&(this.tab==='graph'||this.tab==='analysis'||this.tab==='search');}
  private isVisible():boolean{return !this.closed&&(!this.contentEl||this.contentEl.isShown());}
- private syncVisibility():void{if(!this.ready)return;const visible=this.isVisible(),changed=visible!==this.visible;this.visible=visible;if(changed)this.companionPanel?.setVisible(visible);if(visible&&this.panels.size){this.update(true);this.graphPanel?.resize();if(changed&&this.tab==='companion')void this.companionPanel?.activate();}}
+ private syncVisibility():void{if(!this.ready)return;const visible=this.isVisible(),changed=visible!==this.visible;this.visible=visible;if(changed)this.companionPanel?.setVisible(visible);if(changed&&this.usesKnowledgeGraph)this.controller.knowledgeViewOpened?.();if(visible&&this.panels.size){this.update(true);this.graphPanel?.resize();if(changed&&this.tab==='companion')void this.companionPanel?.activate();}}
  getViewType(): string {return this.options?.type??workspaceViewType(this.tab??'graph');}
  getDisplayText(): string {return workspaceLabel(this.tab??'graph');}
  getState():Record<string,unknown>{return {tab:this.tab};}

@@ -1,5 +1,7 @@
 // German translations: graph. Preserve {{parameters}}.
 export const graph = {
+  "graph.back": "Im Graphen zurück",
+  "graph.forward": "Im Graphen vorwärts",
   "graph.the_breadcrumbs_api_is_missing_regular_obsidian_links_remain_available": "Breadcrumbs-API fehlt. Normale Obsidian-Links bleiben verfügbar.",
   "graph.breadcrumbs_targets_do_not_exist_yet_their_typed_wiki_link_relations": "{{value1}} Breadcrumbs-Ziele sind noch nicht angelegt; ihre typisierten Wiki-Link-Beziehungen bleiben sichtbar.",
   "graph.not_created_yet": "{{value1}} (noch nicht angelegt)",

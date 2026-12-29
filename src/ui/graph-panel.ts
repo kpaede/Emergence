@@ -2,11 +2,12 @@ import {t as tr} from '../i18n';
 import {Keymap, type TFile, type WorkspaceLeaf} from 'obsidian';
 import type {EmergenceController} from '../controller';
 import {button} from './helpers';
-import {disclosure, iconButton, labelWithoutTooltip} from './panel';
+import {disclosure, iconButton, labelWithoutTooltip, relabelIcon} from './panel';
 import {RelationsSynopsis} from './relations-synopsis';
 import {createTagEditor} from './synopsis-tag-add';
 import {SynopsisAddModal} from './synopsis-add';
 import {synopsisSourceSettings,type SynopsisSourceControls} from './synopsis-settings';
+import {GraphHistory,type GraphDirection} from './graph-history';
 import {openSynopsisNote} from './graph-navigation';
 import type {SynopsisNote, SynopsisRelation} from '../graph/synopsis-types';
 import {formatZotlitReference} from '../graph/zotlit-bibliography';
@@ -22,6 +23,9 @@ export class GraphPanel {
  private addModal?:SynopsisAddModal;private nativeViews!:NativeViews;private refreshSources?:SynopsisSourceControls;private observer?:ResizeObserver;
  private explore=false;private exploreBox!:HTMLInputElement;private focusPath='';private lastActive='';private follow=true;private version=-1;
  private opening?:{file:TFile};
+ private readonly history=new GraphHistory();
+ private back!:HTMLButtonElement;
+ private forward!:HTMLButtonElement;
  private selectedView='synopsis';private viewSelect!:HTMLSelectElement;private synopsisControls!:HTMLElement;private nativeHost!:HTMLElement;private viewChoices='';
  private relabel:()=>void=()=>{};
  private enabled=true;
@@ -29,8 +33,12 @@ export class GraphPanel {
  mount():void{
   const c=this.controller,label=this.host.createEl('label',{cls:'em-field'});label.createSpan({text:tr("graph.view")});this.viewSelect=label.createEl('select',{attr:{'aria-label':tr("graph.graph_view")}});this.viewSelect.onchange=()=>{this.refreshSources?.closeMenu();this.selectedView=this.viewSelect.value;this.version=-1;this.update();this.resize();};
   this.synopsisControls=this.host.createDiv({cls:'em-synopsis-controls'});const heading=this.synopsisControls.createDiv({cls:'em-synopsis-heading'});
-  iconButton(heading,'locate-fixed',tr("labels.go_to_current_note"),()=>{this.follow=true;this.focus(c.activePath);this.semantic.center();});
-  const row=this.synopsisControls.createEl('label',{cls:'em-check-row em-graph-explore'});this.exploreBox=row.createEl('input',{type:'checkbox'});row.appendText(tr("graph.explore_in_graph"));
+  const row=heading.createEl('label',{cls:'em-check-row em-graph-explore'});this.exploreBox=row.createEl('input',{type:'checkbox'});row.appendText(tr("graph.explore_in_graph"));
+  const navigation=heading.createDiv({cls:'em-graph-navigation'});
+  this.back=iconButton(navigation,'arrow-left',tr('graph.back'),()=>this.navigate(-1));
+  this.forward=iconButton(navigation,'arrow-right',tr('graph.forward'),()=>this.navigate(1));
+  this.back.disabled=this.forward.disabled=true;
+  const locate=iconButton(navigation,'locate-fixed',tr('labels.go_to_current_note'),()=>{this.follow=true;this.focus(c.activePath);this.semantic.center();});
   this.exploreBox.onchange=()=>{this.explore=this.exploreBox.checked;if(!this.explore){this.follow=true;this.focus(c.activePath);}};
   const controls=disclosure(this.synopsisControls,tr("graph.fields_and_sources"));controls.addEventListener('toggle',()=>this.resize());this.refreshSources=synopsisSourceSettings(controls,c,()=>{this.semantic.invalidate();this.renderStructure();});
   this.canvas=this.host.createDiv({cls:'em-graph em-synopsis-canvas',attr:{role:'region'}});labelWithoutTooltip(this.canvas,tr("graph.context"));
@@ -41,7 +49,7 @@ export class GraphPanel {
    tags:path=>documentTags(c.app,path),
    tagEditor:path=>createTagEditor(c,path),
    openTag:tag=>{void c.run(()=>navigateToTag(c.app,tag));},
-   backlinks:path=>graphBacklinkSources(c.app,path,c.settings().hideCompanionBacklinks!==false),
+   backlinks:path=>graphBacklinkSources(c.app,path,c.settings().hideCompanionBacklinks!==false,c.graph.backlinkSources?.(path)),
    bibliography:(reference,source)=>formatZotlitReference(c.app,source,reference),
    activate:(note,event)=>this.activateSynopsisNote(note,event),inspect:note=>this.inspectSynopsisNote(note),
    literature:target=>{void c.run(()=>import('../graph/zotlit').then(m=>m.openZotlitLibrary(c.app,target)));},
@@ -53,21 +61,27 @@ export class GraphPanel {
   this.details=this.host.createDiv({cls:'em-details'});this.details.hidden=true;
   this.nativeHost=this.host.createDiv({cls:'em-native-views'});this.nativeViews=new NativeViews(c.app,this.leaf,this.nativeHost);
   this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(this.canvas);this.observer.observe(this.host);this.update();
-  this.relabel=()=>{label.querySelector('span')?.setText(tr('graph.view'));this.viewSelect.setAttribute('aria-label',tr('graph.graph_view'));row.lastChild!.textContent=tr('graph.explore_in_graph');controls.querySelector('summary')?.setText(tr('graph.fields_and_sources'));this.canvas.querySelector('.em-sr-only')?.setText(tr('graph.context'));const locate=heading.querySelector('button');if(locate)locate.setAttribute('aria-label',tr('labels.go_to_current_note'));this.refreshSources?.refresh();this.version=-1;this.semantic.invalidate();this.update();};
+  this.relabel=()=>{label.querySelector('span')?.setText(tr('graph.view'));this.viewSelect.setAttribute('aria-label',tr('graph.graph_view'));row.lastChild!.textContent=tr('graph.explore_in_graph');controls.querySelector('summary')?.setText(tr('graph.fields_and_sources'));this.canvas.querySelector('.em-sr-only')?.setText(tr('graph.context'));relabelIcon(this.back,tr('graph.back'));relabelIcon(this.forward,tr('graph.forward'));relabelIcon(locate,tr('labels.go_to_current_note'));this.refreshSources?.refresh();this.version=-1;this.semantic.invalidate();this.update();};
  }
  refreshLanguage():void{this.relabel();}
  refreshBacklinks():void{this.version=-1;this.semantic?.invalidate();this.update();}
- onNoteRename(oldPath:string,newPath:string):void{this.focusPath=renamedPath(this.focusPath,oldPath,newPath);this.lastActive=renamedPath(this.lastActive,oldPath,newPath);this.version=-1;this.semantic?.invalidate();}
+ onNoteRename(oldPath:string,newPath:string):void{this.history.rename(oldPath,newPath);this.focusPath=renamedPath(this.focusPath,oldPath,newPath);this.lastActive=renamedPath(this.lastActive,oldPath,newPath);this.version=-1;this.semantic?.invalidate();}
  update():void{
   if(!this.enabled||this.host.hidden)return;
   const c=this.controller,g=c.graph.snapshot;this.refreshSources?.refresh();
   const changed=this.lastActive!==c.activePath;this.lastActive=c.activePath;
   if(!this.focusPath||changed&&this.follow){this.focusPath=c.activePath;this.details.hidden=true;this.version=-1;}
-  if(this.version!==g.version){this.version=g.version;this.renderStructure();}
+  if(this.selectedView==='synopsis'&&!this.opening)this.history.visit(this.focusPath);
+  if(this.version!==g.version){
+   const affected=c.graph.affected;
+   const redraw=this.version+1!==g.version||!affected||affected.has(this.focusPath)||this.semantic.dependsOn(affected);
+   this.version=g.version;if(redraw)this.renderStructure();
+  }
   const choices=[{type:'synopsis',label:tr("graph.context")},...this.nativeViews.choices(c.activePath)],fingerprint=JSON.stringify(choices);
   if(fingerprint!==this.viewChoices){this.viewChoices=fingerprint;this.viewSelect.empty();for(const choice of choices)this.viewSelect.createEl('option',{value:choice.type,text:choice.label});}
   if(!choices.some(choice=>choice.type===this.selectedView)){this.selectedView='synopsis';this.version=-1;this.semantic.invalidate();this.renderStructure();}this.viewSelect.value=this.selectedView;
   const synopsis=this.selectedView==='synopsis';this.synopsisControls.hidden=!synopsis;this.canvas.hidden=!synopsis;this.nativeHost.hidden=synopsis;if(!synopsis)this.details.hidden=true;
+  if(synopsis)this.syncHistory();
   this.nativeViews.sync(c.activePath,synopsis?undefined:this.selectedView);
  }
  /** Preview the indexed target while the editor loads. A later navigation owns
@@ -90,6 +104,8 @@ export class GraphPanel {
      const current=loaded&&this.controller.app.workspace.getActiveFile()===file;
      this.focusPath=current?file.path:this.controller.activePath;
      if(!current&&this.focusPath!==file.path)this.renderStructure();
+     this.history.visit(this.focusPath);
+     this.syncHistory();
     }
    }
   }
@@ -98,13 +114,33 @@ export class GraphPanel {
   if(this.selectedView!=='synopsis')return;
   const path=this.opening?.file.path??this.focusPath;
   const file=this.opening?.file??(path===this.controller.activePath?this.controller.app.vault.getFileByPath(path):null);
-  this.semantic.render(this.controller.graph.snapshot,path,file?.basename);
+  const graph=this.controller.graph;
+  this.semantic.render(graph.snapshot,path,file?.basename);
+  if(graph.refresh?.active)graph.refresh.active.counts.renders++;
  }
  private add(relation:SynopsisRelation,source:string,field?:string):void{this.addModal?.close();this.addModal=new SynopsisAddModal(this.controller,relation,source,field);this.addModal.open();}
  exploreNote(path:string):void{this.selectedView='synopsis';this.version=-1;this.update();this.explore=true;this.exploreBox.checked=true;this.follow=false;this.focus(path);}
+ private available=(path:string):boolean=>{
+  return !!this.controller.app.vault.getFileByPath(path)||this.semantic.model?.notes.get(path)?.exists===false;
+ };
+ private syncHistory():void{
+  this.back.disabled=!this.history.canMove(-1,this.available);
+  this.forward.disabled=!this.history.canMove(1,this.available);
+ }
+ private navigate(direction:GraphDirection):void{
+  const path=this.history.move(direction,this.available);
+  if(path)this.focus(path);
+  else this.syncHistory();
+ }
  private focus(path:string):void{
+  if(!this.available(path))return;
   this.opening=undefined;
-  if(!this.controller.graph.snapshot.nodes.some(n=>n.id===path)&&!this.semantic.model?.notes.has(path))return;this.focusPath=path;this.follow=path===this.controller.activePath;this.details.hidden=true;this.renderStructure();
+  this.focusPath=path;
+  this.follow=!this.explore||path===this.controller.activePath;
+  this.details.hidden=true;
+  this.history.visit(path);
+  this.syncHistory();
+  this.renderStructure();
  }
  private activateSynopsisNote(note:SynopsisNote,event?:MouseEvent):void{
   if(this.explore&&!event?.metaKey&&!event?.ctrlKey&&event?.button!==1){this.follow=false;this.focus(note.id);return;}

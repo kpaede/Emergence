@@ -1,4 +1,4 @@
-import {fieldRelations, type FieldRelations} from './field-relations';
+import {buildFieldRelations, type FieldRelations} from './field-relations';
 import {fieldAllowedForSource, isWorkField} from './field-scope';
 import type {GraphSnapshot, Settings, LiteratureReference} from '../types';
 import {defaultSynopsisDepths, synopsisRelations, type AncestorPath, type SynopsisDepth, type SynopsisEntry, type SynopsisNote, type SynopsisRelation} from './synopsis-types';
@@ -30,6 +30,9 @@ export function synopsisFields(graph: GraphSnapshot, settings: Settings): Record
  return fields;
 }
 
+const deferred=Symbol('deferred');
+const models=new WeakMap<GraphSnapshot,{key:string;model:SynopsisGraph}>();
+
 /** Read-only adaptation of existing facts, without another vault scan or metadata store. */
 export class SynopsisGraph {
  readonly zotlitTargets = new Set<string>();
@@ -37,33 +40,64 @@ export class SynopsisGraph {
  readonly fields: Record<SynopsisRelation, string[]>;
  readonly adjacency = new Map<SynopsisRelation, Map<string, Set<string>>>();
  readonly unassignedFields: string[];
- readonly fieldRelations: FieldRelations;
+ readonly fieldRelations: FieldRelations=new Map();
+ readonly tags=new Map<string,string[]>();
  private returnCounts=new Map<SynopsisRelation,number>();
  private virtualCitations = new Map<string, LiteratureReference[]>();
  private references = new Map<string,LiteratureReference>();
- constructor(readonly snapshot: GraphSnapshot, settings: Settings) {
+ static *prepare(snapshot:GraphSnapshot,settings:Settings):Generator<void,SynopsisGraph>{
+  const key=JSON.stringify([settings.synopsis?.fields,settings.graphStructure]);
+  const cached=models.get(snapshot);
+  if(cached?.key===key)return cached.model;
+  const model=new SynopsisGraph(snapshot,settings,deferred);
+  yield* model.populate();
+  models.set(snapshot,{key,model});
+  return model;
+ }
+ constructor(readonly snapshot: GraphSnapshot, settings: Settings,mode?:typeof deferred) {
   this.fields = synopsisFields(snapshot, settings);
   for (const relation of synopsisRelations) this.adjacency.set(relation, new Map());
-  for (const note of snapshot.nodes) if (!note.citation && (note.id.endsWith('.md') || !note.exists && note.type === 'md')) {
+  const selected=new Set(Object.values(this.fields).flat());
+  this.unassignedFields=snapshot.fields.filter(field=>!selected.has(field));
+  if(!mode){
+   const work=this.populate();
+   while(!work.next().done){/* Synchronous model for non-UI consumers. */}
+  }
+ }
+ private *populate():Generator<void,void>{
+  const snapshot=this.snapshot;
+  const citations=new Map<string,GraphSnapshot['nodes'][number]['citation']>();
+  for (const note of snapshot.nodes){
+   yield;
+   this.tags.set(note.id,note.tags);
+   if(note.citation){citations.set(note.id,note.citation);continue;}
+   if(!note.id.endsWith('.md')&&(note.exists||note.type!=='md'))continue;
    this.notes.set(note.id, {id: note.id, title: note.title, linktext: note.id, sourcePath: '', path: note.id, exists: note.exists});
   }
-  const selected = new Set(Object.values(this.fields).flat()); this.unassignedFields = snapshot.fields.filter(f => !selected.has(f));
   const add = (relation: SynopsisRelation, source: string, target: string) => {
-   if (!this.notes.has(source) || !this.notes.has(target)) return;
+   if (source===target || !this.notes.has(source) || !this.notes.has(target)) return;
    const map = this.adjacency.get(relation)!; if (!map.has(source)) map.set(source, new Set()); map.get(source)!.add(target);
   };
-  this.fieldRelations=fieldRelations(snapshot);
-  const concepts=new Map(snapshot.nodes.map(n=>[n.id,n]));
-  const citationPairs=new Set(snapshot.edges.filter(e=>e.layer==='zotlit'&&e.explicit).map(e=>JSON.stringify([e.source,e.target])));
+  for(const [field,relations] of yield* buildFieldRelations(snapshot))this.fieldRelations.set(field,relations);
+  const citationPairs=new Set<string>();
+  for(const edge of snapshot.edges){
+   if(edge.layer==='zotlit'&&edge.explicit)citationPairs.add(JSON.stringify([edge.source,edge.target]));
+   yield;
+  }
   const derived: [SynopsisRelation, string, string][] = [];
   for (const edge of snapshot.edges) {
+   yield;
    if (edge.layer === 'zotlit') this.zotlitTargets.add(edge.target);
    if (!edge.explicit) continue;
    if (edge.layer === 'zotlit') {
     if (this.notes.has(edge.target)){add('literature', edge.source, edge.target);if(edge.reference)this.references.set(edge.target,edge.reference);}
-    else {const citation=concepts.get(edge.target)?.citation;if(citation)this.virtualCitations.set(edge.source,[...this.virtualCitations.get(edge.source)??[],citation.reference??{citekey:citation.citekey,state:citation.state,indexedKey:citation.indexedKey}]);}
+    else {const citation=citations.get(edge.target);if(citation){
+     const list=this.virtualCitations.get(edge.source)??[];
+     list.push(citation.reference??{citekey:citation.citekey,state:citation.state,indexedKey:citation.indexedKey});
+     this.virtualCitations.set(edge.source,list);
+    }}
    }
-   if (edge.layer === 'obsidian'&&!citationPairs.has(JSON.stringify([edge.source,edge.target]))) add('links', edge.source, edge.target);
+   if (edge.layer === 'obsidian'&&(!citationPairs.size||!citationPairs.has(JSON.stringify([edge.source,edge.target])))) add('links', edge.source, edge.target);
    if (edge.layer !== 'breadcrumbs') continue;
    for (const relation of synopsisRelations) {
     const fields = this.fields[relation];
@@ -73,10 +107,11 @@ export class SynopsisGraph {
    if (this.fields.broader.includes(edge.field)) derived.push(['narrower', edge.target, edge.source]);
    if (this.fields.narrower.includes(edge.field)) derived.push(['broader', edge.target, edge.source]);
   }
-  for(const relation of synopsisRelations)for(const field of this.fields[relation])for(const [source,targets] of this.fieldRelations.get(field)??[])for(const target of targets)add(relation,source,target);
-  for (const [relation, source, target] of derived) add(relation, source, target);
+  for(const relation of synopsisRelations)for(const field of this.fields[relation])for(const [source,targets] of this.fieldRelations.get(field)??[])for(const target of targets){add(relation,source,target);yield;}
+  for (const [relation, source, target] of derived){add(relation, source, target);yield;}
   // Obsidian's unresolved-link index contains real link targets, not invented note paths.
   for (const unresolved of snapshot.unresolved) {
+   yield;
    if (!this.notes.has(unresolved.source)) continue;
    const occurrences=unresolved.occurrences??[];
    if(!occurrences.some(o=>o.kind==='body')&&occurrences.some(o=>o.kind==='frontmatter'&&snapshot.fields.some(f=>o.property===f||o.property?.startsWith(f+'.'))))continue;
@@ -91,9 +126,9 @@ export class SynopsisGraph {
  neighbors(id: string, relation: SynopsisRelation): string[] {
   return [...this.adjacency.get(relation)?.get(id) ?? []];
  }
- fieldNeighbors(id:string,field:string):SynopsisNote[]{return [...this.fieldRelations.get(field)?.get(id)??[]].flatMap(id=>this.notes.has(id)?[this.notes.get(id)!]:[]);}
+ fieldNeighbors(id:string,field:string):SynopsisNote[]{return [...this.fieldRelations.get(field)?.get(id)??[]].filter(target=>target!==id).flatMap(id=>this.notes.has(id)?[this.notes.get(id)!]:[]);}
  extraFields(source: string): string[] {
-  const tags = this.snapshot.nodes.find(node => node.id === source)?.tags ?? [];
+  const tags = this.tags.get(source) ?? [];
   return this.unassignedFields.filter(field => isWorkField(field, this.snapshot)
    ? fieldAllowedForSource(field, tags, this.snapshot) : !!this.fieldRelations.get(field)?.get(source)?.size);
  }
@@ -101,18 +136,31 @@ export class SynopsisGraph {
  reference(id:string):LiteratureReference|undefined{return this.references.get(id);}
  citationReferences(id:string):ReadonlyArray<LiteratureReference>{return this.virtualCitations.get(id)??[];}
  citationNotice(id: string): number {return this.citationReferences(id).length;}
- /** Lazy, iterative branch-local traversal retains every parent path without freezing the UI. */
- *ancestorPaths(focus: string, depth: SynopsisDepth): Generator<AncestorPath> {
-  const limit = depth === 'all' ? this.notes.size : depth;
-  const stack = this.neighbors(focus, 'broader').reverse().map(id => ({ids: [id], seen: new Set([focus, id]), cycle: id === focus}));
-  while (stack.length) {
-   const current = stack.pop()!, last = current.ids.at(-1)!;
-   const parents = current.cycle || current.ids.length >= limit ? [] : this.neighbors(last, 'broader');
-   if (!parents.length) {yield {notes: [...current.ids].reverse().map(id => this.notes.get(id)!), cycle: current.cycle}; continue;}
-   let cycleYielded=false;
-   for (const id of parents.reverse()) {
-    if (current.seen.has(id)) {if(cycleYielded)continue;cycleYielded=true;yield {notes: [...current.ids].reverse().map(n => this.notes.get(n)!), cycle: true}; continue;}
-    stack.push({ids: [...current.ids, id], seen: new Set([...current.seen, id]), cycle: false});
+ /** Only follow edges to the next distance layer. Shared parents keep every
+  * equally short route. A back edge never creates another copy of a path. */
+ *ancestorPaths(focus:string,depth:SynopsisDepth):Generator<AncestorPath>{
+  const limit=depth==='all'?Infinity:depth;
+  const distance=new Map([[focus,0]]),queue=[focus];
+  for(let i=0;i<queue.length;i++){
+   const id=queue[i]!,step=distance.get(id)!;
+   if(step>=limit)break;
+   for(const parent of this.neighbors(id,'broader'))if(!distance.has(parent)){
+    distance.set(parent,step+1);queue.push(parent);
+   }
+  }
+  const frame=(id:string,step:number,cycle:boolean)=>{
+   const parents=step<limit?this.neighbors(id,'broader'):[];
+   const forward=parents.filter(parent=>distance.get(parent)===step+1);
+   return {id,forward,index:0,cycle:cycle||forward.length<parents.length};
+  };
+  const stack=[frame(focus,0,false)];
+  while(stack.length){
+   const current=stack[stack.length-1]!;
+   if(current.index<current.forward.length){
+    stack.push(frame(current.forward[current.index++]!,stack.length,current.cycle));
+   }else{
+    if(stack.length>1&&!current.forward.length)yield {notes:stack.slice(1).reverse().map(item=>this.notes.get(item.id)!),cycle:current.cycle};
+    stack.pop();
    }
   }
  }
@@ -123,7 +171,7 @@ export class SynopsisGraph {
   for (let index = 0; index < queue.length; index++) {
    const current = queue[index]!; if (current.step >= limit) continue;
    for (const id of this.neighbors(current.id, relation)) {
-    if(current.id!==focus&&distance.has(id)&&distance.get(id)!<current.step+1){returns++;continue;}
+    if(distance.has(id)&&distance.get(id)!<current.step+1){returns++;continue;}
     const repeated = expanded.has(id), entry: SynopsisEntry = {note: this.notes.get(id)!, children: [], step: current.step + 1, repeated}; current.children.push(entry);
     if (!repeated) {expanded.add(id);distance.set(id,current.step+1); queue.push({id, children: entry.children, step: entry.step});}
    }

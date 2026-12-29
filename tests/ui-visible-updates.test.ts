@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import {beforeEach,describe,expect,it,vi} from 'vitest';
 import {EmergenceView} from '../src/ui/view';
+import {GraphHistory} from '../src/ui/graph-history';
 import {GraphPanel} from '../src/ui/graph-panel';
 import {SearchPanel} from '../src/ui/search-panel';
 import {defaults} from '../src/config';
@@ -23,7 +24,7 @@ describe('graph while the editor is opening a file',()=>{
   const controller={activePath:'Current.md',graph:{snapshot:{}},app:{workspace:{getActiveFile:vi.fn<()=>{path:string}|null>(()=>null)},vault:{getFileByPath:()=>({basename:'Current'})}}};
   const render=vi.fn();
   const panel=Object.assign(Object.create(GraphPanel.prototype) as {previewOpening(file:{path:string;basename:string},opening:Promise<void>):Promise<void>},{
-   controller,enabled:true,follow:true,selectedView:'synopsis',host:document.body.createDiv(),details:document.body.createDiv(),semantic:{render},
+   history:new GraphHistory(),back:document.body.createEl('button'),forward:document.body.createEl('button'),controller,enabled:true,follow:true,selectedView:'synopsis',host:document.body.createDiv(),details:document.body.createDiv(),semantic:{render},
   });
   const start=(basename:string)=>{
    let resolve!:()=>void,reject!:()=>void;

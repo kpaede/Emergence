@@ -1,5 +1,7 @@
 // Canonical English messages: graph. Preserve {{parameters}}.
 export const graph = {
+  "graph.back": "Go back in graph",
+  "graph.forward": "Go forward in graph",
   "graph.the_breadcrumbs_api_is_missing_regular_obsidian_links_remain_available": "The Breadcrumbs API is missing. Regular Obsidian links remain available.",
   "graph.breadcrumbs_targets_do_not_exist_yet_their_typed_wiki_link_relations": "{{value1}} Breadcrumbs targets do not exist yet; their typed wiki-link relations remain visible.",
   "graph.not_created_yet": "{{value1}} (not created yet)",

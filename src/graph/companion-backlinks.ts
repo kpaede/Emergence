@@ -18,7 +18,7 @@ function automaticReferences(app:App,source:string,target:string,cache:CachedMet
  return count;
 }
 /** Display filter over Obsidian's existing index. No note reads or index modifications. */
-export function graphBacklinkSources(app:App,target:string,hideAutomatic=true):string[]{
- const index=app.metadataCache.resolvedLinks,sources=backlinkSources(index,target);if(!hideAutomatic)return sources;
+export function graphBacklinkSources(app:App,target:string,hideAutomatic=true,indexed?:string[]):string[]{
+ const index=app.metadataCache.resolvedLinks,sources=indexed??backlinkSources(index,target);if(!hideAutomatic)return sources;
  return sources.filter(source=>{const file=app.vault.getFileByPath(source),cache=file?app.metadataCache.getFileCache(file):null;if(!cache)return true;return (index[source]?.[target]??0)>automaticReferences(app,source,target,cache);});
 }
