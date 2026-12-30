@@ -3,6 +3,7 @@ import {SuggestModal,Notice} from 'obsidian';
 import type {EmergenceController} from '../controller';
 import type {SynopsisRelation} from '../graph/synopsis-types';
 import {synopsisLabel} from '../graph/synopsis-layout';
+import {fieldAllowedForSource} from '../graph/field-scope';
 import {synopsisFields} from '../graph/synopsis';
 import {normalize} from '../graph/registry';
 import {matchingTargets} from '../llm/assignment-scope';
@@ -19,7 +20,9 @@ export class SynopsisAddModal extends SuggestModal<TargetChoice>{
  }
  async onOpen():Promise<void>{
   await super.onOpen();this.modalEl.addClass('em-syn-add-modal');
-  const fields=this.fixedField?this.controller.graph.snapshot.fields.filter(f=>f===this.fixedField):synopsisFields(this.controller.graph.snapshot,this.controller.settings())[this.relation];
+  const graph=this.controller.graph.snapshot,tags=graph.nodes.find(node=>node.id===this.source)?.tags??[];
+  const mapped=this.fixedField?[this.fixedField]:synopsisFields(graph,this.controller.settings())[this.relation]??[];
+  const fields=mapped.filter(field=>graph.fields.includes(field)&&fieldAllowedForSource(field,tags,graph));
   this.field=fields.length===1?fields[0]!:'';
   const row=this.contentEl.createDiv({cls:'em-syn-add-field'});this.inputEl.parentElement?.before(row);
   if(fields.length===1)row.createDiv({text:`${targetTitle(this.source)} · ${this.field}`,cls:'em-muted'});

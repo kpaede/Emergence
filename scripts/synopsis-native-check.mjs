@@ -10,8 +10,12 @@ const source=evaluate('app.plugins.plugins.emergence.controller.activePath');
 const vaultRoot=command('vault',['info=path']);
 const hash=()=>createHash('sha256').update(readFileSync(resolve(vaultRoot,source))).digest('hex'),before=layoutOnly?undefined:hash();
 const code=String.raw`(()=>{
- const v=app.workspace.getLeavesOfType('emergence-graph')[0].view,p=v.graphPanel,w=require('@electron/remote').getCurrentWindow(),wc=w.webContents;
- const previous={body:document.body.className,bg:wc.getBackgroundThrottling(),tab:v.tab,focus:p.focusPath,follow:p.follow,explore:p.explore,synopsis:JSON.stringify(v.controller.settings().synopsis),active:v.controller.activePath,settings:JSON.stringify(v.controller.settings())};
+ const v=app.workspace.getLeavesOfType('emergence-graph')[0]?.view,p=v?.graphPanel;
+ const controller=v?.controller??app.plugins.plugins.emergence.controller;
+ const Renderer=LAYOUT_ONLY&&app.plugins.plugins[TEST_PLUGIN]?.renderer||p?.semantic.constructor;
+ if(!Renderer)throw Error('Open the Emergence graph to test its renderer.');
+ const w=require('@electron/remote').getCurrentWindow(),wc=w.webContents;
+ const previous={body:document.body.className,bg:wc.getBackgroundThrottling(),tab:v?.tab,focus:p?.focusPath,follow:p?.follow,explore:p?.explore,synopsis:JSON.stringify(controller.settings().synopsis),active:controller.activePath,settings:JSON.stringify(controller.settings())};
  const state=window.__emSynCheck={done:false,report:{cases:[],screenshots:[],errors:[],unhandledRejections:[]},previous};
  const error=e=>state.report.errors.push(String(e.error??e.message));const rejection=e=>state.report.unhandledRejections.push(String(e.reason?.stack??e.reason));window.addEventListener('error',error);window.addEventListener('unhandledrejection',rejection);wc.setBackgroundThrottling(false);
  const pause=()=>new Promise(r=>window.setTimeout(r,50));
@@ -37,8 +41,8 @@ const code=String.raw`(()=>{
    }
    cleanup();document.body.removeClass('theme-light','theme-dark');document.body.addClass('theme-'+theme);
    wrap=document.body.createDiv({cls:'em-workspace'});wrap.style.cssText='position:fixed;top:10px;left:10px;width:'+width+'px;height:800px;z-index:99999;background:var(--background-primary)';
-   const host=wrap.createDiv(),settings=JSON.parse(JSON.stringify(v.controller.settings()));delete settings.graphStructure;delete settings.synopsis;
-   const clicks=[];panel=new p.semantic.constructor(host,()=>settings,{activate:(note,event)=>clicks.push({id:note.id,button:event.button}),inspect:()=>{},backlinks:()=>['Spur.md','Aporie.md','Kunst.md']},()=>{},undefined,{ready:()=>true,move:()=>{}});
+   const host=wrap.createDiv(),settings=JSON.parse(JSON.stringify(controller.settings()));delete settings.graphStructure;delete settings.synopsis;
+   const clicks=[];panel=new Renderer(host,()=>settings,{activate:(note,event)=>clicks.push({id:note.id,button:event.button}),inspect:()=>{},backlinks:()=>['Spur.md','Aporie.md','Kunst.md']},()=>{},undefined,{ready:()=>true,move:()=>{}});
    panel.render(fixture,'Dekonstruktion.md');if(scale===2)host.style.fontSize=(parseFloat(getComputedStyle(host).fontSize)*2)+'px';
    assert(await waitFor(()=>getComputedStyle(host).getPropertyValue('--em-syn-inset').trim()==='12px'),'Synopsis stylesheet not loaded');
    await pause();panel.geometry.draw();
@@ -135,13 +139,14 @@ const code=String.raw`(()=>{
   assert(state.report.unhandledRejections.every(message=>message==='provider destroyed'),'Neue unbehandelte Promise-Ablehnung');
  })().then(()=>{state.done=true;}).catch(e=>{state.failure=String(e.stack??e);state.done=true;}).finally(async()=>{
   cleanup();document.body.className=previous.body;window.removeEventListener('error',error);window.removeEventListener('unhandledrejection',rejection);wc.setBackgroundThrottling(previous.bg);
+  if(LAYOUT_ONLY){state.report.settingsRestored=JSON.stringify(controller.settings())===previous.settings;state.cleaned=true;return;}
   const c=v.controller;
   const original=app.vault.getFileByPath(previous.active),main=app.workspace.getMostRecentLeaf(app.workspace.rootSplit);if(original&&main.view.file?.path!==original.path)await main.openFile(original,{active:true});
   p.explore=previous.explore;p.exploreBox.checked=previous.explore;p.follow=previous.follow;p.focusPath=previous.focus;p.semantic.invalidate();p.renderStructure();state.report.settingsRestored=JSON.stringify(c.settings())===previous.settings;state.cleaned=true;
  });
  return true;
 })()`;
-evaluate(code.replaceAll('LAYOUT_ONLY',String(layoutOnly)).replaceAll('OUT',JSON.stringify(out)));
+evaluate(code.replaceAll('LAYOUT_ONLY',String(layoutOnly)).replaceAll('OUT',JSON.stringify(out)).replaceAll('TEST_PLUGIN',JSON.stringify(process.env.EMERGENCE_TEST_PLUGIN??'')));
 let final;
 // Keep CLI responses small. A full multi-width report can fill the pipe
 // before the Obsidian CLI exits, even when every assertion has passed.

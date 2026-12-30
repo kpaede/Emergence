@@ -55,9 +55,13 @@ Mehr dazu: [Hierarchie-Editor](docs/hierarchy-reader.md) · [Begleitdokumente](d
 
 ## Graph
 
-Der Graph stellt die aktuelle Notiz in den Zusammenhang ihrer Beziehungen. Übergeordnete Begriffe, Unterbegriffe, ähnliche Ideen und Gegenpositionen haben eigene Bereiche. Unter **Einstellungen → Emergence → Graph** ordnest du diesen Bereichen deine Breadcrumbs-Felder zu und bestimmst Beschriftung, Position, Reihenfolge und Beziehungstiefe.
+Unter **Einstellungen → Emergence → Graph** wählst du eine Inhaltsgruppe direkt in der Anordnung. Oben steht die Überordnung, links die Ähnlichkeit, rechts die Reibung und unten die Unterordnung. Die betrachtete Notiz bleibt in der Mitte. Durch Verschieben ändert sich nur die Darstellung.
 
-Mit **Ebenen verwenden** stellst du die Tiefe für jeden Bereich in den Einstellungen ein. Standardmäßig ist sie nur bei Überordnung aktiv. Ohne Ebenen zeigt der Graph direkte Treffer. Jede weitere Ebene folgt derselben Beziehung, etwa den Unterbegriffen eines Unterbegriffs.
+Unter **Inhaltsgruppe hinzufügen** wählst du Breadcrumbs-Beziehungen, Frontmatter-Linkfelder, Obsidian Bases oder Markdown. Für „Verknüpfte Personen“ wähle **Frontmatter-Linkfelder → Hinzufügen → Feld hinzufügen**, falls Breadcrumbs das Feld nicht verwaltet. Verweise ohne Zuordnung erscheinen automatisch unter dem Feldnamen.
+
+Die **Verbindungstiefe** gilt für die ganze Inhaltsgruppe. **1** zeigt direkte Treffer und merkt sich die vorige Tiefe. Bei mehreren Breadcrumbs-Feldern kannst du auf jeder Stufe das Feld wechseln oder die Felder getrennt verfolgen.
+
+Bases und Markdown erscheinen unter der Matrix. Eine Base kann eine Datei oder direkt eingegebene Bases-Syntax verwenden. Die kompakte Liste übernimmt Obsidians Ergebnisse. Nutze nur vertrauenswürdige Markdown-Inhalte, da aktivierte Erweiterungen eingebettete Blöcke verarbeiten können. [Anleitung und Grenzen](docs/PREFERENCES.md#graph-konfigurieren)
 
 Mit den Pfeilen **Zurück** und **Vorwärts** oberhalb der Matrix wechselst du zwischen bereits angezeigten Notizen. Das funktioniert auch außerhalb von **Im Graphen erkunden**. Die Schreibnotiz bleibt dabei geöffnet. Das Zielkreuz bringt dich zu ihr zurück. Jede Graphansicht hat einen eigenen Verlauf, der beim Schließen der Ansicht endet.
 
@@ -65,7 +69,7 @@ Wähle eine Notiz, um sie zu öffnen. Im Erkundungsmodus folgst du Verbindungen,
 
 Ziehe einen Begriff am Griff auf eine markierte Gruppe. Bei mehreren Zielfeldern wählst du das Feld nach dem Ablegen aus. Mit **Esc** brichst du das Ziehen ab.
 
-Unter **Einstellungen → Emergence → Graph** kannst du **Doppelte Rückverweise ausblenden** und **Tags unter Rückverweisen anzeigen** aktivieren. Beide Optionen sind zunächst ausgeschaltet. Lass **Angezeigte Tags** leer, um alle Tags aus den Eigenschaften und dem Text zu sehen. Gib beispielsweise `#Werk, #Ort/Berlin` ein, um diese Tags und ihre Untertags einzubeziehen. Bei `#Werk/Film` öffnet **Werk** den Obertag und **Film** den gesamten Pfad im [Notebook Navigator](https://github.com/johansan/notebook-navigator). Mit **+** oder einem Klick in eine Lücke der Tag-Zeile fügst du der angezeigten Notiz einen Tag hinzu. Ein Doppelklick oder **F2** bearbeitet den vollständigen Tag. Das kleine **×** entfernt ihn aus der Eigenschaft `tags`. Tags in anderen Eigenschaften kannst du an Ort und Stelle umbenennen. Ein Schloss kennzeichnet Tags aus dem Notiztext, die du direkt im Text änderst.
+Wähle **Rückverweise**, um doppelte Treffer auszublenden. Wähle **Tags → Im Graphen anzeigen**, um die Tag-Zeile einzublenden. Lass **Angezeigte Tags** leer, um alle Tags aus den Eigenschaften und dem Text zu sehen. Gib beispielsweise `#Werk, #Ort/Berlin` ein, um diese Tags und ihre Untertags einzubeziehen. Bei `#Werk/Film` öffnet **Werk** den Obertag und **Film** den gesamten Pfad im [Notebook Navigator](https://github.com/johansan/notebook-navigator). Mit **+** oder einem Klick in eine Lücke der Tag-Zeile fügst du der angezeigten Notiz einen Tag hinzu. Ein Doppelklick oder **F2** bearbeitet den vollständigen Tag. Das kleine **×** entfernt ihn aus der Eigenschaft `tags`. Tags in anderen Eigenschaften kannst du an Ort und Stelle umbenennen. Ein Schloss kennzeichnet Tags aus dem Notiztext, die du direkt im Text änderst.
 
 Der grundlegende Graph funktioniert auch mit normalen Obsidian-Links. Breadcrumbs ergänzt die Beziehungssemantik. Je nach installierten Plugins kann die Ansichtsauswahl außerdem den lokalen Obsidian-Graph, Breadcrumbs-Ansichten und ZotLits Literaturverzeichnis enthalten. Automatische Begleitdokument-Zuordnungen werden in Emergence-Rückverweisen standardmäßig ausgeblendet; eigene inhaltliche Links bleiben sichtbar.
 

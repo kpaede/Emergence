@@ -31,7 +31,7 @@ export class GraphPanel {
  private enabled=true;
  constructor(private controller:EmergenceController,private host:HTMLElement,private leaf:WorkspaceLeaf){}
  mount():void{
-  const c=this.controller,label=this.host.createEl('label',{cls:'em-field'});label.createSpan({text:tr("graph.view")});this.viewSelect=label.createEl('select',{attr:{'aria-label':tr("graph.graph_view")}});this.viewSelect.onchange=()=>{this.refreshSources?.closeMenu();this.selectedView=this.viewSelect.value;this.version=-1;this.update();this.resize();};
+  const c=this.controller,label=this.host.createEl('label',{cls:'em-field'});label.createSpan({text:tr("graph.view")});this.viewSelect=label.createEl('select',{attr:{'aria-label':tr("graph.graph_view")}});this.viewSelect.onchange=()=>{this.refreshSources?.closeMenu();this.selectedView=this.viewSelect.value;if(this.selectedView!=='synopsis')this.semantic.suspend();this.version=-1;this.update();this.resize();};
   this.synopsisControls=this.host.createDiv({cls:'em-synopsis-controls'});const heading=this.synopsisControls.createDiv({cls:'em-synopsis-heading'});
   const row=heading.createEl('label',{cls:'em-check-row em-graph-explore'});this.exploreBox=row.createEl('input',{type:'checkbox'});row.appendText(tr("graph.explore_in_graph"));
   const navigation=heading.createDiv({cls:'em-graph-navigation'});
@@ -54,6 +54,7 @@ export class GraphPanel {
    activate:(note,event)=>this.activateSynopsisNote(note,event),inspect:note=>this.inspectSynopsisNote(note),
    literature:target=>{void c.run(()=>import('../graph/zotlit').then(m=>m.openZotlitLibrary(c.app,target)));},
    hover:(note,event,anchor)=>c.app.workspace.trigger('hover-link',{event,source:'emergence-synopsis',hoverParent:{hoverPopover:null},targetEl:anchor,linktext:note.linktext,sourcePath:note.sourcePath}),
+   app:c.app,
   },(relation,source)=>this.add(relation,source),(field,source)=>this.add('examples',source,field),{
    ready:()=>!c.applyingIdea&&!c.abort&&!c.profilePromptSave,
    move:(focus,source,target,fields,property)=>{void c.run(()=>c.moveSynopsisLink(focus,source,target,fields,property));},
@@ -153,6 +154,6 @@ export class GraphPanel {
  }
  resize():void{if(this.host.hidden)return;this.semantic?.refresh();this.nativeViews?.resize();}
  refreshTheme():void{this.resize();}
- setEnabled(value:boolean):void{if(this.enabled===value)return;this.enabled=value;this.version=-1;if(value)this.update();else this.nativeViews.sync(this.controller.activePath,undefined);}
+ setEnabled(value:boolean):void{if(this.enabled===value)return;this.enabled=value;this.version=-1;if(value)this.update();else{this.semantic?.suspend();this.nativeViews.sync(this.controller.activePath,undefined);}}
  async destroy():Promise<void>{this.opening=undefined;this.addModal?.close();this.refreshSources?.destroy();this.observer?.disconnect();this.semantic?.destroy();await this.nativeViews?.destroy();}
 }

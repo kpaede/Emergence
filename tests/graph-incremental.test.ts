@@ -11,6 +11,7 @@ function fixture(){
  const files=new Map<string,TFile>();
  const resolvedLinks:Record<string,Record<string,number>>={},unresolvedLinks:typeof resolvedLinks={};
  const fm=new Map<string,Record<string,unknown>>();
+ const properties=new Map<string,{key:string;link:string}[]>();
  const add=(path:string)=>{
   const file=Object.assign(new TFile(),{path,basename:path.slice(0,-3),extension:'md',stat:{mtime:1,size:20}});
   files.set(path,file);fm.set(path,{});resolvedLinks[path]={};return file;
@@ -19,11 +20,11 @@ function fixture(){
  const getFiles=vi.fn(()=>[...files.values()]),read=vi.fn();
  const app={vault:{getFiles,read,getFileByPath:(path:string)=>files.get(path)},metadataCache:{
   resolvedLinks,unresolvedLinks,getFirstLinkpathDest:(link:string)=>files.get(link),
-  getFileCache:(file:TFile)=>({frontmatter:fm.get(file.path),links:Object.keys(resolvedLinks[file.path]??{}).map((link,line)=>({link,position:{start:{line}}}))}),
+  getFileCache:(file:TFile)=>({frontmatter:fm.get(file.path),frontmatterLinks:properties.get(file.path),links:Object.keys(resolvedLinks[file.path]??{}).map((link,line)=>({link,position:{start:{line}}}))}),
  }} as unknown as App;
  const settings=defaults(),notify=vi.fn(),service=new GraphService(app,()=>settings,notify);
  const refresh=vi.fn(async()=>{});
- const api={fields:[{label:'Überbau'}],field_groups:[],plugin:{graph:{}},refresh,
+ const api={fields:[{label:'Überbau'}],field_groups:[] as {label:string;fields:string[]}[],plugin:{graph:{}},refresh,
   get_neighbours:(path:string)=>({get_edges:()=>{
    const to=fm.get(path)?.Überbau;
    if(typeof to!=='string')return [];
@@ -41,9 +42,36 @@ function fixture(){
   expect(data(service.snapshot)).toEqual(data(expected));
   reference.dispose();
  };
- return {service,files,add,settings,check,a,b,c,api,refresh,fm,resolvedLinks,unresolvedLinks,getFiles,read,notify};
+ return {service,files,properties,add,settings,check,a,b,c,api,refresh,fm,resolvedLinks,unresolvedLinks,getFiles,read,notify};
 }
 describe('incremental graph',()=>{
+ it('notices a changed field group even when the Breadcrumbs graph object stays in place',async()=>{
+  const f=fixture();
+  vi.stubGlobal('window',{setTimeout,clearTimeout,BCAPI:f.api});
+  await f.service.rebuild();
+  f.api.field_groups.push({label:'Parents',fields:['Überbau']});
+  f.service.checkIntegration();await f.service.refresh.flush();
+  expect(f.service.snapshot.groups[0]?.fields).toEqual(['Überbau']);
+  f.api.field_groups[0]!.fields.length=0;
+  f.service.checkIntegration();await f.service.refresh.flush();
+  expect(f.service.snapshot.groups[0]?.fields).toEqual([]);
+  const scans=f.getFiles.mock.calls.length;
+  f.service.checkIntegration();await f.service.refresh.flush();
+  expect(f.getFiles).toHaveBeenCalledTimes(scans);
+  expect(f.refresh).not.toHaveBeenCalled();f.service.dispose();
+ });
+ it('refreshes property-only changes without rebuilding Breadcrumbs or scanning the vault',async()=>{
+  const f=fixture(),{service,a,b}=f;
+  vi.stubGlobal('window',{setTimeout,clearTimeout,BCAPI:f.api});
+  await service.rebuild();
+  for(const key of ['People','Other','']){
+   f.properties.set(a.path,key?[{key,link:b.path}]:[]);
+   service.fileChanged(a,'');await service.refresh.flush();
+   expect(new SynopsisGraph(service.snapshot,f.settings).extraFields(a.path)).toEqual(key?[key]:[]);
+  }
+  expect(f.refresh).not.toHaveBeenCalled();expect(f.getFiles).toHaveBeenCalledOnce();
+  service.dispose();
+ });
  it('matches cold snapshots throughout edits, unresolved links, rename, delete, import and rule changes',async()=>{
   const f=fixture(),{service,a,b,c}=f;
   vi.stubGlobal('window',{setTimeout,clearTimeout,BCAPI:f.api});

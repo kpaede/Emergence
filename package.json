@@ -1,6 +1,6 @@
 {
   "name": "emergence",
-  "version": "0.0.20",
+  "version": "0.0.21",
   "description": "Lokaler Multiplex-Wissensgraph und kontrollierte KI-Vorschläge für Obsidian",
   "main": "main.js",
   "type": "module",
@@ -32,6 +32,7 @@
     "test:target-matches": "node scripts/target-matches-native-check.mjs",
     "test:profile-prompt": "node scripts/profile-prompt-native-check.mjs",
     "test:wikipedia-ui": "node scripts/wikipedia-native-check.mjs",
+    "test:graph-content": "node scripts/graph-content-native-check.mjs",
     "test:synopsis": "node scripts/synopsis-native-check.mjs",
     "test:workspace": "node scripts/native-workspace-views-check.mjs",
     "test:native-views": "node scripts/native-views-check.mjs",

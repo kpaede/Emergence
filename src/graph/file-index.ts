@@ -1,11 +1,13 @@
 import type {App,CachedMetadata,TFile} from 'obsidian';
-import type {Concept,Edge,GraphSnapshot} from '../types';
+import type {Concept,Edge,GraphSnapshot,PropertyLink} from '../types';
 import {readObsidianLinks} from './links';
+import {additionalLinks} from './property-links';
 import {frontmatterOrder} from './frontmatter-order';
 
 type Links=ReturnType<typeof readObsidianLinks>;
 export interface FileRow extends Links {
  node:Concept;
+ propertyLinks:PropertyLink[];
  signature:string;
  input:string;
  display:string;
@@ -81,9 +83,10 @@ export class FileIndex {
    resolvedLinks:resolved?{[path]:resolved}:{},unresolvedLinks:unresolved?{[path]:unresolved}:{},
    cache:()=>cache,resolve:(link,source)=>metadata.getFirstLinkpathDest(link,source)?.path,
   },this.known,this.typed.get(path)??[]);
-  const display=JSON.stringify([node.title,node.tags,relations,targets,resolved,links.unresolved,links.edges.map(e=>e.id),
+  const propertyLinks=additionalLinks(path,cache,this.typed.get(path)??[],link=>metadata.getFirstLinkpathDest(link,path)?.path);
+  const display=JSON.stringify([propertyLinks,node.title,node.tags,relations,targets,resolved,links.unresolved,links.edges.map(e=>e.id),
    Object.entries(fm).filter(([key,value])=>key.startsWith('emergence-')||JSON.stringify(value)?.includes('#'))]);
-  return {node,...links,targets,partial,relations,inline,input,display,signature:JSON.stringify([node,partial,links,resolved,relations])};
+  return {node,propertyLinks,...links,targets,partial,relations,inline,input,display,signature:JSON.stringify([node,propertyLinks,partial,links,resolved,relations])};
  }
  set(path:string,row:FileRow):void{
   const previous=this.rows.get(path);
@@ -105,7 +108,7 @@ export class FileIndex {
  private remove(map:Map<string,Set<string>>,target:string,path:string):void{
   const sources=map.get(target);sources?.delete(path);if(!sources?.size)map.delete(target);
  }
- *links(changes:Map<string,FileRow>):Generator<void,Pick<GraphSnapshot,'edges'|'unresolved'>&{sourceOrder:Map<string,number>}>{
+ *links(changes:Map<string,FileRow>):Generator<void,Pick<GraphSnapshot,'edges'|'unresolved'|'propertyLinks'|'propertyFields'>&{sourceOrder:Map<string,number>}>{
   const unresolved:GraphSnapshot['unresolved']=[],edges:Edge[]=[];
   // Preserve Obsidian's source order, which can differ from vault.getFiles().
   const sourceOrder=new Map<string,number>();
@@ -120,6 +123,11 @@ export class FileIndex {
    if(row)for(const item of row.unresolved)unresolved.push(item);
    yield;
   }
-  return {edges,unresolved,sourceOrder};
+  const propertyLinks:PropertyLink[]=[],fields=new Set<string>();
+  for(const [path,previous] of this.rows){
+   for(const link of (changes.get(path)??previous).propertyLinks){propertyLinks.push(link);fields.add(link.field);}
+   yield;
+  }
+  return {edges,unresolved,sourceOrder,propertyLinks,propertyFields:[...fields].sort((a,b)=>a.localeCompare(b))};
  }
 }

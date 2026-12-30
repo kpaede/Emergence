@@ -40,7 +40,7 @@ export class EmergenceSettingsTab extends PluginSettingTab {
     workspace:workspaceTabs.map(tab=>({name:workspaceLabel(tab),aliases:['Cmd+P','Ctrl+P','Tabs','Ansichten','Open views'],control:{type:'toggle',key:'openView_'+tab,defaultValue:['companion','graph','analysis'].includes(tab),disabled:()=>this.saving}})),
     notation:{name:locale()==='de'?'Standardnotation der Argumentationswerkstatt':'Default argument workshop notation',control:{type:'dropdown',key:'eomeNotation',defaultValue:'de',options:{de:'Deutsch',en:'English'},disabled:()=>this.saving}},
     language: {name:tr('settings.language'),desc:tr('settings.languageDescription'),aliases:['Sprache','Language','Deutsch','English'],control:{type:'dropdown',key:'uiLanguage',defaultValue:'auto',options:{auto:tr('settings.languageAutomatic'),de:'Deutsch',en:'English'},disabled:()=>this.saving}},
-    graph:[this.enableDefinition('graph'),{name:tr('settings.hideCompanionBacklinks'),desc:tr('settings.hideCompanionBacklinksHelp'),aliases:['Rückverweise','Backlinks','Begleitdokument','Companion'],control:{type:'toggle',key:'hideCompanionBacklinks',defaultValue:true,disabled:()=>this.saving}},{name:tr('settings.graphEditor'),aliases:[...this.plugin.controller.graph.snapshot.fields,tr('settings.graphLabel'),tr('settings.graphPosition'),tr('settings.graphDepth'),tr('settings.hideDuplicateBacklinks'),tr('settings.showTags'),tr('settings.tagRoots'),'Notebook Navigator'],render:setting=>this.renderEditor(setting,'graph')}],
+    graph:[this.enableDefinition('graph'),{name:tr('settings.graphEditor'),aliases:[...this.plugin.controller.graph.snapshot.fields,tr('settings.graphLabel'),tr('settings.graphPosition'),tr('settings.graphDepth'),tr('settings.hideCompanionBacklinks'),'Bases','Markdown',tr('settings.hideDuplicateBacklinks'),tr('settings.showTags'),tr('settings.tagRoots'),'Notebook Navigator'],render:setting=>this.renderEditor(setting,'graph')}],
     fieldIdeas:[this.enableDefinition('fieldIdeas'),{name:tr('shortcuts.title'),aliases:['Shortcuts','Kurzbefehle','iOS','iPad'],render:setting=>this.renderShortcutEditor(setting)}],
     mermaid:this.diagramDefinitions('mermaid'),
     argdown:this.diagramDefinitions('argdown'),
@@ -224,7 +224,7 @@ export class EmergenceSettingsTab extends PluginSettingTab {
    this.plugin.controller.writer.invalidate();
    if(JSON.stringify([previous.rules,previous.fieldDescriptions])!==JSON.stringify([next.rules,next.fieldDescriptions]))await this.plugin.controller.graph.rebuild('settings');
    else this.plugin.controller.notify();
-   if(JSON.stringify(previous.synopsis)!==JSON.stringify(next.synopsis))for(const view of this.plugin.workspaces?.views()??[])view.refreshBacklinks();
+   if(previous.hideCompanionBacklinks!==next.hideCompanionBacklinks||JSON.stringify(previous.synopsis)!==JSON.stringify(next.synopsis))for(const view of this.plugin.workspaces?.views()??[])view.refreshBacklinks();
    this.refreshEditors(); this.report(this.dirty?tr("settings.saved_further_changes_are_still_unsaved"):tr("settings.changes_saved"));
   } catch (error) {this.report(errorMessage(error), true);} finally {this.saving=false;this.updateSave();}
  }

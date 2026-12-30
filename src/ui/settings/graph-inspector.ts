@@ -1,39 +1,96 @@
 import {Setting} from 'obsidian';
 import {t} from '../../i18n';
-import {synopsisFields,synopsisDepths,usesDepth} from '../../graph/synopsis';
-import {synopsisLabel,synopsisPlacement,synopsisPositions,synopsisAt,placeSynopsis} from '../../graph/synopsis-layout';
-import type {SynopsisDepth,SynopsisRelation} from '../../graph/synopsis-types';
+import {synopsisDepths} from '../../graph/synopsis';
+import {listOnly,sourceFor,type GroupId} from '../../graph/content';
+import {isVisible,setVisible,synopsisLabel,synopsisPlacement,synopsisPositions,groupsAt,placeSynopsis,reorderSynopsis,removeArea} from '../../graph/synopsis-layout';
+import {synopsisRelations,type SynopsisDepth,type SynopsisRelation} from '../../graph/synopsis-types';
+import {tagRoots} from '../../graph/synopsis-tags';
 import type {SettingsContext} from './context';
+import {fieldEditor} from './graph-fields';
+import {embedEditor} from './graph-embed';
 
-/** Source mapping, placement and display are separate groups within one persistent form. */
-export function graphInspector(ctx:SettingsContext,host:HTMLElement,relation:SynopsisRelation,changed:()=>void,rebuild:()=>void):void{
- const s=ctx.draft,fields=synopsisFields(ctx.controller.graph.snapshot,s),label=synopsisLabel(s,relation),placement=synopsisPlacement(s,relation);host.empty();
- const sources=host.createDiv({cls:'em-graph-inspector-sources'});
- if(relation==='links')sources.createDiv({text:t('settings.graphNativeSource',{source:t('labels.links_in_note_text')}),cls:'em-muted'});
- else{
-  new Setting(sources).setName(t('settings.graphFields')).setHeading();
-  if(relation==='literature')sources.createDiv({text:t('settings.graphNativeSource',{source:'ZotLit'}),cls:'em-muted'});
-  const list=sources.createDiv({cls:'em-graph-inspector-fields'});for(const field of ctx.controller.graph.snapshot.fields)new Setting(list).setName(field).addToggle(toggle=>{toggle.toggleEl.dataset.graphControl='field:'+field;toggle.setValue(fields[relation].includes(field)).onChange(value=>{const current=s.synopsis?.fields?.[relation]??fields[relation];s.synopsis={...s.synopsis,fields:{...s.synopsis?.fields,[relation]:value?[...new Set([...current,field])]:current.filter(item=>item!==field)}};ctx.changed();changed();});});
-  const reset=sources.createEl('button',{text:t('settings.use_default_assignment'),cls:'em-graph-mapping-reset',attr:{type:'button','data-graph-control':'reset-fields'}});reset.onclick=()=>{if(s.synopsis?.fields)delete s.synopsis.fields[relation];ctx.changed();rebuild();};
- }
- const arrangement=host.createDiv({cls:'em-graph-inspector-arrangement'});new Setting(arrangement).setName(t('settings.graphArrangement')).setHeading();
- new Setting(arrangement).setName(t('settings.graphPosition')).addDropdown(select=>{select.selectEl.dataset.graphControl='position';for(const position of synopsisPositions)select.addOption(position,t(`settings.${position}`));select.setValue(placement.position).onChange(value=>{placeSynopsis(s,relation,value as typeof placement.position);ctx.changed();rebuild();});});
- const siblings=synopsisAt(s,placement.position),index=siblings.indexOf(relation),others=siblings.filter(item=>item!==relation);
- if(others.length&&placement.position!=='hidden')new Setting(arrangement).setName(t('settings.graphOrder')).setDesc(t('settings.graphOrderHelp',{position:t(`settings.${placement.position}`)})).addDropdown(select=>{
-  select.selectEl.dataset.graphControl='order';select.addOption('first',t('settings.graphOrderFirst'));for(const item of others)select.addOption(item,t('settings.graphOrderAfter',{branch:synopsisLabel(s,item)}));select.setValue(index===0?'first':siblings[index-1]!);
-  select.onChange(value=>{const next=value==='first'?others[0]:others[others.indexOf(value as SynopsisRelation)+1];placeSynopsis(s,relation,placement.position,next);ctx.changed();rebuild();});
- });
- const display=host.createDiv({cls:'em-graph-inspector-display'});new Setting(display).setName(t('settings.graphDisplay')).setHeading();
- const heading=new Setting(display);heading.settingEl.addClass('em-graph-inspector-label');heading.setName(t('settings.graphLabel')).setDesc(t('settings.graphLabelHelp')).addText(text=>{text.inputEl.dataset.graphControl='label';text.setPlaceholder(label).setValue(s.synopsis?.labels?.[relation]??'').onChange(value=>{s.synopsis={...s.synopsis,labels:{...s.synopsis?.labels,[relation]:value}};ctx.changed();changed();});});
- const enabled=usesDepth(s,relation);
- new Setting(display).setName(t('settings.useGraphDepth')).setDesc(t(`settings.depthHelp_${relation}` as const)).addToggle(toggle=>{
-  toggle.toggleEl.dataset.graphControl='depth-enabled';
-  toggle.setValue(enabled).onChange(value=>{
+function depthEditor(ctx:SettingsContext,host:HTMLElement,id:SynopsisRelation,rebuild:()=>void):void{
+ const s=ctx.draft,depth=synopsisDepths(s)[id]??1,paused=s.synopsis?.depthEnabled?.[id]===false;
+ const builtin=synopsisRelations.find(item=>item===id);
+ const help=t('settings.graphDepthHelp')+(builtin?' '+t(`settings.depthHelp_${builtin}`):'');
+ const row=new Setting(host).setName(t('settings.graphDepth')).setDesc(help);
+ row.addDropdown(select=>{
+  select.selectEl.dataset.graphControl='depth';
+  select.addOptions({'1':'1','2':'2','3':'3',all:t('settings.all_levels')}).setValue(String(depth)).onChange(value=>{
    const depths={...s.synopsis?.depths};
-   if(value && depths[relation]===undefined && relation!=='broader')depths[relation]=2;
-   s.synopsis={...s.synopsis,depths,depthEnabled:{...s.synopsis?.depthEnabled,[relation]:value}};
+   if(value!=='1'||depth===1)depths[id]=value==='all'?'all':Number(value) as SynopsisDepth;
+   else depths[id]=depth;
+   s.synopsis={...s.synopsis,depths,depthEnabled:{...s.synopsis?.depthEnabled,[id]:value!=='1'}};
    ctx.changed();rebuild();
   });
  });
- if(enabled)new Setting(display).setName(t('settings.graphDepth')).setDesc(t('settings.graphDepthHelp')).addDropdown(select=>{select.selectEl.dataset.graphControl='depth';select.addOptions({'1':'1','2':'2','3':'3',all:t('settings.all_levels')}).setValue(String(synopsisDepths(s)[relation])).onChange(value=>{s.synopsis={...s.synopsis,depths:{...s.synopsis?.depths,[relation]:value==='all'?'all':Number(value) as SynopsisDepth}};ctx.changed();changed();});});
+ if(paused&&(s.synopsis?.depths?.[id]??(id==='broader'?3:1))!==1){
+  const button=host.createEl('button',{text:t('settings.graphRestoreDepth'),attr:{type:'button','data-graph-control':'resume'}});
+  button.onclick=()=>{s.synopsis!.depthEnabled![id]=true;ctx.changed();rebuild();};
+ }
+}
+
+export function graphInspector(ctx:SettingsContext,host:HTMLElement,id:GroupId,refresh:()=>void,rebuild:()=>void,select:(id:GroupId)=>void):void{
+ const s=ctx.draft,source=sourceFor(s,ctx.controller.graph.snapshot,id);
+ host.empty();
+ const changed=()=>{ctx.changed();refresh();};
+ const label=new Setting(host).setName(t('settings.graphLabel')).setClass('em-setting-stack');
+ label.addText(input=>{
+  input.inputEl.dataset.graphControl='label';input.inputEl.maxLength=200;
+  input.setPlaceholder(synopsisLabel(s,id)).setValue(s.synopsis?.labels?.[id]??'').onChange(value=>{
+   s.synopsis={...s.synopsis,labels:{...s.synopsis?.labels,[id]:value}};
+   if(!value)input.setPlaceholder(synopsisLabel(s,id));
+   changed();
+  });
+ });
+ const kind=host.createDiv({cls:'em-g-kind',text:t(`settings.graphKind_${source.kind}`)});
+ if(id==='literature')kind.appendText(' · ZotLit');
+ new Setting(host).setName(t('settings.graphVisible')).addToggle(toggle=>{
+  toggle.toggleEl.dataset.graphControl='visible';
+  toggle.setValue(isVisible(s,id)).onChange(value=>{setVisible(s,id,value);ctx.changed();rebuild();});
+ });
+ if(id==='tags'){
+  new Setting(host).setName(t('settings.tagRoots')).setDesc(t('settings.tagRootsHelp')).setClass('em-setting-stack').addText(input=>{
+   input.inputEl.dataset.graphControl='tag-roots';
+   input.setPlaceholder('#A, #B/C').setValue(s.synopsis?.tagRoots?.join(', ')??'').onChange(value=>{
+    s.synopsis={...s.synopsis,tagRoots:tagRoots(value)};changed();
+   });
+  });
+ }else if(id==='backlinks'){
+  new Setting(host).setName(t('settings.hideCompanionBacklinks')).setDesc(t('settings.hideCompanionBacklinksHelp')).addToggle(toggle=>{
+   toggle.toggleEl.dataset.graphControl='hide-companion';
+   toggle.setValue(s.hideCompanionBacklinks!==false).onChange(value=>{s.hideCompanionBacklinks=value;changed();});
+  });
+  new Setting(host).setName(t('settings.hideDuplicateBacklinks')).setDesc(t('settings.hideDuplicateBacklinksHelp')).addToggle(toggle=>{
+   toggle.toggleEl.dataset.graphControl='hide-duplicates';
+   toggle.setValue(!!s.synopsis?.hideDuplicateBacklinks).onChange(value=>{s.synopsis={...s.synopsis,hideDuplicateBacklinks:value};changed();});
+  });
+ }else if(source.kind==='base'||source.kind==='markdown'){
+  embedEditor(ctx,host,id,source,refresh,rebuild);
+ }else{
+  if(id==='links')host.createDiv({cls:'em-muted',text:t('settings.graphLinksHelp')});
+  else fieldEditor(ctx,host,id,rebuild);
+  depthEditor(ctx,host,id,rebuild);
+ }
+ const position=synopsisPlacement(s,id).position;
+ if(isVisible(s,id)){
+  const peers=groupsAt(s,position),index=peers.indexOf(id);
+  if(!listOnly(s,id))new Setting(host).setName(t('settings.graphPosition')).addDropdown(drop=>{
+   drop.selectEl.dataset.graphControl='position';
+   for(const pos of synopsisPositions)if(pos!=='hidden')drop.addOption(pos,t(`settings.${pos}`));
+   drop.setValue(position).onChange(value=>{placeSynopsis(s,id,value as typeof position);ctx.changed();rebuild();});
+  });
+  if(peers.length>1){
+   const order=new Setting(host).setName(t('settings.graphOrder')).setDesc((index+1)+' / '+peers.length);
+   for(const offset of [-1,1] as const)order.addExtraButton(button=>{
+    button.extraSettingsEl.dataset.graphControl=offset===1?'down':'up';
+    button.setIcon(offset===1?'arrow-down':'arrow-up').setTooltip(t(offset===1?'settings.graphLater':'settings.graphEarlier'))
+     .setDisabled(!peers[index+offset]).onClick(()=>{reorderSynopsis(s,id,offset);ctx.changed();rebuild();});
+   });
+  }
+ }
+ if(id.startsWith('custom-')){
+  const del=host.createEl('button',{text:t('settings.graphRemoveArea'),cls:'em-g-delete',attr:{type:'button','data-graph-control':'remove-area'}});
+  del.onclick=()=>{removeArea(s,id);ctx.changed();select('broader');};
+ }
 }

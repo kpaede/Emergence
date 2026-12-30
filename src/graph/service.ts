@@ -61,7 +61,10 @@ export class GraphService {
   this.refresh.invalidate(false,'changed',file.path,inlineRelations(text,fields));
  }
  checkIntegration():void{
-  if(this.snapshot.version&&this.bcGraph!==detectBreadcrumbs()?.plugin.graph)this.refresh.invalidate(false,'integration');
+  if(!this.snapshot.version)return;
+  const api=detectBreadcrumbs(),groups=api?.field_groups.map(({label,fields})=>({label,fields}))??[];
+  if(this.bcGraph!==api?.plugin.graph||JSON.stringify(this.snapshot.groups)!==JSON.stringify(groups)||
+   JSON.stringify(this.snapshot.fields)!==JSON.stringify(api?.fields.map(f=>f.label)??[]))this.refresh.invalidate(false,'integration');
  }
  async rebuild(trigger='rebuild'):Promise<GraphSnapshot>{
   this.refresh.invalidate(false,trigger);
@@ -119,7 +122,7 @@ export class GraphService {
     affected.add(path);
     for(const target of [...old.targets,...row.targets])affected.add(target);
    }
-   linksChanged||=JSON.stringify([old.edges,old.unresolved])!==JSON.stringify([row.edges,row.unresolved]);
+   linksChanged||=JSON.stringify([old.edges,old.unresolved,old.propertyLinks])!==JSON.stringify([row.edges,row.unresolved,row.propertyLinks]);
   }
   if(linksChanged)timing.phase('links');
   const links=linksChanged?await runSlices(this.index.links(changes),current):undefined;
@@ -131,7 +134,7 @@ export class GraphService {
    [...previous.edges.slice(0,previous.edges.length-this.zotData.edges.length),...this.zotlit.data.edges]:previous.edges;
   this.affected=zotChanged?undefined:affected;
   this.zotData=this.zotlit.data;
-  this.snapshot={...previous,nodes:this.zotData.nodes.length?nodes.concat(this.zotData.nodes):nodes,edges,unresolved:links?.unresolved??previous.unresolved,
+  this.snapshot={...previous,nodes:this.zotData.nodes.length?nodes.concat(this.zotData.nodes):nodes,edges,propertyLinks:links?.propertyLinks??previous.propertyLinks,propertyFields:links?.propertyFields??previous.propertyFields,unresolved:links?.unresolved??previous.unresolved,
    zotlit:this.zotlit.state,partial,diagnostics:diagnostics(this.messages,partial),version:previous.version+1,builtAt:Date.now()};
   return true;
  }
@@ -202,7 +205,7 @@ export class GraphService {
    diagnostics:diagnostics(bc.diagnostics,partial),breadcrumbsVersion:api?.plugin.manifest?.version??(api?tr("labels.v4_api_detected"):tr("graph.unavailable"))};
   for(const key of Object.keys(meta) as (keyof typeof meta)[])if(JSON.stringify(meta[key])!==JSON.stringify(previous[key]))changed=true;
   const next={...meta,version:previous.version+1,builtAt:Date.now(),nodes:nodes.concat(this.zotlit.data.nodes),
-   edges:bcEdges.concat(links.edges,this.zotlit.data.edges),unresolved:links.unresolved,zotlit:this.zotlit.state};
+   edges:bcEdges.concat(links.edges,this.zotlit.data.edges),unresolved:links.unresolved,propertyLinks:links.propertyLinks,propertyFields:links.propertyFields,zotlit:this.zotlit.state};
   counts.nodes=next.nodes.length;counts.edges=next.edges.length;
   return {next,index,graph,bcEdges,changed,messages:bc.diagnostics};
  }

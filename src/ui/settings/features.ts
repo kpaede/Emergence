@@ -1,40 +1,57 @@
-import {t} from '../../i18n';
 import {Setting} from 'obsidian';
+import {t} from '../../i18n';
 import {nameWithoutTooltip} from '../accessibility';
-import {synopsisLabel,synopsisPlacement} from '../../graph/synopsis-layout';
-import {defaultSynopsisDepths,synopsisRelations,type SynopsisRelation} from '../../graph/synopsis-types';
+import {addArea,resetPresentation,synopsisLabel,synopsisPositions,type SynopsisPosition} from '../../graph/synopsis-layout';
+import {groupIds,type Creatable,type GroupId} from '../../graph/content';
 import type {SettingsContext} from './context';
-import {tagRoots} from '../../graph/synopsis-tags';
 import {graphPreview} from './graph-preview';
 import {graphInspector} from './graph-inspector';
 
-/** A single normal settings section: select in the diagram, edit in the adjacent form. */
+const selections=new WeakMap<HTMLElement,GroupId>();
+
 export function graphSettings(ctx:SettingsContext):void{
- const {host,draft:s}=ctx;let selected:SynopsisRelation='broader',pick:HTMLSelectElement;
- new Setting(host).setName(t('settings.graphEditor')).setHeading();host.createDiv({text:t('settings.graphPreviewHelp'),cls:'em-muted'});
- const area=host.createDiv({cls:'em-graph-configuration'}),layout=area.createDiv({cls:'em-graph-settings-layout'}),previewHost=layout.createDiv({cls:'em-graph-preview-pane'}),inspector=layout.createDiv({cls:'em-graph-settings-inspector',attr:{id:'em-graph-inspector-'+crypto.randomUUID(),role:'region'}});
- const choose=new Setting(inspector).setName(t('settings.graphBranch'));const body=inspector.createDiv();
- const refreshChoices=()=>{for(const option of pick.options){const relation=option.value as SynopsisRelation;option.text=synopsisLabel(s,relation)+(synopsisPlacement(s,relation).position==='hidden'?t('settings.graphHiddenSuffix'):'');}pick.value=selected;nameWithoutTooltip(inspector,t('settings.graphBranchSettings',{branch:synopsisLabel(s,selected)}),inspector);};
- const refresh=()=>{preview.refresh();refreshChoices();preview.mark(selected);};
- const rebuild=()=>{const active=body.ownerDocument.activeElement?.closest<HTMLElement>('[data-graph-control]'),key=active&&body.contains(active)?active.dataset.graphControl:undefined;graphInspector(ctx,body,selected,refresh,rebuild);refresh();if(key)[...body.querySelectorAll<HTMLElement>('[data-graph-control]')].find(control=>control.dataset.graphControl===key)?.focus({preventScroll:true});};
- const select=(relation:SynopsisRelation)=>{selected=relation;rebuild();};
- const preview=graphPreview(ctx,previewHost,select,select,inspector.id);
- choose.addDropdown(dropdown=>{pick=dropdown.selectEl;for(const relation of synopsisRelations)dropdown.addOption(relation,synopsisLabel(s,relation));dropdown.setValue(selected).onChange(value=>select(value as SynopsisRelation));});
+ const {host,draft:s}=ctx;
+ const previous=selections.get(host);
+ let selected:GroupId=previous&&groupIds(s).includes(previous)?previous:'broader';
+ new Setting(host).setName(t('settings.graphEditor')).setHeading();
+ host.createDiv({text:t('settings.graphPreviewHelp'),cls:'em-muted'});
+ const area=host.createDiv({cls:'em-graph-configuration'});
+ const layout=area.createDiv({cls:'em-graph-settings-layout'});
+ const pane=layout.createDiv({cls:'em-graph-preview-pane'});
+ const inspector=layout.createDiv({cls:'em-graph-settings-inspector',attr:{role:'region'}});
+ const title=inspector.createEl('h3',{cls:'em-g-inspector-title'});
+ const body=inspector.createDiv();
+ const select=(id:GroupId)=>{
+  selected=id;selections.set(host,id);rebuild();
+  if(inspector.getBoundingClientRect().top>host.ownerDocument.documentElement.clientHeight-80)title.scrollIntoView({block:'start'});
+ };
+ const preview=graphPreview(ctx,pane,select);
+ const refresh=()=>{
+  preview(selected);title.setText(synopsisLabel(s,selected));
+  nameWithoutTooltip(inspector,t('settings.graphBranchSettings',{branch:synopsisLabel(s,selected)}),inspector);
+ };
+ function rebuild(){
+  const active=body.ownerDocument.activeElement?.closest<HTMLElement>('[data-graph-control]');
+  const key=active&&body.contains(active)?active.dataset.graphControl:undefined;
+  graphInspector(ctx,body,selected,refresh,rebuild,select);refresh();
+  if(key)[...body.querySelectorAll<HTMLElement>('[data-graph-control]')].find(el=>el.dataset.graphControl===key)?.focus({preventScroll:true});
+ }
+ pane.createDiv({text:t('settings.graphAutomatic'),cls:'em-muted em-caption'});
+ const create=pane.createDiv({cls:'em-g-create'});
+ create.createEl('h4',{text:t('settings.graphAddArea')});
+ const kind=create.createEl('select',{cls:'dropdown',attr:{'aria-label':t('settings.graphType'),'data-graph-control':'add-kind'}});
+ for(const type of ['breadcrumbs','properties','base','markdown'] as const)kind.createEl('option',{value:type,text:t(`settings.graphKind_${type}`)});
+ const position=create.createEl('select',{cls:'dropdown',attr:{'aria-label':t('settings.graphPosition'),'data-graph-control':'add-position'}});
+ for(const pos of synopsisPositions)if(pos!=='hidden')position.createEl('option',{value:pos,text:t(`settings.${pos}`)});
+ position.value='list';
+ kind.onchange=()=>{position.hidden=['base','markdown'].includes(kind.value);};
+ create.createEl('button',{text:t('settings.graphAdd'),attr:{type:'button','data-graph-control':'add-area'}}).onclick=()=>{
+  const id=addArea(s,position.value as SynopsisPosition,kind.value as Creatable);
+  ctx.changed();select(id);body.querySelector<HTMLInputElement>('[data-graph-control=label]')?.focus();
+ };
+ new Setting(host).setName(t('settings.graphReset')).setDesc(t('settings.graphResetHelp')).addButton(button=>{
+  button.buttonEl.dataset.graphControl='reset';
+  button.setButtonText(t('settings.reset')).onClick(()=>{resetPresentation(s);ctx.changed();rebuild();});
+ });
  rebuild();
- const change = (patch: NonNullable<typeof s.synopsis>) => {s.synopsis={...s.synopsis,...patch};ctx.changed();refresh();};
- new Setting(host).setName(t('settings.hideDuplicateBacklinks')).setDesc(t('settings.hideDuplicateBacklinksHelp')).addToggle(toggle=>{
-  toggle.toggleEl.dataset.graphControl='hide-duplicates';
-  toggle.setValue(!!s.synopsis?.hideDuplicateBacklinks).onChange(value=>change({hideDuplicateBacklinks:value}));
- });
- const tags=new Setting(host).setName(t('settings.showTags')).setDesc(t('settings.showTagsHelp'));
- const roots=new Setting(host).setName(t('settings.tagRoots')).setDesc(t('settings.tagRootsHelp')).addText(text=>{
-  text.inputEl.dataset.graphControl='tag-roots';
-  text.setPlaceholder('#A, #B/C').setValue(s.synopsis?.tagRoots?.join(', ')??'').onChange(value=>change({tagRoots:tagRoots(value)}));
- });
- roots.settingEl.hidden=!s.synopsis?.showTags;
- tags.addToggle(toggle=>{
-  toggle.toggleEl.dataset.graphControl='show-tags';
-  toggle.setValue(!!s.synopsis?.showTags).onChange(value=>{roots.settingEl.hidden=!value;change({showTags:value});});
- });
- new Setting(host).setName(t('settings.graphReset')).setDesc(t('settings.graphResetHelp')).addButton(button=>button.setButtonText(t('settings.reset')).onClick(()=>{const {fields,showTags,tagRoots,hideDuplicateBacklinks}=s.synopsis??{};s.synopsis={fields,showTags,tagRoots,hideDuplicateBacklinks,depths:defaultSynopsisDepths()};ctx.changed();rebuild();}));
 }

@@ -1,3 +1,14 @@
+# 0.0.21 – Graph mit Inhaltsgruppen, Obsidian Bases und Markdown
+
+- Unter **Einstellungen → Emergence → Graph** kannst du Inhaltsgruppen direkt in der räumlichen Vorschau auswählen, verschieben und ausblenden. Die Liste unter der Matrix lässt sich mit Pfeilen, Tastatur oder durch Ziehen sortieren.
+- Wähle einzelne Breadcrumbs-Felder oder eine benannte Feldgruppe. Bei mehreren Feldern können Pfade das Feld wechseln oder je Feld getrennt verlaufen. Die Überordnung zeigt weiterhin alternative Begriffspfade.
+- Frontmatter-Linkfelder erscheinen auch ohne Breadcrumbs-Zuordnung unter ihrem eigenen Namen. Über die Feldsuche kannst du sie einer eigenen Inhaltsgruppe zuordnen.
+- Bette eine Base als native Ansicht oder kompakte Verweisliste ein. Du kannst eine Datei und Ansicht auswählen oder Bases-Syntax direkt eingeben. Bei direkter Einbettung folgt `this` der im Graphen betrachteten Notiz.
+- Markdown-Gruppen zeigen eigenen Text, ganze Notizen, Abschnitte oder Blöcke. Steht eine Base in einer eingebetteten Notiz, bezieht sich `this` auf diese Notiz.
+- Bestehende Feldzuordnungen und Verbindungstiefen bleiben erhalten. Mit Tiefe **1** zeigst du direkte Verbindungen und kannst die vorherige Tiefe später wiederherstellen.
+
+Benötigt Obsidian ab 1.15.0. Für Bases muss die gleichnamige Obsidian-Erweiterung aktiv sein. Zur manuellen Installation `main.js`, `manifest.json` und `styles.css` in den Pluginordner kopieren und Emergence neu laden.
+
 # 0.0.20 – Im Graphen zurück und vorwärts navigieren
 
 - Mit den beiden Pfeilen oberhalb der Matrix wechselst du zwischen bereits besuchten Notizen. Das funktioniert auch außerhalb von **Im Graphen erkunden**. Deine Schreibnotiz bleibt geöffnet.

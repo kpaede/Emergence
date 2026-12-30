@@ -12,27 +12,49 @@ Bei ausgeschaltetem Graphen bietet die Suche weiterhin **Öffnen**; **Erkunden**
 
 ## Graph konfigurieren
 
-Die Vorschau und das zugehörige Formular bilden einen gemeinsamen Abschnitt auf der normalen Graph-Einstellungsseite. Bei genügend Platz stehen sie nebeneinander, bei schmaler Breite untereinander. Es öffnet sich kein zusätzliches Fenster und keine weitere Unterseite. Die Vorschau verwendet denselben Renderer wie der Graph, mit synthetischen Beispieldaten; es werden keine Notizinhalte dafür gelesen.
+[Technischer Hintergrund und Prüfstand](GRAPH-CONTENT.md)
 
-Ein Klick auf einen Bereichsnamen in der Grafik und die Auswahl **Bereich** steuern dasselbe, dauerhaft sichtbare Formular. Ausgeblendete Bereiche bleiben dort auswählbar. Unter **Anzeige** schaltest du mit **Ebenen verwenden** die Tiefe für den ausgewählten Bereich ein. Im Seitenpanel und in der Vorschau erscheinen dann ein kleines Ebenensymbol und die eingestellte Zahl.
+Unter **Einstellungen → Emergence → Graph** wählst du eine Inhaltsgruppe in der räumlichen Anordnung oder der Liste. Die Überordnung steht anfangs oben, Ähnlichkeit links, Reibung rechts und Unterordnung unten. Es folgen Beispiele, Literatur, freie Verweise und Rückverweise. Tags sind zunächst ausgeblendet. **Beispiel mit Testdaten** verwendet den Graph-Renderer. Für Markdown und Bases erscheinen dort Platzhalter.
 
-- **Breadcrumbs-Felder**: zugeordnete Felder und Wiederherstellung der Standardzuordnung. Literatur behält zusätzlich ZotLit als Quelle; freie Verweise stammen aus dem Notiztext.
-- **Anordnung**: Position **Oben**, **Links**, **Rechts**, **Unten**, **Liste unter dem Graphen** oder **Ausgeblendet**. Nur wenn mehrere sichtbare Bereiche dieselbe Position haben, erscheint **Reihenfolge an dieser Position** mit **An erster Stelle** und **Nach „…“**. Das ordnet ganze Bereiche innerhalb ihrer Position an und hat mit der Schreibweise ihrer Überschrift nichts zu tun.
-- **Anzeige** bestimmt die Überschrift und optional die **Hierarchieebenen**. Eine leere Überschrift verwendet die übersetzbare Vorgabe.
+1. Wähle unter **Inhaltsgruppe hinzufügen** einen Inhaltstyp und gegebenenfalls eine Position. Klicke auf **Hinzufügen**.
+2. Gib einen Namen ein oder übernimm die Vorgabe. Bei eigenen Feldgruppen übernimmt ein leeres Namensfeld die gewählten Feldnamen.
+3. Wähle die Quelle. Um etwa „Verknüpfte Personen“ separat anzuzeigen, wähle **Frontmatter-Linkfelder → Feld hinzufügen**, sofern Breadcrumbs das Feld nicht selbst verwaltet.
+4. Ziehe eine Gruppe vor eine andere oder in eine der vier Richtungen. Alternativ nutze **Position**, die Pfeile oder **Alt + ↑/↓** auf einer ausgewählten Gruppe. Markdown, Bases, Tags und Rückverweise gehören zur Liste.
+5. Mit **Im Graphen anzeigen** kannst du eine Gruppe ausblenden und wieder einblenden. **Inhaltsgruppe löschen** entfernt nur die Konfiguration dieser eigenen Gruppe. Notizen und Base-Dateien bleiben erhalten. Nicht zugeordnete Linkfelder erscheinen automatisch unter ihrem Feldnamen.
+6. **Änderungen speichern** übernimmt den Entwurf. **Entwurf verwerfen** lädt die gespeicherte Konfiguration. **Graph-Darstellung zurücksetzen** stellt Namen, Positionen, Sichtbarkeit der Beziehungsgruppen, Reihenfolge und Tiefen zurück. Quellen, Inhalte und Tag-Filter bleiben erhalten. Die Modulaktivierung wird unabhängig gespeichert.
 
-Ohne Ebenen siehst du die direkten Treffer. Standardmäßig ist die Tiefe nur für die Überordnung aktiv. Zuvor gespeicherte Tiefen über 1 bleiben aktiv, bis du sie ausschaltest. Beim Wiedereinschalten bleibt die ausgewählte Zahl erhalten.
+### Felder und Begriffspfade
 
-Jede Ebene folgt erneut derselben Beziehungsart. Bei einer Unterordnung von Tier über Vogel zu Amsel zeigt 1 den Vogel und 2 zusätzlich die Amsel. Bei Ähnlichkeit zeigt Ebene 2 die ähnlichen Begriffe der direkten Treffer. Daraus folgt keine direkte Ähnlichkeit zum Ausgangsbegriff. Weitere Beispiele erscheinen nur, wenn die verlinkten Beispiele selbst Beispiele haben. **Alle** folgt den erreichbaren Stufen bis zum Ende und verhindert ein endloses Durchlaufen von Zyklen. Die Zahl neben der Überschrift zählt weiterhin die direkten Treffer.
+**Feld hinzufügen** durchsucht einzelne Felder. **Feldgruppe auswählen** verwendet den aktuellen Inhalt einer in Breadcrumbs benannten Gruppe. **Einzelne Felder verwenden** stellt die bisherige Einzelauswahl wieder her. Fehlende Namen bleiben gespeichert und sind im Formular gekennzeichnet. Bei älteren gemischten Zuordnungen bleiben die Felder gemeinsam erhalten. Die Beziehungsregeln bearbeitest du weiterhin in Breadcrumbs bzw. der Beziehungsverwaltung. Das Verschieben einer Inhaltsgruppe schreibt keine Notiz. Das Hinzufügen und Verschieben einzelner Begriffe im echten Graphen kann dagegen Eigenschaften ändern.
 
-Zusatzfelder wie **Verknüpfte Personen** folgen dem kompakten Punktlayout der freien Verweise und Rückverweise. Für Literatur bleibt das ZotLit-Verzeichnis erhalten.
+**Verbindungstiefe** gilt pro Inhaltsgruppe. **1** zeigt direkte Treffer. Die vorherige mehrstufige Tiefe lässt sich wiederherstellen. **2**, **3** und **Alle** verfolgen weitere Stufen. Die Überordnung beginnt mit drei Ebenen. Die übrigen Gruppen beginnen mit einer. Oben erscheinen Oberbegriffe als alternative Begriffspfade. Gleich kurze Wege bleiben erhalten. Wege zurück zu früheren Stufen erzeugen keine zusätzlichen Pfade.
 
-Überschriften lassen sich weiterhin auf andere Überschriften oder die beschrifteten Zielbereiche unter der Vorschau ziehen. Die Formularauswahl bietet dieselben Änderungen ohne Ziehen. Die Anordnung verändert die Darstellung; eine nach rechts verschobene Überordnung bleibt fachlich eine Überordnung. Feldnamen und Properties werden nicht umbenannt.
+Bei mehreren Breadcrumbs-Feldern und mehr als einer Ebene darf ein Pfad mit **Gemeinsam** zwischen Feldern wechseln. **Je Feld getrennt** folgt pro Durchlauf genau einem Feld. Beide Modi berücksichtigen direkte symmetrische und inverse Beziehungen. Transitiv abgeleitete Kanten verkürzen keine Pfade. Frontmatter-Linkfelder ohne Breadcrumbs zeigen zunächst direkte Links. Höhere Tiefen verfolgen nur tatsächlich vorhandene Verweise. Bearbeite diese Felder in den Notizeigenschaften.
 
-**Graph-Darstellung zurücksetzen** setzt Überschriften, Positionen, Reihenfolge und Tiefen zurück und erhält Feldzuordnungen. Änderungen gehören zum gemeinsamen Einstellungsentwurf und werden erst mit **Änderungen speichern** übernommen.
+**Literatur** verbindet ZotLit mit den zugeordneten Feldern. **Freie Verweise** kommen aus Obsidians Linkindex. Reine Feldverweise und bereits als Zitation erfasste Paare werden getrennt dargestellt. Ein im Text zusätzlich gesetzter Link auf ein Feldziel bleibt sichtbar.
+
+### Obsidian Bases und Markdown
+
+Aktiviere für **Obsidian Bases** die gleichnamige Obsidian-Erweiterung. Nach einer Aktivierung im laufenden Betrieb lade Emergence neu. Wähle eine `.base`-Datei und eine Ansicht oder gib unter **Direkt eingeben** die [Bases-Syntax](https://obsidian.md/help/bases/syntax) ohne Codezaun ein. Ein Beispiel für die gerade betrachtete Notiz ist
+
+```yaml
+filters: file.path == this.file.path
+views:
+  - type: table
+    name: Treffer
+    order:
+      - file.name
+```
+
+**Native Ansicht** verwendet die Obsidian-Darstellung. **Kompakte Verweisliste** zeigt die Dateilinks und Gruppenschlüssel der gewählten Ansicht. Filter, Formeln, Sortierung, Gruppierung und Begrenzung berechnet Obsidian. Die kompakte Ansicht zeigt keine zusätzlichen Tabellenspalten. Die Datei wird für die Umstellung nicht verändert.
+
+Bei direkter Einbettung bezieht sich `this` auf die im Graphen betrachtete Datei. Beim Erkunden kann sie von der Schreibnotiz abweichen. Bei einer Base innerhalb einer eingebetteten Markdown-Datei ist diese Markdown-Datei der Kontext. Für fehlende Zielnotizen wird keine Abfrage mit einer Ersatznotiz gestartet.
+
+**Markdown** rendert eingegebenen Text oder bettet eine Datei ein. Das optionale Feld akzeptiert eine Überschrift oder `^block-id`. Verwende nur vertrauenswürdige Inhalte. Obsidian kann eingebettete Bilder laden und aktive Erweiterungen ausführen. In der Entwicklungskopie wurden Bases, Breadcrumbs-Bäume, Mermaid und Argdown gerendert. Dataview war deaktiviert und ist ungeprüft. Markdown und Bases erzeugen keine semantischen Kanten.
 
 ### Tags und Rückverweise
 
-Mit **Doppelte Rückverweise ausblenden** entfallen Dateien, die an anderer Stelle der Ansicht bereits sichtbar sind. **Tags unter Rückverweisen anzeigen** berücksichtigt Eigenschaften und Notiztext. Der Filter **Angezeigte Tags** schließt Untertags ein. Bleibt er leer, siehst du alle Tags.
+Wähle **Rückverweise**, um automatisch erzeugte Begleitdokument-Verweise oder bereits in anderen Beziehungsgruppen angezeigte Treffer auszublenden. Eigene Textlinks aus einem Begleitdokument bleiben erhalten. Wähle **Tags → Im Graphen anzeigen** für die Tag-Zeile. **Angezeigte Tags** schließt Untertags ein. Bleibt der Filter leer, siehst du alle Tags.
 
 Bei `#Werk/Film/Drama` öffnet **Werk** den Obertag, **Film** den Pfad `#Werk/Film` und **Drama** den vollständigen Tag im Notebook Navigator.
 

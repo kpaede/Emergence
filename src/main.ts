@@ -13,6 +13,7 @@ import {getLanguage, Notice, setTooltip, type Command} from 'obsidian';
 import {registerActiveDocument} from './active-document';
 import type {JournalEntry, Settings} from './types';
 import {migrateSettings} from './config';
+import {registerGraphBases} from './graph/bases';
 import {renamedPath} from './graph/rename';
 import {EmergenceController} from './controller';
 import {EmergenceSettingsTab} from './settings';
@@ -60,6 +61,7 @@ export default class EmergencePlugin extends EomeHost {
   registerCompanionCommands(this,this.companionService,()=>this.open('companion'));
   this.templateFolders=this.addChild(new TemplateFolders(this.app,()=>this.settings,{mermaid:this.mermaidLibrary,argdown:this.argdownLibrary}));
   this.controller = new EmergenceController(this.app, () => this.settings, async entries => {this.journal = entries; await this.saveSettings();}, this.journal, () => this.saveSettings());
+  registerGraphBases(this);
   const c = this.controller;
   this.shortcutRuns=new ShortcutRuns(data.shortcutRuns,()=>this.saveSettings(),()=>c.notify());c.shortcutRuns=this.shortcutRuns;
   // Remove chat records written by older versions, including interrupted requests.
@@ -92,6 +94,12 @@ export default class EmergencePlugin extends EomeHost {
   graph.visible=()=>views().some(view=>view.usesKnowledgeGraph);
   graph.interacting=()=>c.applyingIdea||views().some(view=>!!view.companionPanel?.draggingEntries);
   graph.onError=reason=>{void c.run(()=>{throw reason;});};
+  this.registerEvent(this.app.workspace.on('active-leaf-change',()=>{if(graph.visible())graph.checkIntegration();}));
+  // Breadcrumbs does not publish group-change events. Compare its small
+  // descriptor list only while a visible graph references a group.
+  this.registerInterval(window.setInterval(()=>{
+   if(!graph.refresh.active&&graph.visible()&&Object.values(this.settings.synopsis?.sources??{}).some(src=>src&&'group' in src&&src.group))graph.checkIntegration();
+  },3000));
   c.knowledgeViewOpened=()=>{graph.checkIntegration();refresh.show();};
   c.refreshKnowledgeGraph=force=>{graph.checkIntegration();return refresh.flush(force);};
   this.registerEvent(this.app.metadataCache.on('changed',(file,text)=>{refresh.metadataStarted();graph.fileChanged(file,text);}));

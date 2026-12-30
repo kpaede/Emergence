@@ -1,52 +1,63 @@
 import {evaluate} from './obsidian-cli.mjs';
 
-async function check(){
- const p=app.plugins.plugins.emergence,t=app.setting.pluginTabs.find(tab=>tab.id==='emergence'),v=app.workspace.getLeavesOfType('emergence-graph')[0].view,s=app.setting;
- if(s.win||t.saving||t.dirty)throw Error('Settings are in use.');
- const saved={settings:JSON.stringify(p.settings),language:p.settings.uiLanguage,draft:t.draft,dirty:t.dirty,revision:t.revision,field:t.field,profileEditor:t.profileEditor,tab:v.tab,files:app.vault.getFiles().length,theme:app.customCss.theme,css:app.customCss.styleEl.textContent.length},report={checks:[],screenshots:[]};window.__emGraphBranchCheck.report=report;
- const assert=(ok,name)=>{if(!ok)throw Error(name);report.checks.push(name);},wait=ms=>new Promise(resolve=>setTimeout(resolve,ms)),until=async fn=>{for(let i=0;i<100;i++){if(fn())return;await wait(40);}throw Error('Timeout: '+fn.toString());};
- const back=async()=>{if(s.pageStack.length){s.clearPageStack();await wait(30);}};
- let wc,bg,classes,doc,attached=false;
- try{for(const lang of ['de','en']){
-  p.settings.uiLanguage=lang;p.applyLanguage();t.draft=JSON.parse(saved.settings);t.draft.synopsis={...t.draft.synopsis,labels:undefined,depthEnabled:undefined,depths:undefined,placements:undefined,showTags:false,hideDuplicateBacklinks:false,tagRoots:[]};t.dirty=false;t.update();s.open();await until(()=>s.win);await back();s.openTabById('emergence');await wait(60);[...t.containerEl.querySelectorAll('.setting-item-name')].find(el=>el.textContent==='Graph').closest('.mod-navigable').click();await wait(600);
-  doc=s.win.document;classes=doc.body.className;const win=doc.defaultView,w=require('@electron/remote').BrowserWindow.fromId(s.win.electronWindow.id);wc=w.webContents;bg=wc.getBackgroundThrottling();wc.setBackgroundThrottling(false);const debug=wc.debugger;if(debug.isAttached())throw Error('Existing debugger is preserved.');debug.attach('1.3');attached=true;
-  const page=s.pageStack.at(-1).page.containerEl,area=page.querySelector('.em-graph-configuration'),canvas=page.querySelector('.em-graph-settings-canvas'),editor=page.querySelector('.em-settings-editor'),inspector=page.querySelector('.em-graph-settings-inspector'),row=(host,name)=>[...host.querySelectorAll('.setting-item')].find(el=>el.querySelector('.setting-item-name')?.textContent===name),control=key=>[...inspector.querySelectorAll('[data-graph-control]')].find(el=>el.dataset.graphControl===key),change=(el,value,type='change')=>{el.value=value;el.dispatchEvent(new win.Event(type,{bubbles:true}));},click=async el=>{el.scrollIntoView({block:'nearest'});await wait(50);const r=el.getBoundingClientRect();await debug.sendCommand('Input.dispatchMouseEvent',{type:'mousePressed',x:r.x+r.width/2,y:r.y+r.height/2,button:'left',clickCount:1});await debug.sendCommand('Input.dispatchMouseEvent',{type:'mouseReleased',x:r.x+r.width/2,y:r.y+r.height/2,button:'left',clickCount:1});},choose=relation=>change(inspector.querySelector('select'),relation),branch=relation=>canvas.querySelector('section[data-syn-relation="'+relation+'"]'),stack=s.pageStack.length;
-  assert(!!area&&page.querySelectorAll('.em-graph-configuration').length===1,'One shared graph configuration section ('+lang+')');assert(!area.querySelector('[popover],[role=dialog],details')&&inspector.getClientRects().length>0,'The complete form is permanently inline, without a popup or drawer ('+lang+')');assert(!['fixed','absolute'].includes(win.getComputedStyle(inspector).position),'The form participates in normal page layout ('+lang+')');assert(!inspector.hasAttribute('aria-label')&&doc.getElementById(inspector.getAttribute('aria-labelledby'))?.textContent,'The form has an accessible name without a redundant hover tooltip ('+lang+')');assert(canvas.querySelectorAll('select').length===0&&inspector.querySelectorAll('[data-graph-control=depth]').length===1,'Hierarchy depth has one named editor, with a read-only preview summary ('+lang+')');assert(row(inspector,lang==='de'?'Hierarchieebenen':'Hierarchy levels')?.querySelector('select')===control('depth'),'The depth control is visibly named ('+lang+')');
-  await click(branch('similar').querySelector('h3 button'));assert(inspector.querySelector('select').value==='similar'&&s.pageStack.length===stack,'A real diagram click selects the existing form without opening a page ('+lang+')');assert(branch('similar').querySelector('h3 button').getAttribute('aria-pressed')==='true','The selected area is visibly and accessibly marked ('+lang+')');assert(doc.activeElement===branch('similar').querySelector('h3 button'),'The diagram selection retains keyboard focus after preview refresh ('+lang+')');assert(!control('order'),'A single area at a position has no meaningless order control ('+lang+')');
-  const filter=key=>page.querySelector('[data-graph-control="'+key+'"]');
-  assert(!canvas.querySelector('.em-syn-tags')&&canvas.querySelectorAll('.em-syn-backlinks li').length===2,'Initial backlink and tag options');
-  filter('hide-duplicates').click();
-  assert(canvas.querySelectorAll('.em-syn-backlinks li').length===1,'Duplicated link removed from preview');
-  filter('show-tags').click();
-  change(filter('tag-roots'),'#Film, #Werk/Musik','input');
-  assert(canvas.querySelector('.em-syn-backlinks + .em-syn-tags')&&canvas.querySelector('.em-syn-tags ul').textContent==='#Film#Film/B#Werk/Musik','Nested tags appear below backlinks');
-  assert(t.draft.synopsis.showTags&&t.draft.synopsis.hideDuplicateBacklinks&&t.draft.synopsis.tagRoots.join(',')==='Film,Werk/Musik','Tag preferences in draft');
-  const input=control('label'),fields=JSON.stringify(p.controller.graph.snapshot.fields);input.focus();change(input,'QA area '+lang,'input');assert(control('label')===input&&doc.activeElement===input,'Typing preserves the existing text field and its focus ('+lang+')');assert(branch('similar').querySelector('h3').textContent.startsWith('QA area '+lang),'The preview and area selector use the edited caption ('+lang+')');assert(JSON.stringify(p.controller.graph.snapshot.fields)===fields,'Raw Breadcrumbs field names are unchanged ('+lang+')');
-  assert(!control('depth')&&!branch('similar').querySelector('.em-graph-depth-caption'),'No level picker or indicator when disabled');
-  control('depth-enabled').click();
-  change(control('depth'),'3');assert(branch('similar').querySelector('[data-syn-step="3"]')&&branch('similar').querySelector('.em-graph-depth-caption').textContent.endsWith('3'),'One depth setting updates traversal and the preview summary ('+lang+')');
-  control('depth-enabled').click();
-  assert(!control('depth')&&!branch('similar').querySelector('.em-graph-depth-caption,.em-syn-nested'),'Disable returns to direct links');
-  control('depth-enabled').click();
-  assert(control('depth').value==='3','Re-enabling preserves the saved limit');
-  const toggle=inspector.querySelector('.em-graph-inspector-fields .checkbox-container');if(toggle){const before=JSON.stringify(t.draft.synopsis.fields?.similar);toggle.click();assert(JSON.stringify(t.draft.synopsis.fields.similar)!==before,'Field assignment edits the selected area ('+lang+')');}
-  control('position').focus();change(control('position'),'right');assert(control('position')===doc.activeElement&&branch('similar').dataset.synPosition==='right','Changing position preserves focus and updates placement ('+lang+')');assert(!!control('order')&&control('order').closest('.em-graph-inspector-arrangement'),'Ordering belongs to placement, separate from the caption ('+lang+')');assert([...control('order').options].some(option=>option.value==='friction'&&option.textContent.includes(lang==='de'?'Nach':'After')),'Ordering describes the neighboring area explicitly ('+lang+')');
-  control('order').focus();change(control('order'),'first');assert(t.draft.synopsis.placements.similar.order<t.draft.synopsis.placements.friction.order&&doc.activeElement===control('order'),'First places the area before its neighbor and retains keyboard focus ('+lang+')');change(control('order'),'friction');assert(t.draft.synopsis.placements.similar.order>t.draft.synopsis.placements.friction.order,'After places it behind the named neighbor ('+lang+')');
-  choose('broader');change(control('position'),'right');change(control('order'),'friction');const positions=t.draft.synopsis.placements;assert(positions.friction.order<positions.broader.order&&positions.broader.order<positions.similar.order,'Ordering can insert an area between two existing areas ('+lang+')');
-  choose('similar');change(control('position'),'left');assert(!control('order'),'Ordering disappears when the selected position contains only one area ('+lang+')');change(control('position'),'hidden');assert(!branch('similar')&&inspector.querySelector('select').value==='similar'&&control('depth'),'A hidden area remains editable on the same page ('+lang+')');assert(inspector.querySelector('option[value="similar"]').textContent.endsWith(lang==='de'?' (ausgeblendet)':' (hidden)'),'The selector identifies hidden areas ('+lang+')');change(control('depth'),'2');choose('friction');change(control('position'),'hidden');assert(!control('order'),'Hidden areas never offer an ineffective order setting ('+lang+')');change(control('position'),'right');choose('similar');assert(!control('order'),'The order control stays absent for a hidden area ('+lang+')');change(control('position'),'left');assert(branch('similar')&&control('depth').value==='2','Restoring a hidden area preserves its display settings ('+lang+')');
-  choose('links');assert(!inspector.querySelector('.em-graph-inspector-fields')&&!!inspector.querySelector('.em-graph-inspector-sources').textContent,'Free references retain their fixed note-text source ('+lang+')');choose('literature');assert(inspector.querySelector('.em-graph-inspector-sources').textContent.includes('ZotLit'),'Literature retains its native ZotLit source ('+lang+')');
-  choose('similar');inspector.querySelector('.em-graph-mapping-reset').click();assert(!Object.prototype.hasOwnProperty.call(t.draft.synopsis.fields,'similar'),'Resetting field assignment removes the custom mapping only ('+lang+')');
-  const heading=branch('similar').querySelector('.em-syn-head');heading.dispatchEvent(new win.DragEvent('dragstart',{bubbles:true,dataTransfer:new win.DataTransfer()}));page.querySelector('[data-graph-drop="bottom"]').dispatchEvent(new win.DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:new win.DataTransfer()}));assert(branch('similar').dataset.synPosition==='bottom'&&inspector.querySelector('select').value==='similar','Dragging an area keeps the preview and form selection synchronized ('+lang+')');
-  for(const dark of [false,true])for(const width of [280,640]){
-   doc.body.toggleClass('theme-light',!dark);doc.body.toggleClass('theme-dark',dark);const prior=page.style.cssText,priorEditor=editor.style.cssText,gutter=page.clientWidth-editor.clientWidth;page.style.cssText='position:fixed;left:10px;top:10px;width:'+(width+gutter)+'px;height:'+(Math.min(700,win.innerHeight-20))+'px;overflow:auto;z-index:99999;background:var(--background-primary)';editor.style.width=width+'px';editor.style.maxWidth='none';await wait(60);for(let i=0;i<3&&Math.abs(editor.clientWidth-width)>1;i++){page.style.width=(page.getBoundingClientRect().width+width-editor.clientWidth)+'px';await wait(30);}area.scrollIntoView({block:'start'});await wait(70);assert(win.getComputedStyle(branch('broader').querySelector('.em-syn-has-steps')).textAlign==='right','Nested terms follow the configured right alignment');const preview=area.querySelector('.em-graph-preview-pane').getBoundingClientRect(),form=inspector.getBoundingClientRect();assert(Math.abs(canvas.getBoundingClientRect().height-(width>600?340:230))<1,'The preview has the intended compact height at '+lang+' '+width+'px');assert(Math.abs(editor.clientWidth-width)<=1&&editor.scrollWidth<=editor.clientWidth+1&&canvas.scrollWidth<=canvas.clientWidth+1,'No horizontal overflow at '+lang+' '+(dark?'dark':'light')+' '+width+'px');assert(width>600?form.left>=preview.right-1:form.top>=preview.bottom-1,'Preview and form use the expected adjacent/stacked layout at '+lang+' '+width+'px');assert(control('label').getBoundingClientRect().width>=form.width*.75,'The caption field has usable width at '+lang+' '+width+'px');
-   wc.invalidate();await wait(50);const output='/tmp/emergence-graph-inline-'+lang+'-'+(dark?'dark':'light')+'-'+width+'.png';require('fs').writeFileSync(output,(await w.capturePage()).toPNG());report.screenshots.push(output);page.style.cssText=prior;editor.style.cssText=priorEditor;
+// Exercise the real plugin tab against an isolated draft. Never persist test
+// settings, open the settings window or touch the working note.
+async function check(testId){
+ const plugin=app.plugins.plugins.emergence,qa=app.plugins.plugins[testId];
+ const live=app.setting.pluginTabs.find(t=>t.id==='emergence');
+ const Tab=qa?.tab??live.constructor,saved=JSON.stringify(plugin.settings),draft=live.draft;
+ const fake=Object.create(qa??plugin),graph=qa?.fixture()??plugin.controller.graph.snapshot;
+ let saves=0;
+ fake.settings=qa?.defaults()??JSON.parse(saved);
+ fake.settings.synopsis={};delete fake.settings.graphStructure;
+ fake.controller={app,graph:{snapshot:graph},writer:{invalidate(){}},notify(){},invalidateAssignments(){}};
+ fake.saveSettings=async()=>{saves++;};fake.workspaces={views:()=>[]};
+ const tab=new Tab(app,fake),shell=document.body.createDiv({cls:'vertical-tab-content'}),el=shell.createDiv();
+ shell.style.cssText='position:fixed;left:-4100px;top:0;width:720px;height:740px;overflow:auto';
+ const ctrl=k=>el.querySelector('[data-graph-control="'+k+'"]'),pick=k=>el.querySelector('[data-graph-edit="'+k+'"]');
+ const change=(x,val,type='change')=>{x.value=val;x.dispatchEvent(new Event(type,{bubbles:true}));};
+ const wait=ms=>new Promise(r=>setTimeout(r,ms)),checks=[];
+ const assert=(ok,key)=>{if(!ok)throw Error(key);checks.push(key);};
+ let cleanup;
+ try{
+  cleanup=tab.renderEditor({settingEl:el},'graph');
+  assert(!tab.dirty&&!saves&&!!pick('broader'),'Read-only initialization');
+  for(const width of [280,328,720]){
+   shell.style.width=width+'px';await wait(40);
+   assert(el.scrollWidth<=el.clientWidth+1&&el.querySelectorAll('.em-g-map [data-graph-drop]').length===4,'Spatial layout at '+width);
   }
-  assert(s.pageStack.length===stack&&!area.querySelector('[popover],[role=dialog]'),'Editing never introduced a second page or overlay ('+lang+')');doc.body.className=classes;debug.detach();attached=false;wc.setBackgroundThrottling(bg);await back();s.close();await until(()=>!s.win);assert(JSON.stringify({...p.settings,uiLanguage:JSON.parse(saved.settings).uiLanguage})===saved.settings,'All test edits stayed in the draft without saving settings ('+lang+')');
- }}catch(error){if(s.win){const output='/tmp/emergence-graph-inline-failure.png';require('fs').writeFileSync(output,(await require('@electron/remote').BrowserWindow.fromId(s.win.electronWindow.id).capturePage()).toPNG());report.screenshots.push(output);}throw error;}finally{
-  if(attached&&!wc.isDestroyed())wc.debugger.detach();if(wc&&!wc.isDestroyed())wc.setBackgroundThrottling(bg);if(doc&&classes)doc.body.className=classes;if(s.win)s.close();if(saved.language===undefined)delete p.settings.uiLanguage;else p.settings.uiLanguage=saved.language;p.applyLanguage();Object.assign(t,{draft:saved.draft,dirty:saved.dirty,revision:saved.revision,field:saved.field,profileEditor:saved.profileEditor});t.update();assert(JSON.stringify(p.settings)===saved.settings&&t.draft===saved.draft&&t.dirty===saved.dirty,'User settings and the existing unsaved draft are restored');assert(app.vault.getFiles().length===saved.files,'No test note was created');assert(app.customCss.theme===saved.theme&&app.customCss.styleEl.textContent.length===saved.css,'The original Typomagical theme remains intact');
- }
- return report;
+  change(ctrl('depth'),'all');change(ctrl('depth'),'1');
+  ctrl('resume').click();assert(ctrl('depth').value==='all','Pause and resume unlimited depth');
+  pick('similar').click();change(ctrl('position'),'right');
+  ctrl('up').click();assert(tab.draft.synopsis.placements.similar.order===0,'Move and reorder');
+  pick('similar').dispatchEvent(new KeyboardEvent('keydown',{altKey:true,key:'ArrowDown',bubbles:true}));
+  assert(tab.draft.synopsis.placements.similar.order===1,'Keyboard reorder');
+  pick('similar').closest('.em-g-row').dispatchEvent(new DragEvent('dragstart',{bubbles:true,dataTransfer:new DataTransfer()}));
+  el.querySelector('[data-graph-drop=bottom]').dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true}));
+  assert(tab.draft.synopsis.placements.similar.position==='bottom','Drag to actual direction');
+  for(const id of ['links','literature','backlinks','tags']){
+   pick(id).click();assert(!!ctrl('depth')===['links','literature'].includes(id),'Applicable controls for '+id);
+  }
+  ctrl('visible').click();change(ctrl('tag-roots'),'#Test, #Foo','input');
+  pick('backlinks').click();ctrl('hide-duplicates').click();ctrl('hide-companion').click();
+  change(ctrl('add-kind'),'markdown');ctrl('add-area').click();
+  const id=tab.draft.synopsis.custom[0],input=ctrl('label');
+  change(input,'QA Heading','input');change(ctrl('content'),'**Test-Markdown**','input');
+  assert(pick(id).textContent==='QA Heading'&&input===ctrl('label')&&!ctrl('position')&&!ctrl('depth'),'Stable input and list-only placement');
+  el.querySelector('.em-g-sample').open=true;await wait(120);
+  assert(!el.querySelector('.em-g-embed')&&!el.querySelector('.em-graph-settings-canvas').textContent.includes('Test-Markdown')&&el.querySelector('.em-syn-focus'),'Synthetic preview only');
+  ctrl('visible').click();assert(!!pick(id).closest('[data-graph-drop=hidden]'),'Hidden group retained');
+  ctrl('visible').click();await tab.save();
+  assert(saves===1&&!tab.dirty&&fake.settings.synopsis.sources[id].text==='**Test-Markdown**'&&fake.settings.synopsis.hideDuplicateBacklinks&&fake.settings.synopsis.showTags,'Save isolated draft');
+  ctrl('reset').click();assert(pick(id).textContent==='Markdown','Presentation reset keeps content');
+  [...tab.mounts][0].discardButton.click();assert(pick(id).textContent==='QA Heading','Discard');
+  pick(id).click();ctrl('remove-area').click();assert(!pick(id),'Delete only custom group');
+  assert(saved===JSON.stringify(plugin.settings)&&draft===live.draft,'Original settings and draft untouched');
+ }finally{cleanup?.();shell.remove();}
+ return checks;
 }
-evaluate(`(()=>{window.__emGraphBranchCheck={done:false};(${check.toString()})().then(report=>window.__emGraphBranchCheck={done:true,report},error=>window.__emGraphBranchCheck={done:true,failure:String(error?.stack??error),report:window.__emGraphBranchCheck.report});return true})()`);
-let result;for(let i=0;i<450;i++){result=evaluate('window.__emGraphBranchCheck');if(result.done)break;await new Promise(resolve=>setTimeout(resolve,100));}
-console.log(JSON.stringify(result,null,2));if(!result?.done||result.failure)process.exitCode=1;else evaluate('delete window.__emGraphBranchCheck');
+evaluate(`(()=>{window.__emGraphBranchCheck={done:false};(${check.toString()})(${JSON.stringify(process.env.EMERGENCE_TEST_PLUGIN??'')}).then(report=>window.__emGraphBranchCheck={done:true,report},error=>window.__emGraphBranchCheck={done:true,failure:String(error.stack??error)});return true;})()`);
+let result;
+for(let i=0;i<60;i++){result=evaluate('window.__emGraphBranchCheck');if(result.done)break;await new Promise(resolve=>setTimeout(resolve,100));}
+console.log(JSON.stringify(result,null,2));
+if(!result?.done||result.failure)process.exitCode=1;else evaluate('delete window.__emGraphBranchCheck');

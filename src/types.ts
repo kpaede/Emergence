@@ -1,3 +1,4 @@
+import type {ContentSource,GroupId} from './graph/content';
 import type {SynopsisDepth, SynopsisRelation} from './graph/synopsis-types';
 export interface Concept {
  id: string; title: string; aliases: string[]; tags: string[]; type: string; exists: boolean;
@@ -19,7 +20,11 @@ export interface Edge {
  field: string; explicit: boolean; provenance: string;
  occurrences: {kind: 'body' | 'frontmatter' | 'aggregate'; property?: string; line?: number}[];
 }
+export interface PropertyLink {source:string;field:string;target:string;resolved:boolean}
 export interface GraphSnapshot {
+ /** Display-only links not already represented by explicit Breadcrumbs edges. */
+ propertyLinks?: PropertyLink[];
+ propertyFields?: string[];
  version: number; builtAt: number; nodes: Concept[]; edges: Edge[];
  fields: string[]; groups: {label: string; fields: string[]}[];
  rules: Record<string, RelationRule>; partial: boolean; diagnostics: string[];
@@ -74,7 +79,7 @@ export interface Settings {
  think: boolean; releaseModel: boolean; maxConcurrent: number;
  rules: Record<string, RelationRule>; profiles: Profile[]; activeProfile: string;
  maxGraphNodes: number; maxGraphEdges: number;
- synopsis?: {hideDuplicateBacklinks?: boolean; showTags?: boolean; tagRoots?: string[]; depthEnabled?: Partial<Record<SynopsisRelation, boolean>>; depths?: Partial<Record<SynopsisRelation, SynopsisDepth>>; fields?: Partial<Record<SynopsisRelation, string[]>>; labels?: Partial<Record<SynopsisRelation,string>>; placements?: Partial<Record<SynopsisRelation,import('./graph/synopsis-layout').SynopsisPlacement>>};
+ synopsis?: {sources?:Partial<Record<SynopsisRelation,ContentSource>>;visible?:Partial<Record<GroupId,boolean>>;custom?: import('./graph/synopsis-types').CustomRelation[]; hideDuplicateBacklinks?: boolean; showTags?: boolean; tagRoots?: string[]; depthEnabled?: Partial<Record<SynopsisRelation, boolean>>; depths?: Partial<Record<SynopsisRelation, SynopsisDepth>>; fields?: Partial<Record<SynopsisRelation, string[]>>; labels?: Partial<Record<GroupId,string>>; placements?: Partial<Record<GroupId,import('./graph/synopsis-layout').SynopsisPlacement>>};
  templateFolders?: {mermaid?: string; argdown?: string};
  graphStructure?: {up: string; down: string; left: string; right: string; examples?: string; depth: number};
  conceptFolders: string[]; graphHeight: number; layout: 'elk' | 'fcose' | 'concentric';

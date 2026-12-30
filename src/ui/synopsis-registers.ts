@@ -32,7 +32,7 @@ export function synopsisBacklinks(host: HTMLElement, diagram: HTMLElement, model
  if (actions.backlinks) {
   const visible = settings?.hideDuplicateBacklinks
    ? new Set(Array.from(diagram.querySelectorAll<HTMLElement>('[data-em-note]'), el => el.dataset.emNote)) : undefined;
-  const {list, updateCount} = registerList(host, 'backlinks', t('common.backlinks'));
+  const {list, updateCount} = registerList(host, 'backlinks', settings?.labels?.backlinks?.trim()||t('common.backlinks'));
   const rows = new Map<string, HTMLElement>();
   const remaining=new Set(actions.backlinks(focus).filter(id=>id!==focus&&model.notes.has(id)&&!visible?.has(id)));
   pagedNotes(list.parentElement!,[...remaining],id=>{

@@ -25,9 +25,9 @@ export class SynopsisTagRow {
  get busy():boolean {return this.saving||!!this.cleanup;}
 
  constructor(host:HTMLElement, private data:TagDocument, private roots:string[]|undefined,
-  private open:((tag:string)=>void)|undefined, private editor:TagEditor|undefined, private layout:()=>void){
+  private open:((tag:string)=>void)|undefined, private editor:TagEditor|undefined, private layout:()=>void,label?:string){
   this.win=host.ownerDocument.defaultView??window;
-  this.row=registerList(host,'tags',t('settings.tags'));
+  this.row=registerList(host,'tags',label||t('settings.tags'));
   const {group,list}=this.row;
   const plus=iconButton(group,'plus',t('settings.addTag'),()=>this.begin({index:this.data.values.length}),false);
   plus.disabled=!editor;plus.dataset.synAdd='tags';

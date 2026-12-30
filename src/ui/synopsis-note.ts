@@ -2,6 +2,7 @@ import {t as tr} from '../i18n';
 import type {SynopsisNote} from '../graph/synopsis-types';
 
 export interface SynopsisLinkActions {
+ app?:import('obsidian').App;
  tags?(path: string): import('../graph/tag-properties').TagDocument;
  openTag?(tag: string): void;
  tagEditor?(path: string): import('./synopsis-tag-add').TagEditor | undefined;

@@ -55,9 +55,13 @@ More: [Hierarchy reader](docs/hierarchy-reader.md) · [Companion documents](docs
 
 ## Graph
 
-Graph places the current note among its relationships. Broader concepts, narrower concepts, similar ideas and contrasting positions occupy different areas. Map these areas to your existing Breadcrumbs fields under **Settings → Emergence → Graph**; choose their labels, positions, order and relationship depth there.
+Under **Settings → Emergence → Graph**, select a content group directly in the layout. The current note sits between broader concepts above, narrower concepts below, similar ideas on the left and contrasting positions on the right. Moving a group changes its position and preserves the relationship.
 
-Enable **Use levels** in settings to choose the depth of each area. By default only broader concepts use levels. With levels disabled, the graph shows direct matches. Each additional level follows the same relationship again.
+Use **Add content group** to add Breadcrumbs relationships, frontmatter link fields, Obsidian Bases or Markdown. Unassigned link properties appear under their own names. Select individual Breadcrumbs fields or reference a field group by name.
+
+**Connection depth** applies to the whole group. **1** shows direct results and remembers the previous depth. Paths can follow several Breadcrumbs fields together or stay within each field.
+
+Bases and Markdown appear below the matrix. Choose a Base file and view or enter Bases syntax directly. The compact list uses Obsidian’s query results. A direct Base uses the graph note for `this`. In an embedded note, a Base uses that note instead. Only use trusted Markdown because enabled extensions can process embedded blocks.
 
 Use the **Back** and **Forward** arrows above the matrix to revisit notes in the graph, even when exploration is off. Your writing note stays open. Use the crosshair to return to it. Each graph view keeps its own history until you close it.
 
@@ -65,7 +69,7 @@ Select a note to open it. Exploration lets you follow connections while keeping 
 
 Drag a concept by its handle onto a highlighted group. If the group has several destination fields, select one after dropping. Press **Esc** to cancel a drag.
 
-Under **Settings → Emergence → Graph**, you can enable **Hide duplicate backlinks** and **Show tags below backlinks**. Both are off by default. Leave **Visible tags** empty to see all tags from properties and note text, or enter a list such as `#Work, #Place/Berlin` to include those tags and their descendants. In `#Work/Film`, select **Work** to open the parent tag or **Film** to open the full path in [Notebook Navigator](https://github.com/johansan/notebook-navigator). Select **+** or a gap between tags to insert a tag into the displayed note. Double-click or press **F2** to edit the full tag. The small **×** removes a tag from the `tags` property. Tags in other properties can be renamed in place. A lock marks tags that must be edited in the note body.
+Select **Backlinks** to hide duplicates. Select **Tags → Show in graph** to display the tag row. Leave **Visible tags** empty to see all tags from properties and note text, or enter a list such as `#Work, #Place/Berlin` to include those tags and their descendants. In `#Work/Film`, select **Work** to open the parent tag or **Film** to open the full path in [Notebook Navigator](https://github.com/johansan/notebook-navigator). Select **+** or a gap between tags to insert a tag into the displayed note. Double-click or press **F2** to edit the full tag. The small **×** removes a tag from the `tags` property. Tags in other properties can be renamed in place. A lock marks tags that must be edited in the note body.
 
 The basic graph also works with ordinary Obsidian links. Breadcrumbs supplies additional relationship semantics. Depending on installed plugins, the view selector can include the native local graph, Breadcrumbs views and ZotLit’s bibliography. Automatic companion-document association links are hidden from Emergence’s backlinks by default; your own content links remain visible.
 
