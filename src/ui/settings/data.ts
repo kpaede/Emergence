@@ -14,11 +14,11 @@ export function dataSettings(ctx: SettingsContext): void {
  new Setting(host).setName(tr("settings.filter_targets_by_frontmatter")).addDropdown(d => d.addOptions({none: tr("settings.no_restriction"), breadcrumbs: tr("settings.at_least_one_breadcrumbs_field"), custom: tr("settings.custom_frontmatter_keys")}).setValue(s.assignment.propertyFilter).onChange(v => {s.assignment.propertyFilter = v as typeof s.assignment.propertyFilter; ctx.changed(); ctx.refresh();}));
  if (s.assignment.propertyFilter === 'custom') new Setting(host).setName(tr("settings.frontmatter_keys")).setDesc(tr("settings.comma_separated_at_least_one_key_must_exist")).addText(t => t.setValue(s.assignment.properties.join(', ')).onChange(v => {s.assignment.properties = v.split(',').map(p => p.trim()).filter(Boolean); ctx.changed();}));
  new Setting(host).setName(tr("settings.transfer_configuration")).setHeading();
- new Setting(host).setName(tr("settings.export_configuration")).setDesc(tr("settings.model_settings_field_rules_profiles_and_templates_no_note_bodies")).addButton(b => b.setButtonText(tr("settings.export")).onClick(() => download('emergence-konfiguration.json', JSON.stringify(s, null, 2))));
+ new Setting(host).setName(tr("settings.export_configuration")).setDesc(tr("settings.model_settings_field_rules_profiles_and_templates_no_note_bodies")).addButton(b => b.setButtonText(tr("settings.export")).onClick(() => download('emergence-konfiguration.json', JSON.stringify({...s,home:undefined}, null, 2))));
  const importer = disclosure(host, tr("labels.import_configuration")); let json = '';
  input(importer, tr("labels.exported_configuration_as_json"), '', value => {json = value;}, true);
  button(importer.createDiv({cls: 'em-actions'}), tr("settings.validate_import_and_load_as_draft"), () => {
-  try {const next = migrateSettings(JSON.parse(json)); Object.assign(s, clone(next)); ctx.changed(); ctx.refresh(); ctx.report(tr("settings.the_import_is_valid_save_changes_applies_the_configuration"));}
+  try {const next = migrateSettings(JSON.parse(json)); Object.assign(s, clone(next),{home:s.home}); ctx.changed(); ctx.refresh(); ctx.report(tr("settings.the_import_is_valid_save_changes_applies_the_configuration"));}
   catch (error) {ctx.report(errorMessage(error), true);}
  });
  new Setting(host).setName(tr("settings.local_session_data")).setHeading();

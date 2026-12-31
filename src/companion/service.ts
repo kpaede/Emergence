@@ -78,6 +78,7 @@ export class CompanionService extends Component {
  snapshot():unknown{return {outlines:this.outlines.snapshot(),layout:{...this.layout},pairs:[...this.pairs.values()].map(({path,source})=>({path,source,revision:0})),pending:[...this.transactions.pending.values()],nativeOptions:[...this.nativeOptions.values()],viewModes:[...this.viewModes]};}
  layoutPreferences():CompanionLayout{return {...this.layout};}
  setLayoutPreferences(value:CompanionLayout):void{this.layout=companionLayout(value);this.saveSoon();}
+ writingTarget(path:string):number|undefined{return this.pairs.has(path)?this.pairs.get(path)?.document?.targetCharacters:this.outlines.savedTarget(path);}
  characterTarget(path:string):number|undefined{return this.isStandalone(path)?this.outlines.target(this.canonicalPath(path)):this.pairs.get(this.canonicalPath(path))?.document?.targetCharacters;}
  isStandalone(path:string):boolean{return !!this.outlines.get(this.canonicalPath(path))&&!this.pairs.has(this.canonicalPath(path));}
  outlineRevision(path:string):number|undefined{path=this.canonicalPath(path);return this.pairs.get(path)?.revision??this.outlines.get(path)?.revision;}

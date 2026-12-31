@@ -61,6 +61,7 @@ export interface Profile {
  templates: Record<PromptKey, string>; outputs: OutputModule[];
 }
 export interface Settings {
+ home?:import('./home/model').HomeSettings;
  workspaceViews?:import('./ui/panel').Tab[];
  geminiApi?:import('./agency/cli/gemini-model').GeminiConfig;
  gemini?:import('./agency/cli/model').CliSettings;

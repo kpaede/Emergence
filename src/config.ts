@@ -1,3 +1,5 @@
+import {homeDefaults,migrateHome,validHome} from './home/model';
+import {validLinks} from './home/links';
 import {validateGemini} from './agency/cli/gemini-model';
 import {defaultWorkspaceTabs,validWorkspaceTabs} from './ui/workspace-model';
 import {validateShortcuts} from './shortcuts/model';
@@ -42,7 +44,7 @@ export const defaultProfile = (): Profile => ({
  }, outputs: [output('relations', 'relations')],
 });
 export const defaults = (): Settings => ({
- workspaceViews:[...defaultWorkspaceTabs],uiLanguage: 'auto', eomeNotation:'de', citekeyFormat: 'brackets', hideCompanionBacklinks:true,
+ home:homeDefaults(),workspaceViews:[...defaultWorkspaceTabs],uiLanguage: 'auto', eomeNotation:'de', citekeyFormat: 'brackets', hideCompanionBacklinks:true,
  schemaVersion: 1, endpoint: 'http://127.0.0.1:11434', model: 'qwen3.5:9b', numCtx: 8192,
  timeoutMs: 180000, think: false, releaseModel: false, maxConcurrent: 1, rules: {},
  profiles: [defaultProfile()], activeProfile: 'strict', maxGraphNodes: 1500, maxGraphEdges: 6000, conceptFolders: [], graphHeight: 560, layout: 'elk',
@@ -50,6 +52,7 @@ export const defaults = (): Settings => ({
 });
 export function validateSettings(s: Settings): void {
  assert(s !== null && typeof s === 'object', tr("common.settings_must_be_a_json_object"));
+ if(s.home!==undefined)assert(validHome(s.home)&&validLinks(s.home),tr('home.invalid'));
  assert(s.eomeNotation===undefined || ['de','en'].includes(s.eomeNotation),tr('common.invalid_interface_language'));
  assert(s.uiLanguage === undefined || ['auto','de','en'].includes(s.uiLanguage), tr("common.invalid_interface_language"));
  assert(s.hideCompanionBacklinks===undefined||typeof s.hideCompanionBacklinks==='boolean',tr('settings.invalidBacklinkFilter'));
@@ -140,6 +143,7 @@ export function migrateSettings(input: unknown): Settings {
  if (input === null || typeof input !== 'object') return d;
  const raw = {...input} as Partial<Settings> & {inquiryTemplates?:unknown};
  delete raw.inquiryTemplates;
+ raw.home=migrateHome(raw.home);
  // Input and prompt are chosen at launch in Agency, never stored per shortcut.
  if(raw.shortcuts!==undefined){validateShortcuts(raw.shortcuts);raw.shortcuts=raw.shortcuts.map(({id,name,label})=>({id,name,label}));}
  assert(raw.schemaVersion === undefined || raw.schemaVersion === 1, tr("common.newer_settings_cannot_be_loaded_without_losing_data"));

@@ -15,6 +15,28 @@ Emergence brings tools for writing, connecting ideas and developing arguments in
 
 Installation is currently manual. Release assets include `SHA256SUMS.txt` for checking file integrity.
 
+## Home
+
+Enable **Settings → Emergence → Home → Enable Home** and run **Emergence: Open Home** from the command palette. **Open on startup** is a separate choice. Home opens in a central tab. **Open together** separately controls the ribbon and shared command. The existing graph opens on the right by default.
+
+**Open on startup** brings Home to the foreground on the next vault start and reuses an existing central Home tab. Enabling the option or reloading the plugin leaves the current tab active. You can turn off automatic opening separately if other start pages, daily notes or external file launches compete for focus. Emergence cannot reliably detect URI targets already handled before the layout becomes ready.
+
+- Select a Markdown file under **Free note**. Set **Editor height in lines** from 3 to 30 (default 6). The embedded editor saves directly to that file. If you see a conflict, copy the draft before closing and compare it with the original.
+- Under **Active collections**, select the pencil to choose tags, folders, ordering and limits. Select a tag for **Reminders**. Use **+** to create a tagged Markdown file. The **All … notes in Navigator** link opens the full Notebook Navigator tag selection, which can include notes outside Home’s filters.
+- Under **New notes**, add actions using trusted Templater files and destination folders. Templater can run scripts in these files. Select the pencil to edit an action. The single settings button at the top right opens Home settings.
+- **Graph entry points** open a note in the editor and explore it in the graph. Leave the name blank to use the file name. Choose the **Default graph entry point** for the graph button. Use **Save changes** to apply edits.
+- Under **Schedule → Open calendar with**, **Automatic** opens the day in OpenTodo. Events with a Google identifier open the day in Google Calendar. A supported Google event link opens the event directly. An identifier can also come from an invitation. Choose **Google Calendar** to use Google for all day links. Mobile defaults to **Same as above**. Only **Custom calendar URL** requires an HTTPS pattern with `{date}` or `{YYYY}`, `{MM}` and `{DD}`. Avoid private subscription URLs. The default is device time.
+- Use **Section sizes** to set the maximum number of entries separately for each active collection, **Tasks**, **Read** and **Recent notes**. Save changes. Height follows the content. The timeline becomes an agenda below 760 pixels of panel width. Solid outlines indicate calendar entries and dashed outlines indicate tasks. Expand the schedule list for short or overlapping events.
+- In **Tasks** and **Read**, enter the respective HTTPS address without a path. Create an OpenTodo token with **Read** access in **Settings → Integrations → API tokens → New token**. For articles, create a separate token in OpenTodo Read under **Settings → Connected apps**. This token may allow changes in Read.
+- Link each generated token in Obsidian secret storage. Choose a name for the entry. Obsidian stores secrets without encryption. Enable the connection and select **Test connection**. Saved connections load their choices when you open the respective settings page.
+- **Tasks → OpenTodo list** offers the inbox, projects and saved lists for the selected workspace. A single workspace is selected automatically. You can add a second list to switch between two lists. The default shows the newest open tasks. Project selection leaves the schedule unchanged.
+- Under **Read**, choose a folder and source. Set **Display on Home** to **Single article · preview** (up to four lines), **Article list** or **Single article · full text** and save changes. Full text uses the remaining panel height and falls back to preview when space is limited. The arrow next to **Mark read and next** opens the article in Read, where images and media are available. Home may fetch the Read source directory once per view for shorter names.
+- Select **Mark read and next** to mark only the displayed item as read. Full text scrolls independently. After server confirmation Home advances in the existing order. New arrivals do not interrupt reading. Refresh to restart with the newest items. The last article stays visible at the end. Articles remain in memory.
+- The timeline shows timed entries from OpenTodo. Google calendars must be available there. Check calendar sync in OpenTodo and the selection under **Schedule** if events are missing. The calendar URL only opens the calendar.
+- Use the arrows beside **Tasks** and **Read** to open each app through Obsidian’s link handler. Titles link to the [task](https://github.com/OpenTodoApp/OpenTodo/blob/main/web/src/app/router.ts) or [article](https://github.com/OpenTodoApp/OpenTodoRead/blob/main/web/src/reader/route.ts). Only configure a custom `{id}` link if the app uses different routes on the same origin. Edit tasks in OpenTodo.
+
+Desktop previews use direct HTTPS requests without redirects. Mobile requires browser access on the server. Recurring tasks, ambiguous times and unsupported time zones may be missing. The manual theme export includes colours from the current appearance. Review it in the original app before importing it.
+
 ## Arrange your workspace
 
 Each area has its own native Obsidian tab and sidebar icon. You can close it, move it into the main workspace or another tab group, and show several areas side by side. There is no additional tab bar inside Emergence.
@@ -141,10 +163,11 @@ Diagram template folders, companion-document defaults and graph presentation are
 
 ## Privacy and stored data
 
-Graph, note search and diagram editing run locally. Emergence has no telemetry. External requests occur through the executor or research source you explicitly choose:
+Graph, note search and diagram editing run locally. Emergence has no telemetry. External requests depend on the features and connections you choose.
 
 | Connection | Data used |
 | --- | --- |
+| Home | When connected, the selected server receives the token, selected filters and any calendar date range on opening the associated settings page or Home, returning, refreshing and about once a minute while Home is visible. Note contents stay local. Previews remain in memory. Opening links can pass a date or an item ID. Explicitly marking an article as read sends its ID and read state to Read. |
 | Ollama | Prepared prompt and selected context, sent to the local server. |
 | Apple Shortcut | Prepared input and return-callback metadata, passed to your shortcut. Its actions determine the external services used. |
 | Antigravity, Gemini, Claude | When you send, Google or Anthropic receives your prompt, chosen context, previous chat turns and, for ideas, fields and candidates. Charges and storage depend on the connection. |

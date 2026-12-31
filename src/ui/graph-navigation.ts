@@ -1,12 +1,14 @@
+import {openNote} from '../home/navigation';
 import type {PaneType} from 'obsidian';
 import type {EmergenceController} from '../controller';
 import type {SynopsisNote} from '../graph/synopsis-types';
 
 /** Reuse the main editor; an explicit click on an unresolved link uses native Obsidian creation. */
-export async function openSynopsisNote(controller:EmergenceController,note:SynopsisNote,newLeaf:PaneType|boolean=false):Promise<void>{
+export async function openSynopsisNote(controller:EmergenceController,note:SynopsisNote,newLeaf:PaneType|boolean=false,exploring=false):Promise<void>{
  const {app}=controller;
  const file=note.path?app.vault.getFileByPath(note.path):app.metadataCache.getFirstLinkpathDest(note.linktext,note.sourcePath);
  if(file){
+  if(exploring&&controller.settings().home?.enabled&&file.extension==='md')return openNote(app,file,newLeaf);
   const leaf=newLeaf?app.workspace.getLeaf(newLeaf):app.workspace.getMostRecentLeaf(app.workspace.rootSplit)??app.workspace.getLeaf('tab');
   await leaf.openFile(file,{active:true});return;
  }

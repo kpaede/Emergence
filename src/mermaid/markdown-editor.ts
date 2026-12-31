@@ -56,6 +56,8 @@ export interface EmbeddedMarkdownKeys {
  selectAll?:boolean;
  inline?:boolean;
  singleLine?:boolean;
+ nativeKeyboard?:boolean;
+ nativeSize?:boolean;
  extensions?:Extension[];
 }
 function nativeEditorClass(app: App, doc: Document): EditorConstructor {
@@ -83,8 +85,8 @@ export class MermaidMarkdownEditor extends Component {
  private activated = false;
  constructor(private app: App, host: HTMLElement, value: string, file: TFile | undefined, parentScope: Scope, submit: () => void, cancel: () => void, keys?:EmbeddedMarkdownKeys) {
   super(); this.previous = app.workspace.activeEditor; this.scope = new Scope(parentScope);
-  this.scope.register(['Mod'], 'Enter', () => {if(keys)return true;submit(); return false;});
-  if(keys?.onEscape)this.scope.register([], 'Escape', event=>event.isComposing?true:!keys.onEscape?.());
+  if(!keys?.nativeKeyboard)this.scope.register(['Mod'], 'Enter', () => {if(keys)return true;submit(); return false;});
+  if(!keys?.nativeKeyboard&&keys?.onEscape)this.scope.register([], 'Escape', event=>event.isComposing?true:!keys.onEscape?.());
   this.owner = {app, file: file ?? null, hoverPopover: null, containerEl: host, onMarkdownScroll: () => {}, syncScroll: () => {}, getMode: () => 'source', isShown: () => host.isConnected && host.isShown()};
   const Base = nativeEditorClass(app, host.ownerDocument), activate = (): void => this.activate(), deactivate = (): void => this.deactivate();
   class CaptionEditor extends Base {
@@ -94,9 +96,10 @@ export class MermaidMarkdownEditor extends Component {
      {key:'Mod-Enter',run:view=>keys.onEnter(view,true,false),shift:view=>keys.onEnter(view,true,true)},
     ]:[{key:'Mod-Enter',run:()=>{submit();return true;}}];
     if(keys?.onDelete)for(const key of ['Mod-Delete','Mod-Backspace'])bindings.push({key,run:()=>{keys.onDelete?.();return true;}});
-    return [...super.buildLocalExtensions(),...(keys?.extensions??[]), Prec.highest(keymap.of([...bindings,
+    const shortcuts=keys?.nativeKeyboard?[]:[Prec.highest(keymap.of([...bindings,
      {key: 'Escape', run: () => {if(keys?.onEscape)return keys.onEscape();cancel(); return true;}},
-    ])), EditorView.domEventHandlers({focus: activate, blur:()=>{deactivate();keys?.onBlur?.();}}),...(keys?.singleLine?[
+    ]))];
+    return [...super.buildLocalExtensions(),...(keys?.extensions??[]),...shortcuts,EditorView.domEventHandlers({focus: activate, blur:()=>{deactivate();keys?.onBlur?.();}}),...(keys?.singleLine?[
      EditorView.clipboardInputFilter.of(text=>text.replace(/[\r\n]+/gu,' ')),
      EditorState.changeFilter.of(transaction=>!transaction.docChanged||transaction.newDoc.lines===1),
     ]:[]),...(keys?.onChange?[EditorView.updateListener.of(update=>{if(update.docChanged)keys.onChange?.(update.view);})]:[])];
@@ -108,7 +111,8 @@ export class MermaidMarkdownEditor extends Component {
    this.native.load();
    if (!this.native.cm?.state || typeof this.native.toggleSource !== 'function') throw new Error(tr("mermaid.the_native_markdown_editor_interface_has_changed"));
    this.owner.editor = this.native.editor; this.owner.editMode = this.native;
-   this.native.editorEl.addClasses(['markdown-source-view', 'mod-cm6', keys?.inline?'em-inline-markdown-source':'em-mm-markdown-source']);
+   this.native.editorEl.addClasses(['markdown-source-view','mod-cm6']);
+   if(!keys?.nativeSize)this.native.editorEl.addClass(keys?.inline?'em-inline-markdown-source':'em-mm-markdown-source');
    if (this.native.sourceMode) this.native.toggleSource();
    this.native.set(value, false);
    if(keys?.selectAll)this.native.cm.dispatch({selection:{anchor:0,head:value.length}});

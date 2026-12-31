@@ -1,3 +1,15 @@
+# 0.0.22 – Home als optionale Startseite für Obsidian
+
+- Aktiviere **Einstellungen → Emergence → Home** und öffne die Startseite mit **Emergence: Home öffnen**. Mit **Beim Start öffnen** erscheint Home beim nächsten Vault-Start automatisch. Der Befehl für die gemeinsam geöffneten Ansichten bleibt unabhängig davon.
+- Stelle aktive Bereiche aus Tags und Ordnern zusammen. Sie zeigen auf Wunsch den Schreibfortschritt und führen zur vollständigen Tagansicht in Notebook Navigator. Erstelle Notizen mit Templater oder öffne eine Notiz direkt im Graphen.
+- Bearbeite die freie Notiz im eingebetteten Obsidian-Editor. Die anpassbaren Spalten und die Zeitachse folgen der Panelbreite und dem aktiven Theme.
+- Verbinde bei Bedarf OpenTodo für Aufgaben und Kalender sowie OpenTodo Read für Artikel. Wähle zwischen Artikelliste, Vorschau und Volltext. **Gelesen und weiter** markiert den aktuellen Artikel und wechselt erst nach Bestätigung zum nächsten.
+- Die Kalenderwahl funktioniert ohne eigene URL. Liegt kein direkter Terminlink vor, öffnet Home den passenden Tag in Google Kalender oder OpenTodo. Unveränderte Inhalte bleiben beim Aktualisieren stehen.
+
+Home, automatisches Öffnen und beide Serververbindungen sind standardmäßig deaktiviert. Hinweise zu Einrichtung und Datenübertragung stehen in der [Anleitung](https://github.com/kpaede/Emergence/blob/0.0.22/README.de.md#home).
+
+Benötigt Obsidian ab 1.15.0. Die mobile Unterstützung ist experimentell. Zur manuellen Installation `main.js`, `manifest.json` und `styles.css` in den Pluginordner kopieren und Emergence neu laden.
+
 # 0.0.21 – Graph mit Inhaltsgruppen, Obsidian Bases und Markdown
 
 - Unter **Einstellungen → Emergence → Graph** kannst du Inhaltsgruppen direkt in der räumlichen Vorschau auswählen, verschieben und ausblenden. Die Liste unter der Matrix lässt sich mit Pfeilen, Tastatur oder durch Ziehen sortieren.

@@ -47,6 +47,7 @@ export class EmergenceView extends ItemView {
  private disclosures = new Map<Tab, DisclosureState>();
  private interactionHeld = false; private dragging = false; private updatePending = false; private forcePending = false; private updateFrame?: number;
  constructor(leaf: WorkspaceLeaf, readonly controller: EmergenceController, private mermaidLibrary: MermaidLibrary, private argdownLibrary: MermaidLibrary, private tetradStore:TetradStore,private companionService:CompanionService,private options:ViewOptions={}) {super(leaf);this.tab=options.tab??'graph';this.session=options.session??newViewSession();this.state=this.session.panel;}
+ exploreGraphNote(path:string):boolean{if(!this.graphPanel)return false;this.graphPanel.exploreNote(path);return true;}
  onNoteRename(oldPath:string,newPath:string):void{this.graphPanel?.onNoteRename(oldPath,newPath);this.fingerprint='';}
  get usesKnowledgeGraph():boolean{return this.isVisible()&&(this.tab==='graph'||this.tab==='analysis'||this.tab==='search');}
  private isVisible():boolean{return !this.closed&&(!this.contentEl||this.contentEl.isShown());}

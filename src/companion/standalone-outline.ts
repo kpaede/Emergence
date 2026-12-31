@@ -31,6 +31,7 @@ export class StandaloneOutlines {
  private preference(path:string):OutlinePreference{
   let value=this.preferences.get(path);if(!value){const defaults=this.defaults();value={path,rules:structuredClone(defaults.rules),target:defaults.target};this.preferences.set(path,value);this.save();}return value;
  }
+ savedTarget(path:string):number|undefined{return this.preferences.get(path)?.target;}
  target(path:string):number|undefined{return this.preference(path).target;}
  setTarget(path:string,target:number|undefined):void{
   if(target!==undefined&&!validCharacterTarget(target))throw new Error(t('companion.invalidCharacterTarget'));

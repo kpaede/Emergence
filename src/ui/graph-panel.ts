@@ -120,7 +120,7 @@ export class GraphPanel {
   if(graph.refresh?.active)graph.refresh.active.counts.renders++;
  }
  private add(relation:SynopsisRelation,source:string,field?:string):void{this.addModal?.close();this.addModal=new SynopsisAddModal(this.controller,relation,source,field);this.addModal.open();}
- exploreNote(path:string):void{this.selectedView='synopsis';this.version=-1;this.update();this.explore=true;this.exploreBox.checked=true;this.follow=false;this.focus(path);}
+ exploreNote(path:string):void{this.selectedView='synopsis';this.version=-1;this.update();this.explore=true;this.exploreBox.checked=true;this.focus(path);this.follow=false;}
  private available=(path:string):boolean=>{
   return !!this.controller.app.vault.getFileByPath(path)||this.semantic.model?.notes.get(path)?.exists===false;
  };
@@ -145,12 +145,12 @@ export class GraphPanel {
  }
  private activateSynopsisNote(note:SynopsisNote,event?:MouseEvent):void{
   if(this.explore&&!event?.metaKey&&!event?.ctrlKey&&event?.button!==1){this.follow=false;this.focus(note.id);return;}
-  this.follow=true;void this.controller.run(()=>openSynopsisNote(this.controller,note,event?.button===1?'tab':event?Keymap.isModEvent(event):false));
+  this.follow=true;void this.controller.run(()=>openSynopsisNote(this.controller,note,event?.button===1?'tab':event?Keymap.isModEvent(event):false,this.explore));
  }
  private inspectSynopsisNote(note:SynopsisNote):void{
   this.details.empty();this.details.hidden=false;const line=this.details.createDiv({cls:'em-details-heading'});line.createEl('h4',{text:note.title});
   iconButton(line,'x',tr("graph.close_details"),()=>{this.details.hidden=true;});this.details.createDiv({text:note.path??note.linktext,cls:'em-path'});
-  button(this.details,tr("graph.open_note"),()=>{void this.controller.run(()=>openSynopsisNote(this.controller,note));});
+  button(this.details,tr("graph.open_note"),()=>{void this.controller.run(()=>openSynopsisNote(this.controller,note,false,this.explore));});
  }
  resize():void{if(this.host.hidden)return;this.semantic?.refresh();this.nativeViews?.resize();}
  refreshTheme():void{this.resize();}

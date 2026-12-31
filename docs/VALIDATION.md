@@ -1,3 +1,69 @@
+# Home V2 im Entwicklungsstand 0.0.21
+
+Für den aktuellen Stand gelten das [Editorial-Audit und die Abnahme vom 31. Dezember](HOME-EDITORIAL.md). Die nachstehenden früheren Messungen beschreiben den Ausgangsstand vor der Umstellung von Navigation, Raster, Reader und Editor.
+
+Geprüft am 30. Dezember 2026 mit Node 22.16 und Obsidian Desktop. Basis war `2740953`. Es wurde kein Release erstellt.
+
+## Migration und Betrieb
+
+- Das Hauptschema bleibt auf Version 1. `settings.home` erhält ein eigenes Schema 2. Beim ersten Laden sind Home, Autostart und beide Lesezugriffe ausgeschaltet. Bestehende Bereichs-IDs, Filter, Pfade, Vorlagen und Einstiegspunkte bleiben bei der V1-Migration erhalten. Ein fehlender Zielordner wird zu `null`. Die leere Zeichenfolge bedeutet explizit den Vault-Stamm. Die Migration legt keine Notizen an.
+- **Einstellungen → Emergence → Home** enthält Aktivierung, Autostart und acht native Unterseiten. Die Unterseiten nutzen den vorhandenen Entwurf mit **Änderungen speichern** und **Entwurf verwerfen**. Die allgemeine Übertragung von Emergence-Einstellungen spart die vaultspezifische Home-Konfiguration einschließlich Serveradressen und Schlüsselreferenzen aus.
+- `src/home/progress.ts` liest gespeicherte Ziele über `CompanionService.writingTarget` und die bestehende Konstante `CHARACTER_TARGET`. Die Berechnung verwendet `sourceCharacters` oder bei fehlendem Laufzeitpuffer `CharacterCountCache` und `outlineCountOptions`. Nur angezeigte Notizen mit Ziel kommen für eine zusätzliche Leseoperation infrage.
+- Der Templater-Adapter verwendet in Version 2.26.0 den Öffnungsparameter `false`, weil die geprüfte Implementierung sonst das aktive Tab über `getLeaf(false)` ersetzen kann. Nach Ausführung öffnet Home die zurückgegebene Datei. Die automatische Cursorpositionierung von Templater ist dabei nicht garantiert. Die Nachprüfung des Tags nach einem Ordner-Template nutzt das Ereignis `templater:new-note-from-template` für die gerade erstellte Datei.
+- Die Original-Apps öffnen über HTTPS-Links. Die Vorschauen lesen über GET, unterbinden Weiterleitungen, senden keine Browser-Cookies und nutzen Obsidian SecretStorage. Der optionale Lesemodus kann nach einer Nutzeraktion einen einzelnen Read-Artikel per PATCH als gelesen markieren. Der Desktop verwendet HTTPS ohne automatische Weiterleitungen. Mobil ist Browserzugriff durch die Server Voraussetzung. Home speichert keine Kopie der Notiz, Artikel, Aufgaben oder letzten Dateien in den Einstellungen.
+
+## Prüfergebnisse
+
+- `npm run build`, `npm run lint`, `npm run mobile:check` und `git diff --check` erfolgreich. `npm test` ergab 1.633 bestandene und sechs übersprungene Tests. Die 62 Home-Tests bestanden vollständig. Ein früherer paralleler Lauf überschritt bei der bestehenden Workspace-Sichtbarkeitsprüfung das Zeitlimit. Die vollständigen Einzelläufe bestanden ohne Anhebung des Limits.
+- In der Desktop-Entwicklungskopie mit 8.746 Markdown-Dateien zeigten 1.200, 740, 600 und 390 Pixel Inhaltsbreite 4/3/2/1 Bereichsspalten und 3/2/2/1 untere Spalten ohne globalen horizontalen Überlauf. Geprüft wurden berechnete Farben mit heller und dunkler Theme-Klasse und einer lokal überschriebenen Theme-Variable. Die ursprünglich sieben Einstellungsunterseiten ließen sich öffnen. **Konfigurieren** bei den aktiven Bereichen führte direkt zur richtigen Unterseite.
+- Temporäre, synthetische Dateien im Entwicklungs-Vault prüften den nativen Editor, verzögertes Speichern, externe Dateiänderungen, Erhalt des lokalen Entwurfs bei Konflikt und stabilen Editor während der Aktualisierung. Plus erzeugte eine getaggte Datei. Die einfache Textvorlage ergab eine neue Datei. Notebook Navigator 3.5.0 mit API 2.0.0 markierte die richtigen Dateien. Der Graph-Einstieg öffnete Markdown und den vorhandenen rechten Graphen im Erkundungsmodus. Home blieb geöffnet. Die Testdateien wurden in den Papierkorb verschoben.
+- Synthetische Termine prüften zwei überlappende Spuren, eine Aufgabe ohne Dauer, die Berliner Uhrzeit am Tag des Sommerzeitwechsels und getrennte Klickziele. Für diese synthetischen Tests wurden keine Server kontaktiert. Das mobile Prüfskript testet den Einstieg des Browser- und Produktionsbundles ohne Desktop-Module.
+
+## Verbindungen und Darstellung am 31. Dezember 2026
+
+- Die Browserabfrage scheiterte bei beiden eingerichteten Servern. Direkte HTTPS-Abfragen meldeten ohne Schlüssel HTTP 401, mit den getrennten hinterlegten Schlüsseln HTTP 200 für Read-Artikel und OpenTodo-Arbeitsbereiche. Die freigegebenen Leseprüfungen in Obsidian zeigten vier Aufgaben und drei Artikel. Arbeitsbereiche, Listen, Quellen und Kalenderabonnements waren über die Einstellungsseiten abrufbar. Ein erster Durchlauf des Aufgabentests meldete einen Fehler, zwei Wiederholungen bestanden. Es wurden keine Serverdaten geändert.
+- Ein einziger Arbeitsbereich wird automatisch verwendet. Bei mehreren ist eine Auswahl nötig. Ohne gespeicherte Listen zeigt Home die neuesten offenen Aufgaben des ausgewählten Arbeitsbereichs. Die früheren Zuordnungen Dringend und Neu werden in die erste und zweite Listenauswahl migriert. Die Auswahl enthält Eingang, aktive Projekte und gespeicherte Listenansichten des Arbeitsbereichs. Read filtert optional über Ordner und Quelle.
+- Die Weboberflächen enthielten die Direktlinkformate `/task/{id}` und `/?item={id}`. Die Klickprüfung erfasste nur, ob beide Vorschauen die Eintragskennung übergeben. Die URL-Erzeugung wurde mit Testdaten geprüft. Die angemeldeten Zielseiten wurden nicht geöffnet, um den Lesestatus zu erhalten.
+- **Größe der Bereiche** zeigte vier Regler für die aktiven Bereiche sowie je einen für Aufgaben, Read und letzte Notizen (1 bis 50). Vorhandene Werte blieben erhalten. Obsidian stellt nur eine begrenzte Historie bereit. Bei 1.200, 940, 650, 490, 390 und 310 Pixeln blieben die Zeitbeschriftungen ohne Überschneidungen, horizontalen Überlauf oder Anschnitt. Die Zahl der sichtbaren Beschriftungen betrug 13, 13, 6, 6, 6 und 3. Ab 490 Pixeln abwärts erschien die zusätzliche Terminliste.
+
+## Prüfung des verfeinerten Dashboards
+
+- In separaten Einstellungsentwürfen wurden Projekte und Read-Ordner automatisch geladen und ausgewählt. Der Wechsel zwischen Artikelliste und Einzelartikel funktionierte. Es wurden keine dieser Einstellungen gespeichert. In der Entwicklungskopie lieferte der Lesemodus Artikeltext ohne eingebettete aktive Inhalte. Die normale Vorschau zeigte vier Aufgaben und drei Artikel.
+- Die Schaltfläche für den Lesestatus verwendet die Änderung [state = read](https://github.com/OpenTodoApp/OpenTodoRead/blob/e3f468792dfd91b9b7abc92aa4f0b9f994dde206/web/src/Reader.tsx#L691-L702). Der Lesemodus verwendet beim Abruf [Purpose = prefetch](https://github.com/OpenTodoApp/OpenTodoRead/blob/e3f468792dfd91b9b7abc92aa4f0b9f994dde206/internal/server/items.go#L336-L364). In Home gilt die Reihenfolge der neuesten ungelesenen Artikel der gefilterten Auswahl. Die Reihenfolge bleibt bis zur manuellen Aktualisierung erhalten.
+- Der Statuswechsel betrifft genau einen Artikel. Erst HTTP 204 gibt den nächsten frei. Fehlende Bestätigung, Umleitung, Doppelklick, wirkungslose Buchstabentasten, Liste ohne Schreibfunktion und erneuter Abruf nach gescheitertem Laden des Folgeartikels wurden mit simulierten Antworten geprüft. Die echte Read-Installation wurde nur lesend verwendet.
+- Bei 295 bis 1.200 Pixeln Inhaltsbreite blieben die Spalten ohne horizontalen Überlauf. Aufgaben-, Artikel- und Notiztitel hatten die normale Textfarbe. Die Notizzeilen waren in der gemessenen Desktop-Darstellung 31 Pixel hoch. Auf schmalen Flächen waren die Kontextschaltflächen ohne Hover sichtbar. Physische Mobilgeräte wurden nicht geprüft.
+- Die frühere Meldung bei jeder Serienaufgabe war auch bei fehlendem Bezug zum heutigen Tag sichtbar. Der neue Hinweis gilt für ausgelassene zeitgebundene Serienaufgaben am angezeigten Tag. Die Datenquelle für Termine ist OpenTodo. Eine direkte Google-Anmeldung oder ein Abgleich mit dem ursprünglichen Google-Kalender fand nicht statt. Fehler bei der Übernahme, fehlende Kalender und ungültige Zeiten werden getrennt angezeigt. Die Zeitleiste ist auch ohne Einträge vorhanden.
+
+## Layout, Eintragslisten und Editor
+
+- Am 31. Dezember wurden in Obsidian Desktop unsichtbare Kopien der Home-Ansicht mit synthetischen Artikeln bei neun Kombinationen aus Breite und Höhe geprüft. Die Breiten lagen zwischen 320 und 1.210 Pixeln, die Höhen zwischen 480 und 1.220 Pixeln. Ein kurzer Text und ein Text mit über 140.000 Zeichen ergaben bei jeder Panelgröße dieselbe Gesamthöhe und dieselben Positionen und Höhen der drei unteren Spalten. Die interne Scrollposition änderte sich unabhängig vom äußeren Container. Die Schaltfläche blieb oberhalb des Textes. Der berechnete Wert von `overscroll-behavior-y` war `contain`.
+- Im 982 × 1.001 Pixel großen aktiven Home-Tab benötigte der lange Artikel keinen äußeren Scrollbereich. Niedrige und schmale Panels ließen sich weiterhin als Ganzes scrollen. Unter 650 Pixeln stehen die Werkzeuge und der Editor untereinander. Die oberen Bereiche, Listen und der Kalender dürfen die benötigte Mindesthöhe weiterhin verändern.
+- Drei isolierte Einstellungsentwürfe prüften die eingeklappten Listen, Öffnen und Schließen eines Formulars und die Reihenfolge. Die Graph-Auswahl verwendete einen einzigen Standardwert und den Dateinamen für unbenannte Einträge. Das Löschen des Standardziels im Entwurf hob die Auswahl auf. Die gespeicherten Werte blieben unverändert.
+- Die freie Notiz verwendet die bestehende eingebettete Obsidian-Editor-Klasse. Die dateilose Prüfung derselben Klasse bestätigte Live Preview, Quellmodus, Markdown-Formatierung über den nativen Fett-Befehl, den Wikilink-Auslöser und einen CodeMirror-Änderungslistener. Die tatsächliche freie Notiz hatte einen Dateikontext und kein HTML-Textarea. Für 3, 6 und 12 Zeilen betrugen die gemessenen inneren Editorhöhen 72, 144 und 288 Pixel. Das Einbetten nutzt interne Obsidian-Schnittstellen. Erweiterungen, die zwingend eine eigenständige MarkdownView erwarten, sind separat zu prüfen.
+
+## Automatische Startseite
+
+`src/main.ts` erfasst den Layoutzustand vor dem Laden der Einstellungen. `HomeActivation` verarbeitet den Start höchstens einmal. Die automatische und die manuelle Öffnung teilen sich eine laufende Operation. Der Dienst wählt ausschließlich Tabs aus dem Hauptbereich aus, berücksichtigt zurückgestellte Ansichten und überwacht während der automatischen Öffnung konkurrierende Blatt- und Dateiwechsel. Der Metadatenindex wird nach der Layoutfreigabe in Schritten zu 500 Dateien aufgebaut. Die Startlogik verändert keine Obsidian-Startvorgabe.
+
+Obsidian Desktop 1.16.2 meldete folgende Zeiten über **Über → Startvorgang → Jetzt überprüfen**. Vier freigegebene Neuladungen derselben Entwicklungskopie mit 9.210 Dateien und 31 aktiven Community-Plugins wurden nacheinander ausgeführt. Die Vergleichsbasis ist derselbe Build mit deaktivierter Auto-Öffnung. Es handelt sich um Vault-Neuladungen innerhalb der laufenden Anwendung. Ein Neustart des Betriebssystems oder des gesamten Obsidian-Prozesses wurde nicht gemessen.
+
+| Start | Gesamt | Workspace | Community-Plugins | Ergebnis |
+| --- | ---: | ---: | ---: | --- |
+| Automatik aus, erster Lauf | 2.487 ms | 349 ms | 1.177 ms | Kein Home-Tab |
+| Automatik aus, zweiter Lauf | 1.890 ms | 300 ms | 693 ms | Kein Home-Tab |
+| Automatik an, ohne Home im Layout | 1.848 ms | 296 ms | 661 ms | Ein zentraler Home-Tab im Vordergrund |
+| Automatik an, gespeichertes Home im Hintergrund | 1.939 ms | 303 ms | 780 ms | Vorhandenes Home im Vordergrund, kein Duplikat |
+
+Die Stichprobe ist klein und die übrigen Plugin-Ladezeiten schwanken. Daraus lässt sich keine Beschleunigung oder präzise Zusatzlast ableiten. Alle drei Markdown-Tabs und die beiden geöffneten Docks blieben erhalten. Bei einem separaten Plugin-Reload mit beiden Schaltern an blieb der bisherige Markdown-Tab aktiv. Der gemeinsame Dienst bestand in Obsidian auch die Prüfung mit mehreren parallelen Öffnungen. Die gespeicherten Schalter sind in der Entwicklungskopie aktiv. In einem neuen Vault bleiben beide aus.
+
+Die öffentliche Workspace-API liefert kein eindeutiges Startziel für alle URI- und Betriebssystemaufrufe. Der Guard respektiert beobachtete Navigation während der Initialisierung. Bereits vor dem Layout-Ready-Ereignis abgearbeitete externe Ziele lassen sich nicht sicher erkennen. URI-/OS-Aufrufe, tägliche Notizen, konkurrierende Workspace-Plugins und der Wechsel zwischen Kaltstart und Resume auf Mobilgeräten bleiben als reale Testfälle offen.
+
+## Offene Abnahme
+
+- Es fehlen die versionsgebundenen OpenAPI-Dateien und Frontend-Router der eingesetzten OpenTodo- und Read-Server. Sonderfälle bei Berechtigungen, Verschlüsselung, Kalendergrenzen, die Navigation im angemeldeten Browser und das offizielle Theme-Schema sind noch zu prüfen. Die Bestätigung des Lesestatus auf einer echten Installation wurde bewusst ausgespart. Alle Schreibtests liefen mit simuliertem Server. Der Theme-Export liefert eine lokale JSON-Datei mit den vier Grundfarben. Es erfolgt kein automatischer Import.
+- Serienaufgaben werden ausgelassen und als unvollständig gemeldet. Zeitzonen über Gerätezeit und UTC hinaus benötigen die native Temporal-API. Nicht auflösbare Uhrzeiten werden ausgelassen. Mobilgeräte erhalten HTTPS-Links. Der tatsächliche Kalenderstart hängt vom Gerät und der konfigurierten URL ab.
+- Die vollständige Editor-Parität einschließlich weiterer Editor-Erweiterungen, echte Sync-Dienste, Templater-Vorlagen mit Dialogen und Umbenennungen, konkurrierende Ordner-Templates, stark abweichende Community-Themes und physische iOS-/Android-Geräte sind noch offen. Ein bereits an eine andere Position verschobener Graph bleibt dort und Home zeigt einen Hinweis.
+
 # Prüfstand für Release 0.0.15
 
 Am 20. Dezember 2026 mit Node 22.16 und Obsidian im Entwicklungsvault geprüft. Die Mindestversion bleibt 1.15.0.

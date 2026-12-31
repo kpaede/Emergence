@@ -1,6 +1,7 @@
 import type {RequestUrlParam, RequestUrlResponse} from 'obsidian';
 import {request as localRequest} from 'node:http';
 /** Minimal host boundary for controller tests; Obsidian itself is verified by native CLI checks. */
+export const Platform={isDesktop:false,isDesktopApp:false};
 export class MarkdownView {}
 export class BasesView {}
 export class Component {}

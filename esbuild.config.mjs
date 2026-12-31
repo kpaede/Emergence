@@ -39,6 +39,7 @@ const context = await esbuild.context({
 		'@lezer/lr',
 		'fs/promises',
 		'child_process',
+		'https',
 	],
 	platform: 'browser',
 	format: 'cjs',

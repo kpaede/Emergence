@@ -1,3 +1,4 @@
+import {HomeEditor,sections,pageTitle} from './home/settings';
 import {workspaceTabs,workspaceLabel,configuredWorkspaceTabs} from './ui/workspace-model';
 import {shortcutSettings} from './shortcuts/settings';
 import {validateShortcuts,type ShortcutAction} from './shortcuts/model';
@@ -26,6 +27,7 @@ import {defaultTetradFormat,validTetradFormat} from './tetrad/preferences';
 import {appearanceDefinitions,displayField,setDisplayValue} from './tetrad/appearance-settings';
 interface EditorMount {section:SettingsSection;body:HTMLElement;message:HTMLElement;saveButton:HTMLButtonElement;discardButton:HTMLButtonElement;cleanups:(()=>void)[]}
 export class EmergenceSettingsTab extends PluginSettingTab {
+ private homeDirty=false;private homeBase?:string;
  private draft?: Settings; private field = '';
  private profileEditor = defaultProfileEditor();
  private outlineSaves:Promise<void>=Promise.resolve();
@@ -37,6 +39,11 @@ export class EmergenceSettingsTab extends PluginSettingTab {
   // Called for search indexing before the tab opens: no draft changes, I/O or model requests.
   return settingsDefinitions((setting, section) => this.renderEditor(setting, section),
    this.plugin.controller.graph.snapshot.fields, this.plugin.settings.profiles.map(profile => profile.name), {
+    home:[
+     {name:tr('home.enabled'),control:{type:'toggle',key:'home_enabled',defaultValue:false,disabled:()=>this.saving}},
+     {name:tr('home.startup'),control:{type:'toggle',key:'home_openOnStartup',defaultValue:false,disabled:()=>this.saving}},
+     ...sections.map(section=>({type:'page' as const,name:pageTitle(section),items:[{name:pageTitle(section),aliases:['Home','OpenTodo','Templater','Notebook Navigator'],render:(setting:Setting)=>this.renderEditor(setting,section)}]})),
+    ],
     workspace:workspaceTabs.map(tab=>({name:workspaceLabel(tab),aliases:['Cmd+P','Ctrl+P','Tabs','Ansichten','Open views'],control:{type:'toggle',key:'openView_'+tab,defaultValue:['companion','graph','analysis'].includes(tab),disabled:()=>this.saving}})),
     notation:{name:locale()==='de'?'Standardnotation der Argumentationswerkstatt':'Default argument workshop notation',control:{type:'dropdown',key:'eomeNotation',defaultValue:'de',options:{de:'Deutsch',en:'English'},disabled:()=>this.saving}},
     language: {name:tr('settings.language'),desc:tr('settings.languageDescription'),aliases:['Sprache','Language','Deutsch','English'],control:{type:'dropdown',key:'uiLanguage',defaultValue:'auto',options:{auto:tr('settings.languageAutomatic'),de:'Deutsch',en:'English'},disabled:()=>this.saving}},
@@ -69,7 +76,7 @@ export class EmergenceSettingsTab extends PluginSettingTab {
    {name:tr('settings.templateFolder'),desc:tr('settings.templateFolderHelp'),control:{type:'folder',key:kind+'TemplateFolder',defaultValue:'',includeRoot:false,filter:folder=>validTemplateFolder(folder.path,this.app.vault.configDir),disabled:()=>this.saving}},
    {name:tr('settings.templateFolderRefresh'),desc:library.folderStatus||tr('settings.templateFolderCount',{count:library.list().filter(item=>item.path).length}),render:setting=>{setting.addButton(button=>button.setButtonText(tr('settings.templateFolderRefresh')).onClick(()=>{void this.plugin.controller.run(async()=>{await library.refresh();this.update();});}));}}];
  }
- override getControlValue(key:string):unknown{if(key==='eomeNotation')return this.plugin.settings.eomeNotation??'de';const tab=workspaceTabs.find(tab=>key==='openView_'+tab);if(tab)return configuredWorkspaceTabs(this.plugin.settings).includes(tab);if(isOutlineControl(key))return outlineControlValue(this.plugin.settings,key);if(key==='hideCompanionBacklinks')return this.plugin.settings.hideCompanionBacklinks!==false;const display=displayField(key);if(display)return this.plugin.tetradStore.display[display];const feature=features.find(feature=>key==='feature_'+feature);if(feature)return featureEnabled(this.plugin.settings,feature);if(key==='tetrad_format')return defaultTetradFormat(this.plugin.settings);if(key==='companion_defaultView')return defaultCompanionView(this.plugin.settings);if(key==='companion_outlineSizes')return companionOutlineSizeMode(this.plugin.settings);if(key==='companion_countWhitespace')return companionCountOptions(this.plugin.settings).whitespace;if(key==='companion_countFootnotes')return companionCountOptions(this.plugin.settings).footnotes;if(key.startsWith('companion_'))return companionStorageDefaults(this.plugin.settings)[key.slice(10) as keyof import('./companion/model').StorageOptions];if(key==='mermaidTemplateFolder'||key==='argdownTemplateFolder')return this.plugin.settings.templateFolders?.[key==='mermaidTemplateFolder'?'mermaid':'argdown']??'';return super.getControlValue(key);}
+ override getControlValue(key:string):unknown{if(key==='home_enabled'||key==='home_openOnStartup')return this.plugin.settings.home?.[key==='home_enabled'?'enabled':'openOnStartup']??false;if(key==='eomeNotation')return this.plugin.settings.eomeNotation??'de';const tab=workspaceTabs.find(tab=>key==='openView_'+tab);if(tab)return configuredWorkspaceTabs(this.plugin.settings).includes(tab);if(isOutlineControl(key))return outlineControlValue(this.plugin.settings,key);if(key==='hideCompanionBacklinks')return this.plugin.settings.hideCompanionBacklinks!==false;const display=displayField(key);if(display)return this.plugin.tetradStore.display[display];const feature=features.find(feature=>key==='feature_'+feature);if(feature)return featureEnabled(this.plugin.settings,feature);if(key==='tetrad_format')return defaultTetradFormat(this.plugin.settings);if(key==='companion_defaultView')return defaultCompanionView(this.plugin.settings);if(key==='companion_outlineSizes')return companionOutlineSizeMode(this.plugin.settings);if(key==='companion_countWhitespace')return companionCountOptions(this.plugin.settings).whitespace;if(key==='companion_countFootnotes')return companionCountOptions(this.plugin.settings).footnotes;if(key.startsWith('companion_'))return companionStorageDefaults(this.plugin.settings)[key.slice(10) as keyof import('./companion/model').StorageOptions];if(key==='mermaidTemplateFolder'||key==='argdownTemplateFolder')return this.plugin.settings.templateFolders?.[key==='mermaidTemplateFolder'?'mermaid':'argdown']??'';return super.getControlValue(key);}
  private async setTemplateFolder(kind:TemplateKind,path:string):Promise<void>{
   path=path.trim().replace(/\/+$/u,'');if(!validTemplateFolder(path,this.app.vault.configDir))throw new Error(tr('settings.invalidTemplateFolder'));
   const previous=this.plugin.settings.templateFolders;this.saving=true;this.updateSave();this.refreshDomState();
@@ -89,6 +96,19 @@ export class EmergenceSettingsTab extends PluginSettingTab {
   });this.outlineSaves=save.catch(()=>{});return save;
  }
  override async setControlValue(key:string,value:unknown):Promise<void> {
+  if(key==='home_enabled'||key==='home_openOnStartup'){
+   if(this.saving||typeof value!=='boolean')return;
+   const field=key==='home_enabled'?'enabled':'openOnStartup',previous=this.plugin.settings.home!;
+   this.saving=true;this.refreshDomState();
+   try{
+    this.plugin.settings.home={...previous,[field]:value};await this.plugin.saveSettings();
+    if(this.draft?.home)this.draft.home[field]=value;
+    if(this.homeBase===JSON.stringify(previous))this.homeBase=JSON.stringify(this.plugin.settings.home);
+    this.plugin.home.refresh();
+   }catch(error){this.plugin.settings.home=previous;throw error;}
+   finally{this.saving=false;this.refreshDomState();}
+   return;
+  }
   const tab=workspaceTabs.find(tab=>key==='openView_'+tab);
   if(tab&&typeof value==='boolean'&&!this.saving){
    const previous=this.plugin.settings.workspaceViews,selected=new Set(configuredWorkspaceTabs(this.plugin.settings));if(value)selected.add(tab);else selected.delete(tab);
@@ -177,11 +197,12 @@ export class EmergenceSettingsTab extends PluginSettingTab {
  private cleanup(mount:EditorMount):void{for(const dispose of mount.cleanups)dispose();mount.cleanups=[];}
  private renderEditor(setting: Setting, section: SettingsSection): () => void {
   this.draft ??= clone(this.plugin.settings);
+  if(!this.homeDirty&&this.plugin.settings.home){this.draft.home=clone(this.plugin.settings.home);this.homeBase=JSON.stringify(this.draft.home);}
   // Children are native Setting rows; the composite editor must not add another row frame.
   const host = setting.settingEl; host.empty(); host.removeClass('setting-item'); host.addClass('em-settings', 'em-settings-editor');
   const body = host.createDiv({cls: 'em-settings-body'}),footer = host.createDiv({cls: 'em-settings-footer'});
   const message = footer.createDiv({cls: 'em-muted', attr: {role: 'status', 'aria-live': 'polite'}}),actions = footer.createDiv({cls: 'em-actions'});
-  const discardButton=button(actions, tr("settings.discard_draft"), () => {if(this.saving)return;this.draft = clone(this.plugin.settings);this.revision++;this.dirty = false; this.refreshEditors(); this.report(tr("settings.draft_discarded")); this.updateSave();},this.saving);
+  const discardButton=button(actions, tr("settings.discard_draft"), () => {if(this.saving)return;this.draft = clone(this.plugin.settings);this.homeDirty=false;this.homeBase=JSON.stringify(this.draft.home);this.revision++;this.dirty = false; this.refreshEditors(); this.report(tr("settings.draft_discarded")); this.updateSave();},this.saving);
   const saveButton = button(actions, tr("settings.save_changes"), () => {void this.save();}, this.saving||!this.dirty); saveButton.addClass('mod-cta');
   const mount:EditorMount={section,body,message,saveButton,discardButton,cleanups:[]};this.mounts.add(mount);this.renderBody(mount);
   // Search can mount several editors together. Each owns its body and lifecycle.
@@ -196,6 +217,8 @@ export class EmergenceSettingsTab extends PluginSettingTab {
    refresh: () => this.refreshEditors(),report: (message, error = false) => {if(this.mounts.has(mount))this.report(message,error,mount);},
    register:cleanup=>mount.cleanups.push(cleanup),
   };
+  const home=sections.find(key=>key===mount.section);
+  if(home)new HomeEditor({...context,changed:()=>{this.homeDirty=true;context.changed();}},home).render();
   if (mount.section === 'graph') graphSettings(context);
   if (mount.section === 'model') modelSettings(context);
   if (mount.section === 'relations') relationSettings(context, this.field, field => {this.field = field; this.renderBody(mount);});
@@ -213,13 +236,16 @@ export class EmergenceSettingsTab extends PluginSettingTab {
    const currentDraft=this.draft,revision=this.revision;
    validateSettings(this.draft);
    const next = clone(this.draft);
+   if(!this.homeDirty)next.home=this.plugin.settings.home;
+   else if(this.homeBase!==JSON.stringify(this.plugin.settings.home))throw new Error(tr('home.changed'));
    // This editor does not edit per-note checkbox choices; keep choices made since it opened.
    next.assignment.fieldsByNote = {...next.assignment.fieldsByNote, ...this.plugin.settings.assignment.fieldsByNote};
    for (const profile of next.profiles) {const old = this.plugin.settings.profiles.find(p => p.id === profile.id); if (old && JSON.stringify(old) !== JSON.stringify(profile)) profile.version = Math.max(old.version, profile.version) + 1;}
    this.saving=true;this.updateSave();
    const previous = this.plugin.settings; this.plugin.settings = next;
    try {await this.plugin.saveSettings();} catch (error) {this.plugin.settings = previous; throw error;}
-   if(this.draft===currentDraft&&this.revision===revision){this.draft=clone(next);this.dirty=false;}
+   if(this.homeDirty){this.homeBase=JSON.stringify(next.home);this.plugin.home.refresh();}
+   if(this.draft===currentDraft&&this.revision===revision){this.draft=clone(next);this.dirty=false;this.homeDirty=false;}
    if (JSON.stringify([previous.assignment, previous.conceptFolders, previous.fieldDescriptions, previous.rules, previous.profiles,previous.endpoint,previous.model,previous.numCtx,previous.think]) !== JSON.stringify([next.assignment, next.conceptFolders, next.fieldDescriptions, next.rules, next.profiles,next.endpoint,next.model,next.numCtx,next.think])) this.plugin.controller.invalidateAssignments();
    this.plugin.controller.writer.invalidate();
    if(JSON.stringify([previous.rules,previous.fieldDescriptions])!==JSON.stringify([next.rules,next.fieldDescriptions]))await this.plugin.controller.graph.rebuild('settings');

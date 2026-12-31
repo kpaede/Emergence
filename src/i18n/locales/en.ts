@@ -1,3 +1,4 @@
+import {home} from './en/home';
 import {agency} from './en/agency';
 import {companion} from './en/companion';
 import {tetrad} from './en/tetrad';
@@ -10,4 +11,4 @@ import {argdown} from './en/argdown';
 import {graph} from './en/graph';
 import {fieldIdeas} from './en/fieldIdeas';
 import {mermaid} from './en/mermaid';
-export const en = {...messages,...labels,...preferences,...common,...settings,...argdown,...graph,...fieldIdeas,...mermaid,...tetrad,...companion,...agency} as const;
+export const en = {...messages,...labels,...preferences,...common,...settings,...argdown,...graph,...fieldIdeas,...mermaid,...tetrad,...companion,...agency,...home} as const;

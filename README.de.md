@@ -15,6 +15,28 @@ Emergence verbindet Schreiben, das Entwickeln von Ideen und das Ordnen von Argum
 
 Die Installation erfolgt derzeit manuell. `SHA256SUMS.txt` im Release enthält die Prüfsummen der Dateien.
 
+## Home
+
+Aktiviere **Einstellungen → Emergence → Home → Home aktivieren** und wähle in der Befehlspalette **Emergence: Home öffnen**. **Beim Start öffnen** ist separat wählbar. Home öffnet einen Tab im Hauptbereich. **Gemeinsam öffnen** steuert separat das Emergence-Symbol und den Befehl für die ausgewählten Ansichten. Der vorhandene Graph öffnet sich standardmäßig rechts.
+
+Mit **Beim Start öffnen** kommt Home beim nächsten Vault-Start in den Vordergrund. Ein vorhandener zentraler Home-Tab wird wiederverwendet. Das Einschalten und ein Plugin-Reload lassen den aktuellen Tab aktiv. Falls andere Startseiten, Tagesnotizen oder externe Dateiaufrufe mit Home konkurrieren, kannst du die Automatik separat abschalten. Bereits vor der Layoutfreigabe verarbeitete URI-Ziele sind für Emergence nicht immer erkennbar.
+
+- Wähle unter **Freie Notiz** eine Markdown-Datei und stelle die **Editorhöhe in Zeilen** ein (3 bis 30, standardmäßig 6). Der eingebettete Obsidian-Editor speichert direkt in diese Datei. Dateiname und Speicherstatus stehen unter dem Editor. Bei einem Konflikt kopiere den Entwurf vor dem Schließen und vergleiche ihn mit der Originaldatei.
+- Öffne unter **Aktive Bereiche** den Stift am gewünschten Bereich. Wähle Tag, Ordner, Sortierung und Anzahl. Für **Gedankenstützen** ist der Tag frei. **+** erstellt eine Markdown-Datei mit dem Tag. Der Link **Alle … Notizen im Navigator** zeigt die allgemeine Tagansicht von Notebook Navigator, einschließlich möglicher Treffer außerhalb der Home-Filter.
+- Unter **Neue Notizen** kannst du Aktionen mit einer vertrauenswürdigen Templater-Vorlage und einem Zielordner anlegen. Templater kann Skripte der Vorlage ausführen. Der Stift öffnet die Details einer Aktion. Das einzige Zahnrad oben rechts öffnet die Home-Einstellungen.
+- **Graph-Einstiegspunkte** verknüpfen Notizen mit dem Erkundungsmodus. Lass den Namen leer, um den Dateinamen zu verwenden. Der gemeinsame **Standard-Graph-Einstiegspunkt** legt das Ziel der Graph-Schaltfläche fest. Speichere Änderungen mit **Änderungen speichern**.
+- Unter **Zeitplan → Kalender öffnen mit** genügt **Automatisch**. Der Kalenderknopf öffnet die Tagesansicht in OpenTodo. Bei einer Google-Kennung am Termin öffnet sich Google Kalender mit dem Datum, bei einem passenden Google-Terminlink direkt der Termin. Eine Kennung kann auch aus einer Einladung stammen. **Google Kalender** wählt Google für alle Tagesaufrufe. Mobil gilt standardmäßig **Wie oben**. Nur bei **Eigene Kalenderadresse** brauchst du ein HTTPS-Muster mit `{date}` oder `{YYYY}`, `{MM}` und `{DD}`. Verwende keine private Abo-URL. Standardmäßig gilt die Gerätezeit.
+- Mit **Größe der Bereiche** bestimmst du pro aktivem Bereich und für **Aufgaben**, **Read** und **Letzte Notizen** die maximale Zahl sichtbarer Einträge. Speichere die Änderungen. Die Höhe passt sich dem Inhalt an. Unter 760 Pixeln Panelbreite wird die Zeitachse zur Terminliste. Durchgezogene Umrisse stehen für Termine, gestrichelte für Aufgaben. Bei kurzen oder vielen parallelen Einträgen kannst du die Zeitliste aufklappen.
+- Gib bei **Aufgaben** und **Read** jeweils die HTTPS-Adresse der App ohne Pfad an. Erstelle für Aufgaben in OpenTodo unter **Settings → Integrations → API tokens → New token** einen Schlüssel mit **Read**. Für Artikel brauchst du einen eigenen Schlüssel aus OpenTodo Read unter **Settings → Connected apps**. Dieser Schlüssel kann Änderungen in Read erlauben.
+- Hinterlege den jeweiligen Schlüssel über **Verknüpfen** im Obsidian-Schlüsselbund. Nur der Name des Eintrags ist frei wählbar. Obsidian speichert Schlüssel unverschlüsselt. Schalte **Verbindung aktivieren** ein und wähle **Verbindung prüfen**. Für gespeicherte Verbindungen lädt die jeweilige Einstellungsseite ihre Auswahl automatisch.
+- **Aufgaben → Liste aus OpenTodo** zeigt den Eingang, Projekte und gespeicherte Listenansichten im gewählten Arbeitsbereich. Ein einzelner Arbeitsbereich wird automatisch verwendet. Du kannst eine zweite Liste zum Umschalten hinzufügen. Ohne Auswahl erscheinen die neuesten offenen Aufgaben. Der Zeitplan bleibt unabhängig vom gewählten Projekt.
+- Unter **Read** kannst du Ordner und Quelle auswählen. Unter **Anzeige in Home** wählst du **Einzelartikel · Vorschau** (bis zu vier Zeilen), **Artikelliste** oder **Einzelartikel · Volltext**. Wähle **Änderungen speichern**. Der Volltext nutzt den freien Platz und wechselt bei geringer Höhe zur Vorschau. Das Pfeilsymbol neben **Gelesen und weiter** öffnet den Artikel in OpenTodo Read. Für kürzere Anzeigenamen kann Home das Quellenverzeichnis von Read einmal je Ansicht abrufen. Bilder und eingebettete Medien bleiben dort.
+- Wähle **Gelesen und weiter**. Im Volltext scrollt der Artikel separat. Der Status ändert sich nur für diesen Artikel. Nach der Serverbestätigung folgt der nächste Artikel in der bestehenden Reihenfolge. Neue Artikel schieben sich beim Lesen nicht dazwischen. Über **Aktualisieren** lädst du die neueste Auswahl. Am Ende bleibt der letzte Artikel sichtbar. Der Lesemodus speichert keinen Artikel im Vault.
+- Die Zeitleiste zeigt heutige Zeitblöcke aus OpenTodo. Google-Kalender müssen dort als Kalender verfügbar sein. Prüfe bei fehlenden Terminen die Synchronisation in OpenTodo und die Kalenderauswahl unter **Zeitplan**. Ein Kalenderlink allein dient dem Öffnen.
+- Die Pfeile neben **Aufgaben** und **Read** öffnen die jeweilige App über die Obsidian-Linkbehandlung. Die Titel öffnen direkt die [Aufgabe](https://github.com/OpenTodoApp/OpenTodo/blob/main/web/src/app/router.ts) oder den [Artikel](https://github.com/OpenTodoApp/OpenTodoRead/blob/main/web/src/reader/route.ts). Eine eigene Linkvorlage mit `{id}` brauchst du nur für abweichende Adressen auf demselben Server. Aufgaben bearbeitest du in OpenTodo.
+
+Die Desktop-Vorschau verwendet direkte HTTPS-Anfragen ohne Weiterleitungen. Mobil muss der Server Browserzugriff erlauben. Termine aus Serienaufgaben, uneindeutige Uhrzeiten und nicht unterstützte Zeitzonen können fehlen. Der manuelle Theme-Export enthält Farben der aktuellen Darstellung. Prüfe das Ergebnis in der Original-App vor dem Import.
+
 ## Arbeitsbereich einrichten
 
 Jeder Bereich hat einen eigenen nativen Obsidian-Tab mit Icon in der Seitenleiste. Du kannst ihn schließen, ins Hauptfenster oder eine andere Tab-Gruppe verschieben und mehrere Bereiche nebeneinander anzeigen. Eine zusätzliche Tab-Leiste innerhalb von Emergence gibt es nicht.
@@ -141,10 +163,11 @@ Diagramm-Vorlagenordner, Begleitdokument-Vorgaben und Graph-Darstellung sind get
 
 ## Datenschutz und Speicherung
 
-Graph, Notizsuche und Diagrammbearbeitung arbeiten lokal. Emergence hat keine Telemetrie. Externe Anfragen entstehen über den ausdrücklich gewählten Ausführungsweg oder die gewählte Recherchequelle:
+Graph, Notizsuche und Diagrammbearbeitung arbeiten lokal. Emergence hat keine Telemetrie. Externe Anfragen hängen von den gewählten Funktionen und Verbindungen ab.
 
 | Verbindung | Verwendete Daten |
 | --- | --- |
+| Home | Bei aktivierter Verbindung erhält der jeweilige Server beim Öffnen der jeweiligen Einstellungen, beim Anzeigen, bei Rückkehr, beim Aktualisieren und etwa einmal pro Minute den Zugangsschlüssel, gewählte Filter und gegebenenfalls den Kalenderzeitraum. Notiztexte bleiben lokal. Angezeigte Vorschauen bleiben im Arbeitsspeicher. Links übergeben beim Öffnen das Datum oder die jeweilige ID. Im Lesemodus überträgt die ausdrückliche Aktion zum Weiterlesen die Artikel-ID und den Status gelesen an Read. |
 | Ollama | Vorbereiteter Prompt und gewählter Kontext an den lokalen Server. |
 | Apple-Kurzbefehl | Vorbereitete Eingabe und Rückgabe-Metadaten an deinen Kurzbefehl. Seine Aktionen bestimmen die verwendeten externen Dienste. |
 | Antigravity, Gemini, Claude | Google bzw. Anthropic erhalten beim Senden Prompt, ausgewählten Kontext, im Gespräch bisherige Fragen und Antworten sowie bei Ideen Felder und Kandidaten. Kosten und Speicherung hängen vom Zugang ab. |

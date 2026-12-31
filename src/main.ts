@@ -1,3 +1,4 @@
+import {Home} from './home/register';
 import {receiveAgencyResult} from './agency/execution';
 import {ShortcutRuns} from './shortcuts/runs';
 import {registerShortcutCallbacks} from './shortcuts/register';
@@ -38,6 +39,7 @@ export default class EmergencePlugin extends EomeHost {
  tetradStore!:TetradStore;
  companionService!:CompanionService;
  shortcutRuns!:ShortcutRuns;
+ home!:Home;
  workspaces!:WorkspaceViews;
  private saves:Promise<void>=Promise.resolve();
  private tetradProcessor?:TetradProcessor;
@@ -46,7 +48,10 @@ export default class EmergencePlugin extends EomeHost {
  private ribbon?:HTMLElement;
  private knowledgeActive?:boolean;
  async onload(): Promise<void> {
+  const coldLayout=!this.app.workspace.layoutReady;
+  let disposed=false;this.register(()=>{disposed=true;});
   const loaded: unknown = await this.loadData();
+  if(disposed)return;
   const data = loaded && typeof loaded === 'object' ? loaded as {settings?: unknown; journal?: JournalEntry[]; mermaidLibrary?: unknown; argdownLibrary?: unknown; tetrader?:unknown;companion?:unknown;shortcutRuns?:unknown} : {};
   this.settings = migrateSettings(data.settings);
   initializeLanguage(this.settings.uiLanguage ?? 'auto', getLanguage());
@@ -72,6 +77,7 @@ export default class EmergencePlugin extends EomeHost {
   registerShortcutCallbacks(this,this.shortcutRuns,async()=>{await this.open('analysis');});
   this.registerHoverLinkSource('emergence-synopsis',{display:tr("common.emergence_context"),defaultMod:true});
   this.workspaces=new WorkspaceViews(this,c,this.mermaidLibrary,this.argdownLibrary,this.tetradStore,this.companionService);this.workspaces.register();
+  this.home=new Home(this);
   registerMermaidNoteControls(this, async (file, index) => {if(!featureEnabled(this.settings,'mermaid'))return;const view = await this.open('mermaid'); if (view) { await view.mermaidPanel?.openBlock(file, index);}}, error => new Notice(error instanceof Error ? error.message : String(error)),()=>featureEnabled(this.settings,'mermaid'));
   registerArgdown(this, async (file, index) => {if(!featureEnabled(this.settings,'argdown'))return;const view = await this.open('argdown'); if (view) { await view.argdownPanel?.openBlock(file, index);}}, error => new Notice(error instanceof Error ? error.message : String(error)),()=>featureEnabled(this.settings,'argdown'));
   this.tetradProcessor=registerTetrad(this,this.tetradStore,()=>featureEnabled(this.settings,'tetrad'),async(file,index)=>{const view=await this.open('tetrad');if(view){await view.tetradPanel?.openBlock(file,index);}},()=>this.open('tetrad'),()=>defaultTetradFormat(this.settings));
@@ -116,7 +122,13 @@ export default class EmergencePlugin extends EomeHost {
   this.registerEvent(this.app.workspace.on('css-change', () => {
    for(const view of views())view.refreshTheme();
   }));
-  this.app.workspace.onLayoutReady(() => {this.companionService.start();void c.run(()=>this.workspaces.migrate());c.captureActive();if(knowledgeFeaturesEnabled(this.settings))void c.run(()=>graph.rebuild('startup'));void this.templateFolders.refresh('mermaid');void this.templateFolders.refresh('argdown');});
+  this.app.workspace.onLayoutReady(() => {
+   if(disposed)return;
+   void c.run(()=>this.home.activation.startup(coldLayout));
+   this.companionService.start();void c.run(()=>this.workspaces.migrate());c.captureActive();
+   if(knowledgeFeaturesEnabled(this.settings))void c.run(()=>graph.rebuild('startup'));
+   void this.templateFolders.refresh('mermaid');void this.templateFolders.refresh('argdown');
+  });
  }
  private localizedCommand(key:TranslationKey,definition:Omit<Command,'name'>):void{
   const gated:Record<string,Feature>={'open-mermaid-editor':'mermaid','open-argdown-editor':'argdown','analyze-current-note':'fieldIdeas','refresh-graph':'graph'},feature=gated[definition.id];
@@ -138,7 +150,7 @@ export default class EmergencePlugin extends EomeHost {
   initializeLanguage(this.settings.uiLanguage??'auto',getLanguage());
   this.setEomeNotation(this.settings.eomeNotation??'de');
   this.setEomeLanguage(locale());
-  refreshCommandLanguage(this);this.tetradProcessor?.update();
+  this.home?.refresh();refreshCommandLanguage(this);this.tetradProcessor?.update();
   if(this.ribbon)setTooltip(this.ribbon,tr('common.open_emergence'));
   for(const view of this.workspaces.views())view.refreshLanguage();
   for(const leaf of this.app.workspace.getLeavesOfType('markdown'))for(const button of leaf.view.containerEl.querySelectorAll<HTMLElement>('.em-mm-open')){const label=button.dataset.emDiagramKind==='argdown'?tr('argdown.edit_in_argdown'):button.dataset.emDiagramKind==='tetrad'?tr('tetrad.edit'):tr('mermaid.edit_in_mermaid');button.setAttribute('aria-label',label);button.removeAttribute('title');}

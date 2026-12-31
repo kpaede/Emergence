@@ -1,6 +1,6 @@
 {
   "name": "emergence",
-  "version": "0.0.21",
+  "version": "0.0.22",
   "description": "Lokaler Multiplex-Wissensgraph und kontrollierte KI-Vorschläge für Obsidian",
   "main": "main.js",
   "type": "module",
