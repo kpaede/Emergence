@@ -6,7 +6,7 @@ import {actionName,collection,collectionName,portalName} from './model';
 import type {SettingsContext} from '../ui/settings/context';
 import {EntryList} from './entry-list';
 import {TagIndex} from './collections';
-import {sizeSettings,rowLimit} from './sizes';
+import {sizeSettings,rowLimit,editorHeight} from './sizes';
 import {googleDay} from './links';
 import {connectionSettings} from './connections';
 import {button} from '../ui/helpers';
@@ -32,8 +32,7 @@ export class NameModal extends Modal {
   };
  }
 }
-export const sections=['sizes','scratch','areas','templates','portals','schedule','todo','read'] as const;
-export type HomeSection=typeof sections[number];
+export type HomeSection='areas'|'templates'|'portals'|'scratch'|'sizes'|'todo'|'schedule'|'read';
 export type Page=HomeSection|'title';
 export function pageTitle(page:Page){return t(`home.${page}`);}
 
@@ -56,13 +55,12 @@ export class HomeEditor {
   if(this.page==='sizes'){
    sizeSettings(this.ctx);
   }else if(this.page==='scratch'){
-   pick(t('home.scratch'),h.scratchPath,notes,v=>{h.scratchPath=v||null;});
-
-   new Setting(body).setName(t('home.scratchLines')).addSlider(slider=>{
-    slider.setLimits(3,30,1).setValue(h.scratchLines).setInstant(true).onChange(n=>{h.scratchLines=n;changed();});
-    slider.sliderEl.setAttribute('aria-label',t('home.scratchLines'));
-   });
+   const file=pick(t('home.scratch'),h.scratchPath,notes,v=>{h.scratchPath=v||null;});
+   file.setDesc(h.scratchPath?(this.app.vault.getFileByPath(h.scratchPath)?h.scratchPath:t('home.missing')+' '+h.scratchPath):t('home.noScratch'));
+   body.createEl('p',{text:t('home.scratchHelp'),cls:'em-muted'});
+   editorHeight(this.ctx);
   }else if(this.page==='templates'){
+   body.createEl('p',{text:t('home.templateHelp'),cls:'em-muted'});
    this.entries.render(body,{
     items:h.quickActions,name:actionName,
     description:a=>[a.enabled?'':t('home.inactive'),a.templatePath||t('home.chooseTemplate'),a.folder===null?'':a.folder||'/'].filter(Boolean).join(' · '),
@@ -80,7 +78,7 @@ export class HomeEditor {
    }).open());
   }else if(this.page==='portals'){
    const common=new Setting(body).setName(t('home.default'));
-   common.controlEl.addClass('em-home-default');
+   common.setClass('em-home-field');
    common.addDropdown(d=>{
     d.addOption('',t('home.noDefault'));
     for(const p of h.portals){
@@ -97,7 +95,7 @@ export class HomeEditor {
     edit:(host,p)=>{
      const {field,pick}=this.fields(host);
      field(t('home.name'),p.label,v=>{p.label=v;}).setDesc(t('home.filenameHint'));
-     pick(t('home.openNote'),p.notePath,notes,v=>{p.notePath=v;});
+     pick(t('home.chooseNote'),p.notePath,notes,v=>{p.notePath=v;});
     }
    });
    button(body,t('home.add'),()=>new Picker(this.app,notes(),notePath=>{
@@ -116,26 +114,32 @@ export class HomeEditor {
      }));
      target(c.createFolder,v=>{c.createFolder=v;});
      toggle(t('home.nested'),c.includeNestedTags,v=>{c.includeNestedTags=v;});
-     toggle(t('home.progress'),c.showProgress,v=>{c.showProgress=v;});
+     toggle(t('home.progress'),c.showProgress,v=>{c.showProgress=v;}).setDesc(t('home.progressHelp'));
      rowLimit({...this.ctx,host},t('home.limit'),c.limit,v=>{c.limit=v;});
-     new Setting(host).setName(t('home.sort')).addDropdown(d=>d.addOptions({'modified-desc':t('home.modified'),'created-desc':t('home.created'),'title-asc':t('home.alphabet')}).setValue(c.sort).onChange(v=>{c.sort=v as typeof c.sort;changed();}));
+     new Setting(host).setClass('em-home-field').setName(t('home.sort')).addDropdown(d=>d.addOptions({'modified-desc':t('home.modified'),'created-desc':t('home.created'),'title-asc':t('home.alphabet')}).setValue(c.sort).onChange(v=>{c.sort=v as typeof c.sort;changed();}));
      for(const key of ['includeFolders','excludeFolders'] as const){
       const paths=c[key];
-      const line=new Setting(host).setName(t(key==='includeFolders'?'home.include':'home.exclude'));
+      const line=new Setting(host).setClass('em-home-paths').setName(t(key==='includeFolders'?'home.include':'home.exclude'));
       line.addButton(b=>b.setButtonText(t('home.add')).onClick(()=>new Picker(this.app,folders(this.app),v=>{if(!paths.includes(v))paths.push(v);this.onRefresh();}).open()));
-      paths.forEach((path,i)=>{line.addButton(b=>b.setButtonText((path||'/')+' ×').onClick(()=>{paths.splice(i,1);this.onRefresh();}));});
+      paths.forEach((path,i)=>{line.addButton(b=>b.setButtonText((path||'/')+' ×').setTooltip(t('home.remove')+' · '+(path||'/')).onClick(()=>{paths.splice(i,1);this.onRefresh();}));});
      }
     }
    });
    button(body,t('home.add'),()=>{const id=crypto.randomUUID();h.collections.push(collection(id));this.entries.open(id);});
   }else if(this.page==='schedule'){
    const s=h.schedule;
-   field(t('home.zone'),s.timezone==='system'?'':s.timezone,v=>{s.timezone=v||'system';});
+   new Setting(body).setHeading().setName(t('home.calendarData'));
+   body.createEl('p',{text:t('home.calendarConnection'),cls:'em-muted'});
+   connectionSettings(this.ctx,'schedule');
+   new Setting(body).setHeading().setName(t('home.calendarGroup'));
+   toggle(t('home.compact'),s.mode==='compact',v=>{s.mode=v?'compact':'timeline';});
+   field(t('home.zone'),s.timezone==='system'?'':s.timezone,v=>{s.timezone=v||'system';}).setDesc(t('home.zoneHelp'));
+   new Setting(body).setHeading().setName(t('home.calendarLinks'));
    for(const mobile of [false,true]){
     const key=mobile?'calendarUrlMobile':'calendarUrlDesktop';
     let custom=s[key]!==googleDay?s[key]:'';
     const initial=!s[key]?'auto':s[key]===googleDay?'google':'custom';
-    const line=new Setting(body).setName(t(mobile?'home.calendarMobile':'home.calendarDesktop'))
+    const line=new Setting(body).setClass('em-home-field').setName(t(mobile?'home.calendarMobile':'home.calendarDesktop'))
      .setDesc(t(mobile?'home.mobileHint':'home.calendarTargetHint'));
     const address=field(t('home.customDay'),custom,v=>{custom=v;s[key]=v;})
      .setDesc(t('home.customDayHelp'));
@@ -148,25 +152,26 @@ export class HomeEditor {
       changed();
      }));
    }
-   connectionSettings(this.ctx,'schedule');
-   toggle(t('home.compact'),s.mode==='compact',v=>{s.mode=v?'compact':'timeline';});
   }else{
    connectionSettings(this.ctx,this.page);
   }
  }
  private fields(form:HTMLElement){
   const changed=()=>this.ctx.changed();
-  const field=(label:string,value:string,set:(v:string)=>void)=>new Setting(form).setName(label).addText(el=>el.setValue(value).onChange(v=>{set(v.trim());changed();}));
+  const field=(label:string,value:string,set:(v:string)=>void)=>new Setting(form).setClass('em-home-field').setName(label).addText(el=>{
+   el.inputEl.setAttribute('aria-label',label);
+   el.setValue(value).onChange(v=>{set(v.trim());changed();});
+  });
   const toggle=(label:string,value:boolean,set:(v:boolean)=>void)=>new Setting(form).setName(label).addToggle(el=>el.setValue(value).onChange(v=>{set(v);changed();}));
   const pick=(title:string,value:string|null,values:()=>string[],set:(v:string)=>void)=>{
    const line=new Setting(form).setName(title).setDesc(value??'');
-   line.addButton(b=>b.setButtonText(t('home.choose')).onClick(()=>new Picker(this.app,values(),v=>{set(v);this.onRefresh();}).open()));
-   if(value)line.addExtraButton(b=>b.setIcon('x').setTooltip(t('home.remove')).onClick(()=>{set('');this.onRefresh();}));
+   line.addButton(b=>b.setButtonText(t(value&&this.page==='scratch'?'home.switchFile':'home.choose')).onClick(()=>new Picker(this.app,values(),v=>{set(v);this.onRefresh();}).open()));
+   if(value&&this.page!=='portals')line.addExtraButton(b=>b.setIcon('x').setTooltip(t('home.remove')).onClick(()=>{set('');this.onRefresh();}));
    return line;
   };
   const notes=()=>this.app.vault.getMarkdownFiles().map(f=>f.path);
   const target=(value:string|null,set:(v:string|null)=>void)=>{
-   const line=new Setting(form).setName(t('home.folder')).setDesc(value===null?'':value||'/');
+   const line=new Setting(form).setName(t('home.folder')).setDesc(value===null?t(this.page==='areas'?'home.firstFolder':'home.chooseOnCreate'):value||'/');
    line.addButton(b=>b.setButtonText(t('home.choose')).onClick(()=>new Picker(this.app,folders(this.app),v=>{set(v);this.onRefresh();}).open()));
    if(value!==null)line.addExtraButton(b=>b.setIcon('x').setTooltip(t('home.remove')).onClick(()=>{set(null);this.onRefresh();}));
   };

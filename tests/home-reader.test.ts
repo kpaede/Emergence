@@ -81,6 +81,34 @@ describe('Home reader',()=>{
   advance();expect(fetch.mock.calls.filter(([,opt])=>opt.method==='PATCH')).toHaveLength(2);
   expect(host.querySelector('article')?.textContent).toBe('Text 3');
  });
+ it('keeps the last article if another client has read the remaining item',async()=>{
+  const {reader,host,fetch,advance}=setup();
+  fetch.mockResolvedValueOnce(json(page(4,3))).mockResolvedValueOnce(json(detail(4)))
+   .mockResolvedValueOnce(json(null,204)).mockResolvedValueOnce(json({item:{...fixture(3),read:true}}));
+  reader.refresh();await vi.waitFor(()=>expect(host.querySelector('article')).toBeTruthy());
+  const first=host.querySelector('article')!;
+  advance();await vi.waitFor(()=>expect(host.textContent).toContain('Ende der Liste'));
+  expect(host.querySelector('article')).toBe(first);
+  expect(host.querySelector<HTMLButtonElement>('.em-home-mark')?.disabled).toBe(true);
+  expect(fetch.mock.calls.filter(([,opt])=>opt.method==='PATCH')).toHaveLength(1);
+  reader.destroy();
+ });
+ it('manually refreshes same-ID content without replacing identical articles or marking them read',async()=>{
+  const {reader,host,fetch}=setup();
+  fetch.mockResolvedValueOnce(json(page(4))).mockResolvedValueOnce(json(detail(4)))
+   .mockResolvedValueOnce(json(page(4))).mockResolvedValueOnce(json(detail(4)))
+   .mockResolvedValueOnce(json(page(4))).mockResolvedValueOnce(json({item:{...fixture(4),content:'Revised text'}}));
+  reader.refresh();
+  await vi.waitFor(()=>expect(host.querySelector('article')?.textContent).toBe('Text 4'));
+  const old=host.querySelector('article')!;old.scrollTop=33;
+  reader.refresh(true);
+  await vi.waitFor(()=>expect(fetch).toHaveBeenCalledTimes(4));
+  expect(host.querySelector('article')).toBe(old);expect(old.scrollTop).toBe(33);
+  reader.refresh(true);
+  await vi.waitFor(()=>expect(host.querySelector('article')?.textContent).toBe('Revised text'));
+  expect(fetch.mock.calls.every(([,options])=>options.method==='GET')).toBe(true);
+  reader.destroy();
+ });
  it('never sends a status change in list mode or to an invalid target',()=>{
   const {h,fetch}=setup(),signal=new AbortController().signal;
   for(const id of ['../3','-1','a','0','1?x=y'])expect(()=>readerRequest(app,h,id,signal,'markRead')).toThrow();

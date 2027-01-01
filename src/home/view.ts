@@ -1,14 +1,17 @@
 import {setIcon,Component,ItemView,Keymap,Menu,TFile,type WorkspaceLeaf} from 'obsidian';
-import {t} from '../i18n';
+import {locale,t} from '../i18n';
+import {featureEnabled} from '../features';
 import type EmergencePlugin from '../main';
 import {iconAction,emptyState,sectionHeader} from './controls';
 import {button} from '../ui/helpers';
 import {recent,TagIndex} from './collections';
-import {actionName,collectionName,portalName,type Collection} from './model';
-import {createNote,openNote,portal,reveal,template} from './navigation';
+import {actionName,collectionName,portalName} from './model';
+import {openNote,portal,reveal} from './navigation';
+import {addToCollection,useTemplate} from './note-actions';
 import {progress} from './progress';
 import {folders,configure,NameModal,Picker,type Page} from './settings';
 import {Scratch} from './scratch';
+import {createScratch} from './new-scratch';
 import {Widgets} from './widgets';
 
 import {HOME} from './activation';
@@ -44,7 +47,12 @@ class Dashboard extends Component {
  private index:TagIndex;
  private timer?:number;
  private widgets?:Widgets;
+ private widgetKey='';
+ private areasPending=false;
+ private recentPending=false;
  private scratch?:Scratch;
+ private creatingScratch=false;
+ private focusScratch?:TFile;
  private top:HTMLElement;private cards:HTMLElement;private actions:HTMLElement;
  private links:HTMLElement;private pad:HTMLElement;
  private todo:HTMLElement;private read:HTMLElement;private recent:HTMLElement;
@@ -92,9 +100,22 @@ class Dashboard extends Component {
   this.registerEvent(app.metadataCache.on('changed',update));
   this.registerEvent(app.metadataCache.on('deleted',remove));
   this.registerEvent(app.metadataCache.on('resolved',()=>{this.index.resolve();this.schedule();}));
-  this.registerEvent(app.vault.on('create',file=>{if(file instanceof TFile)update(file);}));
-  this.registerEvent(app.vault.on('delete',file=>{if(file instanceof TFile)remove(file);}));
-  this.registerEvent(app.vault.on('rename',file=>{if(file instanceof TFile)update(file);else this.schedule();}));
+  this.registerEvent(app.vault.on('create',file=>{
+   if(file instanceof TFile)update(file);
+   if(file.path===this.h.scratchPath&&!this.scratch)this.run(()=>this.render());
+  }));
+  this.registerEvent(app.vault.on('delete',file=>{
+   if(file instanceof TFile)remove(file);
+   if(this.scratch?.file===file)this.run(()=>this.render());
+   this.showRecent();
+  }));
+  this.registerEvent(app.vault.on('rename',file=>{
+   if(file instanceof TFile)update(file);else this.schedule();
+   this.showRecent();
+  }));
+  // A file event while navigating by keyboard must not leave the list stale.
+  this.registerDomEvent(this.cards,'focusout',()=>{if(this.areasPending)this.schedule();});
+  this.registerDomEvent(this.recent,'focusout',()=>{if(this.recentPending)queueMicrotask(()=>{if(!this.closed)this.showRecent();});});
   this.registerEvent(app.workspace.on('file-open',()=>this.showRecent()));
   this.registerEvent(app.workspace.on('active-leaf-change',()=>this.visibility()));
   this.registerEvent(app.workspace.on('layout-change',()=>this.visibility()));
@@ -119,35 +140,68 @@ class Dashboard extends Component {
  async render(){
   const rev=++this.revision;
   const file=this.h.scratchPath?this.plugin.app.vault.getFileByPath(this.h.scratchPath):null;
-  if(this.scratch&&this.scratch.file!==file){
+  if(this.scratch&&(this.scratch.file!==file||this.scratch.closing)){
    const old=this.scratch;await old.finish();if(this.closed||rev!==this.revision)return;
    this.removeChild(old);this.scratch=undefined;
   }
   this.pad.setCssProps({'--em-scratch-lines':String(this.h.scratchLines)});
-  if(!this.scratch){
+  if(this.scratch)this.scratch.refreshLabels();
+  else{
    this.pad.empty();
-   if(file?.extension==='md')this.scratch=this.addChild(new Scratch(this.plugin.app,this.pad,file));
+   if(file?.extension==='md'){
+    this.scratch=this.addChild(new Scratch(this.plugin.app,this.pad,file,header=>this.scratchAction(header,true),file===this.focusScratch));
+    this.focusScratch=undefined;
+   }
    else{
     sectionHeader(this.pad,t('home.scratch'));
     if(!this.h.scratchPath)emptyState(this.pad,t('home.scratchHint'));
     if(this.h.scratchPath)this.pad.createDiv({cls:'em-home-muted',text:t('home.missing')});
     button(this.pad,t('home.choose'),()=>this.setup('scratch'));
-    button(this.pad,t('home.new'),()=>new Picker(this.plugin.app,folders(this.plugin.app),folder=>{
-     new NameModal(this.plugin.app,folder,async name=>{
-      const note=await createNote(this.plugin.app,folder,name);
-      this.h.scratchPath=note.path;await this.plugin.saveSettings();this.plugin.home.refresh();
-     }).open();
-    }).open());
+    this.scratchAction(this.pad,false);
    }
   }
-  if(this.widgets)this.removeChild(this.widgets);
-  this.top.empty();this.todo.empty();this.read.empty();
-  this.widgets=this.addChild(new Widgets(this.plugin.app,this.h,this.top,this.todo,this.read,this.setup));
+  const key=JSON.stringify([locale(),this.h.todo,this.h.schedule,this.h.read]);
+  if(!this.widgets||key!==this.widgetKey){
+   if(this.widgets)this.removeChild(this.widgets);
+   this.top.empty();this.todo.empty();this.read.empty();
+   this.widgets=this.addChild(new Widgets(this.plugin.app,this.h,this.top,this.todo,this.read,this.setup));
+   this.widgetKey=key;
+  }
   this.visibility();this.widgets.visible(this.visible);
   this.areas();this.showRecent();this.portals();this.quick();
  }
+ private scratchAction(host:HTMLElement,compact:boolean){
+  const app=this.plugin.app,create=()=>this.run(()=>this.newScratch());
+  const control=compact?iconAction(host,'file-plus',t('home.new'),create):button(host,t('home.new'),create);
+  control.oncontextmenu=event=>{
+   event.preventDefault();
+   const menu=new Menu();
+   menu.addItem(item=>item.setTitle(t('home.namedScratch')).setIcon('folder-plus').onClick(()=>{
+    new Picker(app,folders(app),folder=>new NameModal(app,folder,name=>this.newScratch({folder,name})).open()).open();
+   }));
+   menu.showAtMouseEvent(event);
+  };
+  return control;
+ }
+ private async newScratch(custom?:{folder:string;name:string}){
+  if(this.closed||this.creatingScratch)return;
+  this.creatingScratch=true;
+  try{
+   await this.scratch?.beforeSwitch();
+   if(this.closed)return;
+   const settings=this.h,previous=settings.scratchPath;
+   const note=await createScratch(this.plugin.app,this.scratch?.file.path??'',custom);
+   if(this.h!==settings||settings.scratchPath!==previous)throw new Error(t('home.changed'));
+   settings.scratchPath=note.path;
+   try{await this.plugin.saveSettings();}
+   catch(error){if(settings.scratchPath===note.path)settings.scratchPath=previous;throw error;}
+   this.focusScratch=note;
+   this.plugin.home.refresh();
+  }finally{this.creatingScratch=false;}
+ }
  private showRecent(){
-  if(this.recent.contains(this.host.ownerDocument.activeElement))return;
+  this.recentPending=this.recent.contains(this.host.ownerDocument.activeElement);
+  if(this.recentPending)return;
   this.recent.empty();
   sectionHeader(this.recent,t('home.recent'));
   const files=recent(this.plugin.app,this.h.recentLimit);
@@ -159,16 +213,18 @@ class Dashboard extends Component {
   const open=row.createEl('button',{cls:'em-home-item',attr:{'aria-label':file.path}});
   open.setText(file.basename);open.title=file.path;
   open.onclick=e=>this.run(()=>openNote(this.plugin.app,file,Keymap.isModEvent(e)));
+  if(meter)void progress(this.plugin,file.path,row).catch(()=>{ /* A moved or conflicting file has no reliable count. */ });
+  if(!featureEnabled(this.plugin.settings,'graph'))return;
   const explore=(newLeaf=false)=>this.run(()=>portal(this.plugin,file.path,newLeaf));
   open.oncontextmenu=e=>{
    e.preventDefault();const menu=new Menu();
    menu.addItem(i=>i.setTitle(t('home.explore')).setIcon('network').onClick(()=>explore()));menu.showAtMouseEvent(e);
   };
-  if(meter)void progress(this.plugin,file.path,row.createSpan({cls:'em-home-progress'})).catch(()=>{ /* A moved or conflicting file has no reliable count. */ });
   iconAction(row,'network',t('home.explore')+' · '+file.basename,e=>explore(!!Keymap.isModEvent(e))).addClass('em-home-context');
  }
  private areas(){
-  if(this.cards.contains(this.host.ownerDocument.activeElement))return;
+  this.areasPending=this.cards.contains(this.host.ownerDocument.activeElement);
+  if(this.areasPending)return;
   this.cards.empty();
   sectionHeader(this.cards,t('home.areas'));
   const grid=this.cards.createDiv({cls:'em-home-grid'});
@@ -178,7 +234,7 @@ class Dashboard extends Component {
    const files=this.index.select(c),name=collectionName(c);
    head.createEl('strong',{text:name,attr:{'aria-label':c.tag||name}});
    head.createSpan({text:String(files.length),cls:'em-home-muted'});
-   iconAction(head,'plus',t('home.new')+' · '+name,()=>this.create(c)).disabled=!c.tag;
+   iconAction(head,'plus',t('home.new')+' · '+name,()=>addToCollection(this.plugin,c)).disabled=!c.tag;
    const list=panel.createDiv({cls:'em-home-list'});
    const footer=panel.createDiv({cls:'em-home-foot'});
    if(!c.tag){
@@ -195,21 +251,10 @@ class Dashboard extends Component {
    nav.setAttribute('aria-label',label+' · '+name);
   }
  }
- private create(c:Collection){
-  const app=this.plugin.app;
-  if(!c.tag){this.setup('areas');return;}
-  const ask=(folder:string)=>new NameModal(app,folder,async name=>{
-   const note=await createNote(app,folder,name,c.tag);
-   this.run(()=>openNote(app,note));
-  }).open();
-  if(c.createFolder===null||c.createFolder&&!app.vault.getFolderByPath(c.createFolder))new Picker(app,folders(app),folder=>{
-   c.createFolder=folder;this.run(async()=>{await this.plugin.saveSettings();ask(folder);});
-  }).open();
-  else ask(c.createFolder);
- }
  private portals(){
   this.links.empty();
   const head=sectionHeader(this.links,t('home.portals'));
+  if(!featureEnabled(this.plugin.settings,'graph')){emptyState(this.links,t('home.noGraph'));return;}
   const def=this.h.portals.find(p=>p.id===this.h.defaultPortalId);
   if(def)iconAction(head,'network',t('home.graph')+' · '+portalName(def),()=>this.run(()=>portal(this.plugin,def.notePath)));
   const chips=this.links.createDiv({cls:'em-home-line em-home-actions'});
@@ -226,10 +271,11 @@ class Dashboard extends Component {
   const enabled=this.h.quickActions.filter(item=>item.enabled);
   if(!enabled.length)button(actions,t('home.add'),()=>this.setup('templates'));
   for(const a of enabled){
-   const b=button(actions,actionName(a),()=>{
-    if(!a.templatePath||a.folder===null){this.setup('templates');return;}
-    b.disabled=true;this.run(async()=>{try{await template(this.plugin.app,a);}finally{b.disabled=false;}});
-   });
+   const configured=a.templatePath&&this.plugin.app.vault.getFileByPath(a.templatePath);
+   const name=actionName(a);
+   const b=actions.createEl('button',{type:'button',text:configured?name:name+' …'});
+   if(!configured)b.title=t('home.templateSetup',{name});
+   b.onclick=event=>{if(configured)useTemplate(this.plugin,a,b,event);else this.setup('templates');};
    const icon=b.createSpan({attr:{'aria-hidden':'true'}});setIcon(icon,'plus');b.prepend(icon);
   }
  }

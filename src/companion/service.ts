@@ -1,5 +1,6 @@
 import type {EomeHost} from '../eome/host';
 import {withWorkbench,freeThoughts,assignableSection,type CompanionOrganization,type HeadingAssignment} from './workbench';
+import {CalloutOutline} from './callout-outline';
 import {StandaloneOutlines} from './standalone-outline';
 import {updateNavigation} from './navigation-snapshot';
 import {companionLayout,type CompanionLayout} from './layout';
@@ -40,6 +41,7 @@ interface Runtime extends PairState {checkboxCache?:CheckboxMarkerCache;headings
 type HistoryAction={operation:ThoughtOperation}|{restore:NonNullable<OperationResult['restore']>}|{batch:HistoryAction[]};
 export class CompanionService extends Component {
  private outlines:StandaloneOutlines;
+ private callouts=new WeakMap<object,CalloutOutline>();
  private layout:CompanionLayout=companionLayout(undefined);
  private thoughtSelection=new Map<string,string>();
  private moved=new Map<string,string>();private creating=new Map<string,Promise<unknown>>();
@@ -54,7 +56,7 @@ export class CompanionService extends Component {
  constructor(readonly app:App,data:unknown,private settings:()=>Settings,private persist:()=>Promise<void>,readonly eome?:Pick<EomeHost,'createSectionEditor'|'workshopPlacements'> & Partial<Pick<EomeHost,'updateSectionLinks'>>){
   super();const saved=data&&typeof data==='object'?data as {outlines?:unknown;pairs?:PairState[];pending?:unknown;layout?:unknown;nativeOptions?:NativeOption[];viewModes?:[string,CompanionViewMode][]}:{};
   this.layout=companionLayout(saved.layout);
-  this.outlines=new StandaloneOutlines(app,saved.outlines,()=>({rules:this.outlineDefaults(),target:defaultCharacterTarget(this.settings())}),()=>this.notify(),()=>this.saveSoon());
+  this.outlines=new StandaloneOutlines(app,saved.outlines,()=>this.outlineDefaults(),()=>this.notify(),()=>this.saveSoon());
   this.transactions=new CompanionTransactions(app,persist,saved.pending,path=>[...this.pairs.values()].some(pair=>pair.source===path),this.metrics,path=>{for(const observe of this.writeObservers)try{observe(path);}catch{/* Observers cannot reject a file operation. */}});
   for(const p of Array.isArray(saved.pairs)?saved.pairs:[])if(p&&validPath(p.path)&&validPath(p.source))this.registerPair(p.path,p.source);
   for(const item of Array.isArray(saved.nativeOptions)?saved.nativeOptions:[])if(item&&validPath(item.path)&&typeof item.section==='string'&&['eome','workshop','lineage'].includes(item.kind)&&typeof item.header==='string')this.nativeOptions.set(this.nativeKey(item.path,item.section,item.kind),item);
@@ -78,11 +80,28 @@ export class CompanionService extends Component {
  snapshot():unknown{return {outlines:this.outlines.snapshot(),layout:{...this.layout},pairs:[...this.pairs.values()].map(({path,source})=>({path,source,revision:0})),pending:[...this.transactions.pending.values()],nativeOptions:[...this.nativeOptions.values()],viewModes:[...this.viewModes]};}
  layoutPreferences():CompanionLayout{return {...this.layout};}
  setLayoutPreferences(value:CompanionLayout):void{this.layout=companionLayout(value);this.saveSoon();}
- writingTarget(path:string):number|undefined{return this.pairs.has(path)?this.pairs.get(path)?.document?.targetCharacters:this.outlines.savedTarget(path);}
+ /** Read-only lookup. A companion or chapter does not own its source's counter. */
+ writingGoal(path:string){
+  if(!this.enabled()||this.mainFor(path)!==path)return;
+  const pairs=this.forSource(path),pair=pairs[0];
+  if(pairs.length>1||pair?.error||pair?.missing)return;
+  const key=pair?.path??path;
+  const target=pair?this.pairs.get(key)?.document?.targetCharacters:this.outlines.savedTarget(path);
+  if(target===undefined)return;
+  return {key,target,current:this.sourceCharacters(key)};
+ }
  characterTarget(path:string):number|undefined{return this.isStandalone(path)?this.outlines.target(this.canonicalPath(path)):this.pairs.get(this.canonicalPath(path))?.document?.targetCharacters;}
  isStandalone(path:string):boolean{return !!this.outlines.get(this.canonicalPath(path))&&!this.pairs.has(this.canonicalPath(path));}
  outlineRevision(path:string):number|undefined{path=this.canonicalPath(path);return this.pairs.get(path)?.revision??this.outlines.get(path)?.revision;}
  standaloneSnapshot(path:string):CompanionDocument|undefined{const runtime=this.outlines.get(this.canonicalPath(path));return runtime?.document&&!runtime.outlineDirty?structuredClone(runtime.document):undefined;}
+ visibleOutline(path:string,document:CompanionDocument){
+  path=this.canonicalPath(path);
+  const runtime=this.pairs.get(path)??this.outlines.get(path),headings=documentOutline(document);
+  if(!runtime)return headings;
+  let projection=this.callouts.get(runtime);
+  if(!projection){projection=new CalloutOutline();this.callouts.set(runtime,projection);}
+  return projection.project(headings,runtime.anchorSource??runtime.anchorDoc??this.outlineCache.get(document.source)?.source,this.settings().companion?.showCalloutHeadings===true);
+ }
  navigationSnapshot(path:string){
   path=this.canonicalPath(path);const pair=this.pairs.get(path),runtime=pair??this.outlines.get(path);
   if(!runtime?.document||runtime.outlineDirty||pair&&pair.documentRevision!==pair.revision)return;
@@ -112,7 +131,7 @@ export class CompanionService extends Component {
  markerPositions(path:string):OutlineMarkerPositions|undefined{
   const p=this.pairs.get(this.canonicalPath(path))??this.outlines.get(this.canonicalPath(path));if(!this.enabled()||!p?.document||!this.app.vault.getFileByPath(p.document.source)||p.outlineDirty)return;
   const source=p.anchorDoc??p.anchorSource;if(source===undefined)return;
-  return outlineMarkerPositions(documentOutline(p.document),p.anchors,source);
+  return outlineMarkerPositions(this.visibleOutline(path,p.document),p.anchors,source);
  }
  private sourceSizeChanged(source:string):void{for(const callback of this.sizeListeners)callback(source);}
  viewMode(path:string):CompanionViewMode{return this.viewModes.get(this.canonicalPath(path))??defaultCompanionView(this.settings());}
@@ -141,8 +160,25 @@ export class CompanionService extends Component {
  subscribePosition(callback:(source:string,line:number)=>void):()=>void{this.positionListeners.add(callback);return()=>this.positionListeners.delete(callback);}
  position(source:string,line:number):void{if(this.positions.get(source)===line)return;this.positions.set(source,line);for(const callback of this.positionListeners)callback(source,line);}
  currentPosition(source:string):number|undefined{return this.positions.get(source)??sourceEditor(this.app,source)?.editor.getCursor().line;}
- sourceLine(path:string,id:string):number|undefined{const p=this.pairs.get(path)??this.outlines.get(path),anchor=p?.anchors.get(id);return anchor!==undefined&&p?.liveDoc?p.liveDoc.lineAt(Math.min(anchor,p.liveDoc.length)).number-1:p?.document?.outline?.find(h=>h.key===id)?.line??p?.document?.sections.find(s=>s.id===id)?.base?.line;}
- sectionAt(path:string,line:number):string|undefined{const p=this.pairs.get(path)??this.outlines.get(path);if(!p?.document)return;let selected:string|undefined;for(const heading of documentOutline(p.document)){const anchor=p.anchors.get(heading.key),start=anchor!==undefined&&p.liveDoc?p.liveDoc.lineAt(Math.min(anchor,p.liveDoc.length)).number-1:heading.line;if(start>line)break;if(heading.kind!=='marker')selected=heading.key;}return selected;}
+ sourceLine(path:string,id:string):number|undefined{
+  const p=this.pairs.get(path)??this.outlines.get(path),anchor=p?.anchors.get(id);
+  if(anchor!==undefined&&p?.liveDoc)return p.liveDoc.lineAt(Math.min(anchor,p.liveDoc.length)).number-1;
+  if(!p?.document)return;
+  const outline=id.startsWith('callout-')?this.visibleOutline(path,p.document):p.document.outline;
+  return outline?.find(h=>h.key===id)?.line??p.document.sections.find(s=>s.id===id)?.base?.line;
+ }
+ sectionAt(path:string,line:number):string|undefined{
+  const p=this.pairs.get(path)??this.outlines.get(path);if(!p?.document)return;
+  let selected:string|undefined;
+  for(const heading of this.visibleOutline(path,p.document)){
+   const anchor=p.anchors.get(heading.key);
+   const start=anchor!==undefined&&p.liveDoc?p.liveDoc.lineAt(Math.min(anchor,p.liveDoc.length)).number-1:heading.line;
+   if(start>line)break;
+   if(heading.calloutEnd!==undefined&&line>heading.calloutEnd+start-heading.line)continue;
+   if(heading.kind!=='marker')selected=heading.key;
+  }
+  return selected;
+ }
  subscribe(callback:()=>void):()=>void{this.listeners.add(callback);return()=>this.listeners.delete(callback);}
  private notify():void{if(!this.disposed)for(const callback of this.listeners)callback();}
  private saveSoon():void{if(this.saveTimer)window.clearTimeout(this.saveTimer);this.saveTimer=window.setTimeout(()=>{this.saveTimer=undefined;void this.persist().catch(()=>{});},400);}

@@ -46,9 +46,12 @@ export function blocks(list:Task[],zone='system',today?:string){
 }
 export function events(data:unknown,ids:string[]|null,workspace:string,zone='system',standard=false){
  check(record(data));
- const subscriptions=entries(data.subscriptions).filter(s=>s.enabled===true&&typeof s.id==='string'&&(!ids||ids.includes(s.id))&&(!workspace||s.workspaceId===workspace||(standard&&s.workspaceId==null)));
+ const subscriptions=entries(data.subscriptions).filter(s=>{
+  const scope=s.workspaceId??s.workspace_id;
+  return s.enabled===true&&typeof s.id==='string'&&(!ids||ids.includes(s.id))&&(!workspace||scope===workspace||(standard&&scope==null));
+ });
  const failed=subscriptions.some(s=>['failed','reconnect','stopped'].includes(String(s.syncState))||s.lastSuccessAt===null&&!s.syncedAt);
- const missing=ids?ids.some(id=>!subscriptions.some(s=>s.id===id)):!subscriptions.length;
+ const missing=!!ids?.some(id=>!subscriptions.some(s=>s.id===id));
  let partial=false;
  const items:Entry[]=[];
  for(const event of entries(data.events)){
@@ -63,7 +66,7 @@ export function events(data:unknown,ids:string[]|null,workspace:string,zone='sys
   items.push({kind:'calendar',id,title:summary,start,end,...google?{google:true}:{},...htmlLink?{htmlLink}:{}});
 
  }
- return {items,partial,failed,missing};
+ return {items,partial,failed,missing,none:ids===null&&!subscriptions.length};
 }
 export function layout(items:Entry[],now:Date,zone='system'){
  const {lo,hi}=bounds(now,zone);

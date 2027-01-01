@@ -19,7 +19,7 @@ interface OutlineRuntime {
 /** Ordinary notes have navigation state only. They never enter companion storage or its write queue. */
 export class StandaloneOutlines {
  private preferences=new Map<string,OutlinePreference>();private runtimes=new Map<string,OutlineRuntime>();private disposed=false;
- constructor(private app:App,saved:unknown,private defaults:()=>{rules:OutlineRules;target?:number},private changed:()=>void,private save:()=>void){
+ constructor(private app:App,saved:unknown,private defaults:()=>OutlineRules,private changed:()=>void,private save:()=>void){
   if(Array.isArray(saved))for(const value of saved){
    if(!value||typeof value!=='object')continue;const item=value as Partial<OutlinePreference>;
    if(!validPath(item.path)||item.target!==undefined&&!validCharacterTarget(item.target))continue;
@@ -29,7 +29,7 @@ export class StandaloneOutlines {
  snapshot():OutlinePreference[]{return structuredClone([...this.preferences.values()]);}
  get(path:string):OutlineRuntime|undefined{return this.runtimes.get(path);}
  private preference(path:string):OutlinePreference{
-  let value=this.preferences.get(path);if(!value){const defaults=this.defaults();value={path,rules:structuredClone(defaults.rules),target:defaults.target};this.preferences.set(path,value);this.save();}return value;
+  let value=this.preferences.get(path);if(!value){value={path,rules:structuredClone(this.defaults())};this.preferences.set(path,value);this.save();}return value;
  }
  savedTarget(path:string):number|undefined{return this.preferences.get(path)?.target;}
  target(path:string):number|undefined{return this.preference(path).target;}

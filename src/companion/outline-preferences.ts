@@ -15,14 +15,16 @@ export function defaultCharacterTarget(settings:Settings):number|undefined{const
 export function validateOutlinePreferences(settings:Settings):void{
  validateCheckboxPreferences(settings);
  const value=settings.companion;if(!value)return;
+ if(value.showCalloutHeadings!==undefined&&typeof value.showCalloutHeadings!=='boolean')throw new Error(t('companion.invalidOutlineRules'));
  if(value.markerHeadingLevel!==undefined&&!validMarkerLevel(value.markerHeadingLevel)||value.markerRefreshSeconds!==undefined&&!validMarkerInterval(value.markerRefreshSeconds))throw new Error(t('companion.invalidMarkerPreference'));
  if(value.defaultCharacterTarget!==undefined&&!validCharacterTarget(value.defaultCharacterTarget))throw new Error(t('companion.invalidCharacterTarget'));
  if(value.outlineDefaults!==undefined)outlineRules(value.outlineDefaults);
 }
-const fields={companion_showCompletedCheckboxes:'showCompletedCheckboxes',companion_openCheckboxColor:'openCheckboxColor',companion_completedCheckboxColor:'completedCheckboxColor',companion_defaultMarkers:'outlineDefaults',companion_defaultIgnoredHeadings:'outlineDefaults',companion_markerHeadingLevel:'markerHeadingLevel',companion_markerRefreshSeconds:'markerRefreshSeconds',companion_defaultCharacterTarget:'defaultCharacterTarget'} as const;
+const fields={companion_showCalloutHeadings:'showCalloutHeadings',companion_showCompletedCheckboxes:'showCompletedCheckboxes',companion_openCheckboxColor:'openCheckboxColor',companion_completedCheckboxColor:'completedCheckboxColor',companion_defaultMarkers:'outlineDefaults',companion_defaultIgnoredHeadings:'outlineDefaults',companion_markerHeadingLevel:'markerHeadingLevel',companion_markerRefreshSeconds:'markerRefreshSeconds',companion_defaultCharacterTarget:'defaultCharacterTarget'} as const;
 export type OutlineControlKey=keyof typeof fields;
 export function isOutlineControl(key:string):key is OutlineControlKey{return Object.prototype.hasOwnProperty.call(fields,key);}
 export function outlineControlValue(settings:Settings,key:OutlineControlKey):string|boolean{
+ if(key==='companion_showCalloutHeadings')return settings.companion?.showCalloutHeadings===true;
  const checkbox=checkboxPreferences(settings);
  if(key==='companion_showCompletedCheckboxes')return checkbox.showCompleted;
  if(key==='companion_openCheckboxColor')return checkbox.open;
@@ -36,7 +38,8 @@ export function outlineControlValue(settings:Settings,key:OutlineControlKey):str
 /** Parse one field against the latest settings; queued edits never overwrite another field. */
 export function outlineControlChange(settings:Settings,key:OutlineControlKey,value:unknown){
  const previous=settings.companion,field=fields[key];let next:unknown;
- if(field==='showCompletedCheckboxes'){if(typeof value!=='boolean')throw new Error(t('companion.invalidCheckboxPreference'));next=value;}
+ if(field==='showCalloutHeadings'){if(typeof value!=='boolean')throw new Error(t('companion.invalidOutlineRules'));next=value;}
+ else if(field==='showCompletedCheckboxes'){if(typeof value!=='boolean')throw new Error(t('companion.invalidCheckboxPreference'));next=value;}
  else if(field==='openCheckboxColor'||field==='completedCheckboxColor'){if(!validCheckboxColor(value))throw new Error(t('companion.invalidCheckboxPreference'));next=value.toLowerCase();}
  else{
  if(typeof value!=='string')throw new Error(t('companion.invalidOutlineRules'));

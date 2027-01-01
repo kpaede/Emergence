@@ -142,6 +142,7 @@ export default class EmergencePlugin extends EomeHost {
   const knowledge=knowledgeFeaturesEnabled(this.settings);if(this.knowledgeActive===false&&knowledge)void this.controller.run(()=>this.controller.graph.rebuild('enable'));this.knowledgeActive=knowledge;
   if(this.ribbon)this.ribbon.hidden=!anyFeatureEnabled(this.settings);
   for(const view of this.workspaces.views())view.applyFeatures();
+  this.home?.refresh();
   if(featureEnabled(this.settings,'companion'))this.app.workspace.onLayoutReady(()=>this.companionService.resume());
   refreshDiagramControls(this);this.tetradProcessor?.update();
   for(const kind of ['mermaid','argdown'] as const)if(!featureEnabled(this.settings,kind))this.templateFolders.pause(kind);

@@ -14,7 +14,7 @@ export function sourceHeadings(source:string):SourceHeading[]{
   const atx=/^ {0,3}(#{1,6})(?:[ \t]+(.*)|[ \t]*)$/u.exec(raw);
   if(atx){result.push({title:(atx[2]??'').replace(/[ \t]+#+[ \t]*$/u,'').trim(),level:atx[1]!.length,from:starts[i]!,line:i,parent:-1,body:''});previous=-1;continue;}
   const setext=/^ {0,3}(=+|-+)[ \t]*$/u.exec(raw);
-  if(setext&&previous===i-1){result.push({title:lines[previous]!.trim(),level:setext[1]![0]==='='?1:2,from:starts[previous]!,line:previous,parent:-1,body:''});previous=-1;continue;}
+  if(setext&&previous>=0&&previous===i-1){result.push({title:lines[previous]!.trim(),level:setext[1]![0]==='='?1:2,from:starts[previous]!,line:previous,parent:-1,body:''});previous=-1;continue;}
   previous=raw.trim()&&!/^(?: {4}|\t| {0,3}(?:>|[-+*]\s|\d+[.)]\s|<|#{1,6}\b))/u.test(raw)?i:-1;
  }
  const stack:number[]=[];

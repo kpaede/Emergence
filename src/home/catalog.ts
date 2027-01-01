@@ -27,9 +27,12 @@ export function sources(data:unknown):Source[]{
  check(record(data));
  return entries(data.sources).map(s=>({...named(s.id,s.name||s.title),folder:typeof s.folder==='string'?s.folder:''}));
 }
-export function calendars(data:unknown):Choice[]{
+export function calendars(data:unknown,space?:Workspace):Choice[]{
  check(record(data));
- return entries(data.subscriptions).filter(s=>s.enabled===true).map(s=>named(s.id,s.name));
+ return entries(data.subscriptions).filter(s=>{
+  const scope=s.workspaceId??s.workspace_id;
+  return s.enabled===true&&(!space||(scope==null?space.standard:scope===space.id));
+ }).map(s=>named(s.id,s.name));
 }
 export function newestOpen(list:Task[],limit:number){
  const created=(item:Task)=>typeof item.raw.created_at==='number'?item.raw.created_at:0;

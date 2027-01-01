@@ -107,6 +107,17 @@ describe('Scratch writer',()=>{
   await Promise.all([save,draft.flush()]);expect(disk).toBe('c\r\n');expect(draft.dirty).toBe(false);
   expect(draft.accept('d')).toBe(true);expect(draft.text).toBe('d');
  });
+ it('recognizes its own write while more text is already waiting to be saved',async()=>{
+  let disk='a\r\n';
+  const draft:Draft=new Draft(disk,async update=>{
+   disk=update(disk);
+   if(disk==='b\r\n')draft.text='c\n';
+   expect(draft.accept(disk)).toBe(true);
+  });
+  draft.text='b\n';await draft.flush();
+  expect(draft.text).toBe('c\n');expect(draft.dirty).toBe(true);
+  await draft.flush();expect(disk).toBe('c\r\n');expect(draft.dirty).toBe(false);
+ });
  it('retains the unsaved draft and never overwrites a concurrent write',async()=>{
   let disk='external';const draft=new Draft('base',update=>Promise.resolve(disk=update(disk)));
   draft.text='mine';expect(draft.accept(disk)).toBe(false);

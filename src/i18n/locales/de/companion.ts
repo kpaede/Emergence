@@ -4,6 +4,8 @@ export const companion = {
  "companion.completedCheckboxColor": "Farbe für erledigte Checkboxen",
  "companion.openCheckboxColor": "Farbe für offene Checkboxen",
  "companion.showCompletedCheckboxesHelp": "Zusätzlich zu offenen Aufgaben (- [ ]) auch abgehakte Aufgaben (- [x]) als Linien anzeigen.",
+ "companion.showCalloutHeadings": "Überschriften aus Callouts anzeigen",
+ "companion.showCalloutHeadingsHelp": "Zeigt Überschriften innerhalb von Callouts ohne die Markdown-Zeichen in der Gliederung an.",
  "companion.showCompletedCheckboxes": "Erledigte Checkboxen anzeigen",
  "companion.checkboxMarkersHelp": "Markdown-Aufgaben im Hauptdokument erscheinen als anklickbare Linien an ihrer relativen Textposition in der Gliederung – auch ohne Begleitdokument.",
  "companion.checkboxMarkers": "Checkbox-Markierungen",

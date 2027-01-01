@@ -56,14 +56,14 @@ function folderAt(app:App,path:string|null){
  if(!folder)throw new Error(t('home.folderMissing'));
  return folder;
 }
-export async function template(app:App,action:QuickAction):Promise<void>{
+export async function template(app:App,action:QuickAction,newLeaf:PaneType|boolean=false):Promise<void>{
  const engine=plugins(app)?.['templater-obsidian']?.templater;
  if(typeof engine?.create_new_note_from_template!=='function')throw new Error(t('home.noTemplate'));
  const file=markdown(app,action.templatePath),folder=folderAt(app,action.folder);
  // Templater 2.26 uses getLeaf(false) for open=true, which can replace Home.
  const result=await engine.create_new_note_from_template(file,folder,undefined,false);
  if(!(result instanceof TFile))throw new Error(t('home.aborted'));
- await openNote(app,markdown(app,result.path));
+ await openNote(app,markdown(app,result.path),newLeaf);
 }
 export async function createNote(app:App,folder:string,title:string,tag?:string):Promise<TFile>{
  folderAt(app,folder);

@@ -20,6 +20,7 @@ export function observeArticle(content:HTMLElement,full:boolean,change:(full:boo
  }
  const win=root.ownerDocument.defaultView!;
  const measure=()=>{
+  if(!page.clientHeight)return; // A hidden leaf has no usable size. Keep its reading position.
   const edge=page.getBoundingClientRect().top+page.clientTop+page.clientHeight;
   const top=actions.getBoundingClientRect().bottom+page.scrollTop;
   const gap=parseFloat(win.getComputedStyle(content).rowGap)||0;

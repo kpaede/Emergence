@@ -1,5 +1,18 @@
 # Emergence Home · Editorial
 
+## Nachprüfung von Home und Gliederung am 1. Januar 2027
+
+Unter **Einstellungen → Emergence → Home** sind die acht Unterseiten in **Notizen und Darstellung** und **OpenTodo und Kalender** aufgeteilt. Die beiden Schalter darüber wirken sofort. Jede Unterseite verwaltet einen eigenen Entwurf. Die Einstellungen der Gliederung liegen unter **Begleitdokument → Gliederung**.
+
+| Bereich | Ergebnis der Nachprüfung |
+|---|---|
+| Einstellungen | Alle acht Seiten in Obsidian geöffnet. Unter Typomagical blieben Read und das aufgeklappte Bereichsformular bei 596, 390 und 300 Pixeln ohne horizontalen Überlauf. Seitenwechsel und Verwerfen mit einem ungespeicherten Entwurf getestet. Speicherfehler und Doppelklick mit einer Kopie im Arbeitsspeicher geprüft. |
+| Fortschritt und Gliederung | Getrennte Tests für Notizen mit und ohne Ziel, entfernte Ziele, veraltete Metadaten und Standardziele neuer Begleitdokumente. Verschachtelte Callouts in Obsidian mit einem Testtext ein- und ausgeblendet. Die Darstellung ändert die gespeicherten Abschnitte nicht. |
+| Freie Notiz | In der Entwicklungskopie eine leere Datei über die Schaltfläche angelegt, Einbindung in den nativen Editor und gespeicherte Zuordnung geprüft. Danach die ursprüngliche Zuordnung wiederhergestellt und nur die leere Testdatei in den Papierkorb gelegt. |
+| Aufgaben, Kalender und Read | Beide eingerichteten Verbindungen lesend geprüft. Listen- und Ordnerwechsel mit Kopien im Arbeitsspeicher getestet. Beim erneuten Abruf unveränderter Daten blieben die Elemente für Aufgabe, Artikel und Editor erhalten. Änderungen des Lesestatus ausschließlich mit simulierten Antworten getestet. |
+
+Produktionsbuild, Typprüfung, ESLint, CSS-Prüfung und mobiler Ladetest bestanden. Der vollständige Testlauf meldete 1.669 bestandene Tests. Die sechs optionalen Ollama-Tests blieben ausgeschaltet. Diese Nachprüfung umfasste keine physischen Mobilgeräte, keinen erneuten Kaltstart und keinen erneuten Durchlauf der übrigen Themes. Die folgenden Abschnitte dokumentieren den vorherigen Gestaltungstest.
+
 ## Audit vor dem Eingriff · 31.12.2026
 
 Ausgangsbuild mit Node 22.16 und npm run build erfolgreich. Obsidian 1.16.2, Entwicklungs-Vault, Typomagical 3.2.5 aktiv, Frontlight E Ink Reader 0.4.0 installiert. Style Settings aktiv, ein Snippet aktiv. Fenster 1920 × 1080, Home innen 982 × 1001 CSS-Pixel. Keine Änderung der Theme-Konfiguration. Die Messreihe in Chromium trennt die installierten Theme-Dateien von persönlichen Anpassungen. Sie verwendet eine aus den Plugin-Renderern erzeugte Momentaufnahme mit synthetischen Testdaten, einem dateilosen nativen Editor, Obsidian-Basis-CSS und 986 × 1041 Viewport (986 × 1001 Panel). Default und Typomagical hell/dunkel, Frontlight neutral/weiß/warm jeweils hell/dunkel sowie gleiche Flächen und Akzente. Die Live-Messung enthält nur berechnete Stile und Maße.

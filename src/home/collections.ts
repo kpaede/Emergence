@@ -3,6 +3,10 @@ import {locale} from '../i18n';
 import type {Collection} from './model';
 
 export const canonical=(tag:string)=>tag.trim().replace(/^#/u,'').normalize('NFC').toLowerCase();
+export function includesFolder(c:Collection,folder:string){
+ const within=(path:string)=>!path||folder===path||folder.startsWith(path+'/');
+ return (!c.includeFolders.length||c.includeFolders.some(within))&&!c.excludeFolders.some(within);
+}
 export class TagIndex {
  private tags=new Map<string,Set<TFile>>();
  private reverse=new Map<TFile,string[]>();
@@ -42,10 +46,7 @@ export class TagIndex {
   if(!key)return [];
   if(c.includeNestedTags)for(const [tag,items] of this.tags)if(tag.startsWith(key+'/'))for(const file of items)files.add(file);
   const collator=new Intl.Collator(locale(),{numeric:true});
-  return [...files].filter(file=>{
-   const within=(path:string)=>!path||file.path.startsWith(path+'/');
-   return (!c.includeFolders.length||c.includeFolders.some(within))&&!c.excludeFolders.some(within);
-  }).sort((a,b)=>(c.sort==='title-asc'?collator.compare(a.basename,b.basename):c.sort==='created-desc'?b.stat.ctime-a.stat.ctime:b.stat.mtime-a.stat.mtime)||collator.compare(a.path,b.path));
+  return [...files].filter(file=>includesFolder(c,file.path.slice(0,Math.max(0,file.path.lastIndexOf('/'))))).sort((a,b)=>(c.sort==='title-asc'?collator.compare(a.basename,b.basename):c.sort==='created-desc'?b.stat.ctime-a.stat.ctime:b.stat.mtime-a.stat.mtime)||collator.compare(a.path,b.path));
  }
 }
 export function recent(app:App,limit=5):TFile[]{

@@ -81,6 +81,7 @@ describe('Editorial Home',()=>{
   expect(content.style.getPropertyValue('--eh-reader-body-height')).toBe('170px');
   expect(changed).toHaveBeenLastCalledWith(true);
   expect(observe).toHaveBeenCalledWith(top);expect(observe).not.toHaveBeenCalledWith(article);
+  height=0;resize();expect(changed).toHaveBeenLastCalledWith(true);
   height=550;resize();expect(changed).toHaveBeenLastCalledWith(false);
   release();expect(disconnect).toHaveBeenCalledTimes(1);
  });

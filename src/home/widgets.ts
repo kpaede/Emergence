@@ -52,12 +52,12 @@ export class Widgets extends Component {
   for(const [host,kind] of [[todo,'todo'],[read,'read']] as const){
    const title=t(kind==='todo'?'home.todo':'home.read');
    const header=sectionHeader(host,title);
-   iconAction(header,'external-link',t('home.openApp',{title}),()=>this.open(kind));
+   if(h[kind].baseUrl)iconAction(header,'external-link',t('home.openApp',{title}),()=>this.open(kind));
   }
   this.filters=todo.createDiv({cls:'em-home-line'});
   this.list=todo.createDiv();
-  externalAction(todo,t('home.addTask'),()=>this.open('todo'),true);
-  if(h.read.mode==='list')read.createDiv({cls:'em-home-muted',text:t('home.unread')});
+  if(h.todo.enabled)externalAction(todo,t('home.openTasksApp'),()=>this.open('todo'),true);
+  if(h.read.enabled&&h.read.mode==='list')read.createDiv({cls:'em-home-muted',text:t('home.unread')});
   this.feeds=read.createDiv();
   const reading=h.read.enabled&&h.read.mode!=='list';
   read.toggleClass('em-home-reader-column',reading);
@@ -94,7 +94,11 @@ export class Widgets extends Component {
  }
  private request<T>(key:string,host:HTMLElement,load:(signal:AbortSignal)=>Promise<T>,render:(data:T)=>void){
   if(!this.active||this.requests.has(key))return;
-  if((this.retry.get(key)??0)>Date.now())return;
+  if((this.retry.get(key)??0)>Date.now()){
+   host.setText(t('home.wait'));
+   if((key==='tasks'||key==='workspace')&&this.automatic){this.snapshots.delete(this.list);this.list.setText(t('home.wait'));}
+   return;
+  }
   const controller=new AbortController();this.requests.set(key,controller);
   if(!host.hasChildNodes()&&!this.loaded.has(host)){
    const source=key==='calendar'?t('home.calendarSource'):key==='tasks'?t('home.todo'):key==='workspace'?t('home.workspace'):'';
@@ -120,7 +124,11 @@ export class Widgets extends Component {
     if(this.automatic){this.snapshots.delete(this.list);this.list.setText(failure(error));}
     button(host,t('home.configure'),()=>this.setup('todo')).addClass('em-home-link');
    }
-   if(key==='workspace'){this.tasks=[];this.calendar=[];this.clock(new Date());}
+   if(key==='workspace'){
+    this.status.querySelector('.em-home-tasks')?.empty();
+    this.status.querySelector('.em-home-calendar')?.empty();
+    this.scheduleReady=false;this.tasks=[];this.calendar=[];this.clock(new Date());
+   }
    if(key==='calendar'||key==='tasks'){this[key]=[];this.clock(new Date());}
   }).finally(()=>{
    window.clearTimeout(timeout);
@@ -167,7 +175,7 @@ export class Widgets extends Component {
  }
  private preview(manual:boolean){
   const c=this.h.todo;
-  if(!c.enabled){this.disconnected(this.list);return;}
+  if(!c.enabled){this.disconnected(this.list,'todo');return;}
   this.filtersForLists(manual);
   if(this.automatic){
    if(!this.list.hasChildNodes())this.list.setText(t('home.loading'));
@@ -179,9 +187,9 @@ export class Widgets extends Component {
    this.showTasks(result.items);
   });
  }
- private disconnected(host:HTMLElement){
+ private disconnected(host:HTMLElement,kind:Kind){
   if(host.hasChildNodes())return;
-  host.createDiv({text:t('home.disabled'),cls:'em-home-muted'});
+  button(host,t('home.setup'),()=>this.setup(kind)).addClass('em-home-link');
  }
  refresh(manual=false){
   if(!this.active)return;
@@ -207,7 +215,7 @@ export class Widgets extends Component {
      if(h.schedule.visibleCalendarIds?.length===0||!supported(h.schedule.timezone))return;
      this.request('calendar',calendarStatus,signal=>calendarEvents(client(this.app,h,'todo',signal),h,now,space),result=>{
       this.calendar=result.items;
-      calendarStatus.setText([result.failed?t('home.calendarFailed'):'',result.missing?t('home.calendarMissing'):'',result.partial?t('home.calendarTime'):''].filter(Boolean).join(' '));
+      calendarStatus.setText([result.none?t('home.calendarNoData'):'',result.failed?t('home.calendarFailed'):'',result.missing?t('home.calendarMissing'):'',result.partial?t('home.calendarTime'):''].filter(Boolean).join(' '));
       this.clock(new Date());
      });
     });
@@ -218,7 +226,7 @@ export class Widgets extends Component {
    const {previewLimit,sourceId,folderId}=h.read;
    this.request('read',this.feeds,async signal=>{
     const get=client(this.app,h,'read',signal);
-    const rows=articles(await get('items',{order:'newest',limit:String(previewLimit),source:sourceId,folder:folderId}));
+    const rows=articles(await get('items',{show:'unread',order:'newest',limit:String(previewLimit),source:sourceId,folder:folderId}));
     await this.names.shorten(rows,lookup=>client(this.app,this.h,'read',lookup)('sources'),signal);
     return rows;
    },items=>{
@@ -230,7 +238,7 @@ export class Widgets extends Component {
      row.createDiv({text:item.source,cls:'em-home-muted'});
     }
    });
-  }else this.disconnected(this.feeds);
+  }else this.disconnected(this.feeds,'read');
  }
  private clock(now:Date){
   const minute=this.time(+now),empty=this.scheduleReady&&!this.status.textContent;

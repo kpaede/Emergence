@@ -29,6 +29,7 @@ export class Reader {
  destroy(){this.detach?.();this.stop();}
  private pending?:AbortController;
  private current?:Article;
+ private body?:ReturnType<typeof articleBody>;
  private page:Page={items:[],next:''};
  private marked=false;
  private retryAt=0;
@@ -45,7 +46,7 @@ export class Reader {
   this.pending.abort();this.pending=undefined;
   if(this.writing)this.notice.setText(t('home.unconfirmed'));
   else if(this.marked){
-   this.notice.setText(t('home.marked'));
+   this.notice.setText(t('home.confirmed'));
    button(this.notice,t('home.refresh'),()=>{void this.run('resume');});
   }else this.notice.empty();
   const control=this.content.querySelector<HTMLButtonElement>('.em-home-mark');
@@ -56,9 +57,18 @@ export class Reader {
   if(this.pending||this.current&&!force||Date.now()<this.retryAt)return;
   void this.run(force?'reload':'resume');
  }
+ private endOfList(page:Page,keepCurrent:boolean){
+  this.page=page;
+  if(keepCurrent){
+   this.notice.setText(t('home.lastRead'));
+   button(this.notice,t('home.refresh'),()=>this.refresh(true));return;
+  }
+  this.current=undefined;this.body=undefined;this.marked=false;
+  this.detach?.();this.detach=undefined;this.content.empty();this.notice.setText(t('home.noArticles'));
+ }
  private async run(action:'mark'|'reload'|'resume',article?:Article){
   if(this.pending||action==='mark'&&(!article||article!==this.current||this.marked))return;
-  if(this.retryAt>Date.now()){this.notice.setText(t('home.wait'));return;}
+  if(this.retryAt>Date.now())return;
   const request=this.pending=new AbortController();
   const timer=window.setTimeout(()=>request.abort(),15000);
   const {signal}=request;
@@ -81,10 +91,7 @@ export class Reader {
    let page=action==='reload'?{items:[],next:''}:this.page;
    for(let attempt=0;attempt<50;attempt++){
     if(!page.items.length){
-     if(this.marked&&action!=='reload'&&!page.next){
-      this.notice.setText(t('home.lastRead'));
-      button(this.notice,t('home.refresh'),()=>this.refresh(true));return;
-     }
+     if(this.marked&&action!=='reload'&&!page.next)return this.endOfList(page,true);
      const data=await get('items',{show:'unread',order:'newest',limit:'20',folder:folderId,source:sourceId,before:page.next});
      if(this.pending!==request)return;
      page=articlePage(data);
@@ -92,34 +99,31 @@ export class Reader {
      if(this.pending!==request)return;
     }
     const first=page.items[0];
-    if(!first&&this.marked&&action!=='reload'){
-     this.page=page;this.notice.setText(t('home.lastRead'));
-     button(this.notice,t('home.refresh'),()=>this.refresh(true));return;
-    }
     if(!first){
-     this.current=undefined;this.marked=false;this.page=page;
-     this.detach?.();this.content.empty();this.notice.setText(t('home.noArticles'));return;
+     if(page.next)continue;
+     return this.endOfList(page,this.marked&&action!=='reload');
     }
-    if(!this.marked&&first.id===this.current?.id){this.page=page;this.notice.empty();return;}
     const data=await readerRequest(this.app,this.h,first.id,signal,'prefetch');
     if(this.pending!==request)return;
     if(record(data)&&record(data.item)&&data.item.id===Number(first.id)&&data.item.read===true){
      page.items.shift();
-     if(!page.items.length&&!page.next){
-      this.current=undefined;this.marked=false;this.page=page;
-      this.detach?.();this.content.empty();this.notice.setText(t('home.noArticles'));return;
-     }
+     if(!page.items.length&&!page.next)return this.endOfList(page,this.marked&&action!=='reload');
      continue;
     }
     const body=articleBody(data,first.id);
-    this.page=page;this.current=first;this.marked=false;
+    this.page=page;
+    if(!this.marked&&first.id===this.current?.id&&first.title===this.current.title&&first.source===this.current.source&&
+     body.text===this.body?.text&&body.excerpt===this.body.excerpt){
+     this.notice.empty();return;
+    }
+    this.current=first;this.body=body;this.marked=false;
     this.show(first,body.text,body.excerpt,action==='mark');return;
    }
    throw new Error('schema');
   }catch(error){
    if(this.pending!==request)return;
    if(error instanceof HttpError&&error.status===429)this.retryAt=Date.now()+120000;
-   const prefix=this.writing?t('home.unconfirmed'):this.marked?t('home.marked'):'';
+   const prefix=this.writing?t('home.unconfirmed'):this.marked?t('home.confirmed'):'';
    this.notice.setText([...new Set([prefix,failure(error)].filter(Boolean))].join(' '));
    button(this.notice,t('home.refresh'),()=>{void this.run(this.marked?'resume':'reload');});
   }finally{
@@ -143,18 +147,20 @@ export class Reader {
   const article=this.content.createEl('article',{cls:'em-home-article',attr:{tabindex:'0','aria-label':first.title}});
   const plain=articleText(text);
   const preview=plain.trim().replace(/\s+/gu,' ')||t('home.noText');
-  let previous:boolean|undefined;
+  let previous:boolean|undefined,scroll=0;
   this.detach=observeArticle(this.content,this.h.read.mode==='reader',full=>{
    if(previous===full)return;
+   if(previous)scroll=article.scrollTop;
    previous=full;
    this.content.classList.toggle('is-full',full);
+   article.tabIndex=full?0:-1;
    if(full){
     if(plain&&text.includes('<'))article.replaceChildren(articleContent(text));
     else article.setText(plain||t('home.noText'));
    }else{
     article.setText(preview);
    }
-   article.scrollTop=0;
+   article.scrollTop=full?scroll:0;
   });
   if(excerpt)original.title=t('home.excerpt');
   if(focus)(previous?article:next).focus({preventScroll:true});

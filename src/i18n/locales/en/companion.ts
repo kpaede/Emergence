@@ -4,6 +4,8 @@ export const companion = {
  "companion.completedCheckboxColor": "Completed checkbox color",
  "companion.openCheckboxColor": "Open checkbox color",
  "companion.showCompletedCheckboxesHelp": "Show checked tasks (- [x]) as lines alongside open tasks (- [ ]).",
+ "companion.showCalloutHeadings": "Show headings inside callouts",
+ "companion.showCalloutHeadingsHelp": "Include headings inside callouts in the outline without Markdown prefixes.",
  "companion.showCompletedCheckboxes": "Show completed checkboxes",
  "companion.checkboxMarkersHelp": "Markdown tasks in the main document appear as clickable lines at their relative text position in the outline, including without a companion document.",
  "companion.checkboxMarkers": "Checkbox markers",

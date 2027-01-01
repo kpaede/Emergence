@@ -5272,7 +5272,6 @@ body.is-mobile .em-shortcut-context-option { min-block-size: 44px; }
 .em-home-page .em-home-item + button.em-home-item { border-block-start: 1px solid var(--eh-rule); }
 .em-home-page .em-home-row .em-home-context { opacity: 0; pointer-events: none; position: absolute; inset-inline-end: 0; }
 .em-home-page .em-home-row:is(:hover,:focus-within) .em-home-context { opacity: 1; pointer-events: auto; position: static; }
-.em-home-page .em-home-progress:empty { display: none; }
 .em-home-page .em-home-progress { display: flex; flex: none; align-items: center; gap: var(--eh-step); }
 .em-home-page .em-home-progress-track { inline-size: 32px; block-size: 6px; border: 1px solid var(--eh-ink); }
 .em-home-page .em-home-progress-track span { display: block; block-size: 100%; inline-size: var(--eh-progress); background: var(--eh-ink); }
@@ -5508,7 +5507,16 @@ body.is-mobile .em-shortcut-context-option { min-block-size: 44px; }
 
 .em-home-settings .setting-item-description { overflow-wrap: anywhere; }
 .em-home-probe { background-color: var(--em-home-probe); }
-.em-home-settings .em-home-select { min-width: 0; max-width: 52%; }
+/* Keep help text from squeezing a native select or key picker to a few characters. */
+.em-home-settings .em-home-field .setting-item-control { flex: 0 0 46%; min-inline-size: 0; }
+.em-home-settings .em-home-field .setting-item-info { min-inline-size: 0; }
+.em-home-settings .em-home-field input { flex: 1 1 auto; min-inline-size: 0; }
+.em-home-settings .em-home-field output { flex: none; min-inline-size: 2ch; text-align: end; font-variant-numeric: tabular-nums; }
+.em-home-settings .em-home-paths { flex-direction: column; align-items: stretch; gap: var(--size-4-2); }
+.em-home-settings .em-home-paths .setting-item-control { justify-content: flex-start; flex-wrap: wrap; }
+.em-home-settings .em-home-paths button { max-inline-size: 100%; overflow-wrap: anywhere; white-space: normal; height: auto; min-block-size: var(--input-height); }
+.em-home-settings .setting-secret-value { min-inline-size: 0; max-inline-size: 100%; }
+.em-home-settings .setting-password { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .em-home-settings select { max-width: 100%; text-overflow: ellipsis; }
 .em-home-settings [role="status"]:not(:empty) { margin-block: var(--size-4-2); }
 .em-home-settings summary { cursor: pointer; margin-block: var(--size-4-2); }
@@ -5529,4 +5537,14 @@ body.is-mobile .em-shortcut-context-option { min-block-size: 44px; }
 .em-home-entry .setting-item-control button.clickable-icon:hover { color: var(--text-normal); background: var(--background-modifier-hover); }
 .em-home-entry-form { padding-inline-start: var(--size-4-3); margin-block: var(--size-4-2); }
 .em-home-entry-form > .setting-item { padding-block: var(--size-4-2); }
-.em-home-settings .setting-item-control:where(.em-home-default) { min-width: 0; max-width: 55%; }
+@container (max-width: 520px) {
+ .em-home-settings .em-home-field { flex-direction: column; align-items: stretch; gap: var(--size-4-2); }
+ .em-home-settings .em-home-field .setting-item-control { flex: 1 1 auto; justify-content: flex-start; }
+ .em-home-settings .em-home-entry-form { padding-inline-start: 0; }
+ .em-home-settings .em-home-entry .setting-item-control button.clickable-icon { min-inline-size: var(--size-4-8); min-block-size: var(--size-4-8); }
+ .em-home-form .em-settings-footer .em-actions { flex-wrap: wrap; }
+}
+@container (max-width: 340px) {
+ .em-home-settings .em-home-entry { flex-direction: column; align-items: stretch; }
+ .em-home-settings .em-home-entry .setting-item-control { justify-content: flex-start; }
+}

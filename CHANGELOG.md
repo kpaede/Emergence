@@ -1,3 +1,15 @@
+# 0.0.23 – Home-Einstellungen, freie Notiz und Gliederung
+
+- Die Home-Einstellungen sind in **Notizen und Darstellung** und **OpenTodo und Kalender** gegliedert. Auf jeder Unterseite kannst du Änderungen unabhängig speichern oder verwerfen. Beim Seitenwechsel bleiben Entwürfe erhalten.
+- **Neue Notiz** im Bereich **Freie Notiz** erstellt eine eigene Markdown-Datei und öffnet sie im eingebetteten Editor. Die bisherige Datei bleibt erhalten. Per Rechtsklick kannst du Namen und Zielordner wählen.
+- Home zeigt den Schreibfortschritt nur für Notizen mit einem Zeichenziel. Das Standardziel gilt nur für neue Begleitdokumente. Bereits gespeicherte Ziele bleiben erhalten.
+- Überschriften in Callouts sind in der Gliederung standardmäßig ausgeblendet. Unter **Einstellungen → Emergence → Begleitdokument → Gliederung** kannst du sie ohne Markdown-Markierungen einblenden.
+- Aufgabenlisten, Read-Ordner und Kalender lassen sich auch in schmalen Einstellungsfenstern auswählen. Der Zeitplan berücksichtigt den gewählten OpenTodo-Arbeitsbereich. In Read bleibt die Leseposition beim Aktualisieren unveränderter Artikel erhalten.
+
+Die [Anleitung zu Home](https://github.com/kpaede/Emergence/blob/0.0.23/README.de.md#home) beschreibt die Einrichtung und die optionalen Verbindungen.
+
+Benötigt Obsidian ab 1.15.0. Die mobile Unterstützung ist experimentell. Zur manuellen Installation `main.js`, `manifest.json` und `styles.css` in den Pluginordner kopieren und Emergence neu laden.
+
 # 0.0.22 – Home als optionale Startseite für Obsidian
 
 - Aktiviere **Einstellungen → Emergence → Home** und öffne die Startseite mit **Emergence: Home öffnen**. Mit **Beim Start öffnen** erscheint Home beim nächsten Vault-Start automatisch. Der Befehl für die gemeinsam geöffneten Ansichten bleibt unabhängig davon.
